@@ -1,4 +1,13 @@
-import type { BaseElement, ElementOf, ElementType, SceneElement } from "./types";
+import type {
+  BaseElement,
+  ElementOf,
+  ElementType,
+  LinearElement,
+  PenElement,
+  RectangleElement,
+  SceneElement,
+  TextElement,
+} from "./types";
 
 /** What you must or may give when creating an element of type T: a position, and any other field. */
 export type NewElementProps<T extends ElementType> = Partial<Omit<ElementOf<T>, "type">> &
@@ -6,6 +15,16 @@ export type NewElementProps<T extends ElementType> = Partial<Omit<ElementOf<T>, 
 
 /** The fields of an element that can be changed with updateElement (id, type and version cannot). */
 export type ElementChanges<T extends SceneElement> = Partial<Omit<T, "id" | "type" | "version">>;
+
+/**
+ * Changes for an element whose exact type is not known yet. Which fields are allowed depends on the
+ * type (only lines and pen strokes have `points`, only text has `text`), so this is one option per kind.
+ */
+export type AnyElementChanges =
+  | ElementChanges<RectangleElement>
+  | ElementChanges<LinearElement>
+  | ElementChanges<PenElement>
+  | ElementChanges<TextElement>;
 
 /** A new unique id. `crypto.randomUUID` only exists on secure pages, so there is a fallback. */
 export function createId(): string {
