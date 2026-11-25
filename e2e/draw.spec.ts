@@ -6,6 +6,8 @@ interface Summary {
   y: number;
   width: number;
   height: number;
+  /** How many points a line, arrow or pen stroke has. */
+  points?: number;
 }
 
 /** The canvas publishes a short summary of the scene's elements in a data attribute. */
@@ -31,7 +33,8 @@ test("draws every shape with the toolbar and the keyboard shortcuts", async ({ p
 
   await expect(canvas).toBeVisible();
   await expect(tool("select")).toHaveAttribute("aria-pressed", "true");
-  await expect.poll(() => readElements(canvas)).toEqual([]);
+  // The page sets this attribute once it has started up, so key presses and clicks before it would be lost.
+  await expect(canvas).toHaveAttribute("data-elements", "[]");
 
   await test.step("rectangle, picked on the toolbar", async () => {
     await tool("rectangle").click();
@@ -121,5 +124,76 @@ test("draws every shape with the toolbar and the keyboard shortcuts", async ({ p
       .poll(async () => JSON.parse((await canvas.getAttribute("data-viewport")) ?? "{}"))
       .toMatchObject({ x: -50, y: -20 });
     expect(await count()).toBe(7); // panning draws nothing
+  });
+});
+
+test("draws freehand with the pen", async ({ page }) => {
+  await page.goto("/board");
+
+  const canvas = page.getByTestId("board-canvas");
+  const penTool = page.getByTestId("tool-pen");
+  const strokes = async () => (await readElements(canvas)).filter((el) => el.type === "pen");
+
+  await expect(canvas).toBeVisible();
+  // The page sets this attribute once it has started up, so key presses and clicks before it would be lost.
+  await expect(canvas).toHaveAttribute("data-elements", "[]");
+
+  /** Draws a wave: 30 steps to the right, going up and down. */
+  const wave = async (startX: number, startY: number) => {
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    for (let i = 1; i <= 30; i++) {
+      await page.mouse.move(startX + i * 10, startY + Math.sin(i / 2) * 30);
+    }
+    await page.mouse.up();
+  };
+
+  await test.step("a stroke is one element that remembers all its points", async () => {
+    await page.keyboard.press("7");
+    await expect(penTool).toHaveAttribute("aria-pressed", "true");
+    await wave(100, 200);
+    await expect.poll(async () => (await strokes()).length).toBe(1);
+    const [stroke] = await strokes();
+    expect(stroke.points).toBeGreaterThanOrEqual(20);
+    // 30 steps of 10 pixels: the box is about 300 wide, and the wave is up to 60 tall
+    expect(stroke.x).toBeCloseTo(100, 0);
+    expect(stroke.width).toBeCloseTo(300, 0);
+    expect(stroke.height).toBeGreaterThan(30);
+    expect(stroke.height).toBeLessThan(62);
+  });
+
+  await test.step("the pen stays picked, so strokes can follow each other", async () => {
+    await expect(penTool).toHaveAttribute("aria-pressed", "true");
+    await wave(100, 400);
+    await expect.poll(async () => (await strokes()).length).toBe(2);
+  });
+
+  await test.step("a click makes a dot", async () => {
+    await page.mouse.click(600, 500);
+    await expect.poll(async () => (await strokes()).length).toBe(3);
+    const dot = (await strokes())[2];
+    expect(dot.points).toBe(1);
+    expect(dot.width).toBe(0);
+    expect(dot.height).toBe(0);
+  });
+
+  await test.step("Escape throws away a stroke that is still being drawn", async () => {
+    await page.mouse.move(100, 550);
+    await page.mouse.down();
+    await page.mouse.move(200, 560, { steps: 5 });
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    expect((await strokes()).length).toBe(3);
+  });
+
+  await test.step("lines and arrows keep two points", async () => {
+    await page.keyboard.press("6");
+    await page.mouse.move(400, 100);
+    await page.mouse.down();
+    await page.mouse.move(500, 150, { steps: 5 });
+    await page.mouse.up();
+    await expect
+      .poll(async () => (await readElements(canvas)).find((el) => el.type === "line")?.points)
+      .toBe(2);
   });
 });

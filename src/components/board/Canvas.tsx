@@ -30,7 +30,14 @@ const TOOL_CURSOR: Record<Tool, string> = {
 function summarize(elements: readonly SceneElement[]) {
   return elements
     .filter((el) => !el.isDeleted)
-    .map(({ type, x, y, width, height }) => ({ type, x, y, width, height }));
+    .map((el) => ({
+      type: el.type,
+      x: el.x,
+      y: el.y,
+      width: el.width,
+      height: el.height,
+      ...("points" in el ? { points: el.points.length } : {}),
+    }));
 }
 
 /**
