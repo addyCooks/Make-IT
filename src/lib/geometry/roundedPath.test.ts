@@ -1,5 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { cornerRadius, roundedPolygonPath } from "./roundedPath";
+import { cornerRadius, diamondCornerRadius, roundedPolygonPath } from "./roundedPath";
+
+describe("diamondCornerRadius", () => {
+  it("is much smaller than a rectangle's, so a diamond keeps its pointed look", () => {
+    expect(diamondCornerRadius(120, 120)).toBe(15);
+    expect(diamondCornerRadius(120, 120)).toBeLessThan(cornerRadius(120, 120));
+  });
+
+  it("is an eighth of the shorter side, at most 16", () => {
+    expect(diamondCornerRadius(200, 80)).toBe(10);
+    expect(diamondCornerRadius(1000, 1000)).toBe(16);
+  });
+
+  it("is 0 for a flat shape", () => {
+    expect(diamondCornerRadius(100, 0)).toBe(0);
+  });
+});
 
 const square = [
   { x: 0, y: 0 },

@@ -3,7 +3,7 @@ import type { RoughGenerator } from "roughjs/bin/generator";
 import { arrowheadBarbs, arrowheadLength } from "@/lib/geometry/arrowhead";
 import { diamondCorners, rectCorners } from "@/lib/geometry/box";
 import { distance } from "@/lib/geometry/points";
-import { cornerRadius, roundedPolygonPath } from "@/lib/geometry/roundedPath";
+import { cornerRadius, diamondCornerRadius, roundedPolygonPath } from "@/lib/geometry/roundedPath";
 import type { Point } from "@/lib/geometry/viewport";
 import { toAbsolutePoints } from "@/lib/elements/linear";
 import type { LinearElement, SceneElement } from "@/lib/elements/types";
@@ -79,7 +79,7 @@ export function createDrawables(generator: ShapeGenerator, element: SceneElement
       return [
         element.edges === "round"
           ? generator.path(
-              roundedPolygonPath(corners, cornerRadius(box.width, box.height)),
+              roundedPolygonPath(corners, diamondCornerRadius(box.width, box.height)),
               options,
             )
           : generator.polygon(corners.map(toRough), options),

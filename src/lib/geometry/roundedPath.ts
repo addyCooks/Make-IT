@@ -22,6 +22,14 @@ export function cornerRadius(width: number, height: number): number {
 }
 
 /**
+ * How round the corners of a diamond are. Much smaller than for a rectangle: a diamond's corners are
+ * sharp points, and a big radius would turn it into a blob. An eighth of the short side, at most 16.
+ */
+export function diamondCornerRadius(width: number, height: number): number {
+  return Math.min(16, Math.min(width, height) / 8);
+}
+
+/**
  * An SVG path for a closed polygon whose corners are rounded with the given radius.
  * Each corner is cut back by the radius along both edges and joined with a smooth curve.
  * The radius is limited to half of the shorter neighbouring edge, so rounded corners never overlap.
