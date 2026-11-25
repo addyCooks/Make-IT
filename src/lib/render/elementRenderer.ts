@@ -17,6 +17,8 @@ export interface ElementRendererDeps {
   createPath: (pathData: string) => Path2D;
   /** How wide the text is, in pixels, in the given CSS font. */
   measureText: (text: string, font: string) => number;
+  /** How far the given CSS font reaches above and below its baseline (its full height, not one letter's). */
+  fontMetrics: (font: string) => { ascent: number; descent: number };
 }
 
 export interface ElementRenderer {
@@ -55,16 +57,20 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
     const layout = textCache.get(el);
     if (el.type !== "text" || !layout) return;
 
-    ctx.font = fontString(el.fontFamily, el.fontSize);
+    const font = fontString(el.fontFamily, el.fontSize);
+    ctx.font = font;
     ctx.fillStyle = el.strokeColor;
     ctx.textAlign = "left"; // we place every line ourselves, see lineOffsetX
-    ctx.textBaseline = "top";
-    // sit the text in the middle of its line, which is what a text field on the page does too
-    const leading = (layout.lineHeightPx - el.fontSize) / 2;
+    ctx.textBaseline = "alphabetic";
+
+    // Place the baseline exactly like a CSS line box does, so the text does not move when the text
+    // editor (a normal text field on the page) closes: the font's full height is centred in the line.
+    const { ascent, descent } = deps.fontMetrics(font);
+    const baseline = (layout.lineHeightPx - (ascent + descent)) / 2 + ascent;
     layout.lines.forEach((line, i) => {
       if (line === "") return;
-      const offset = lineOffsetX(el.textAlign, el.width, deps.measureText(line, ctx.font));
-      ctx.fillText(line, el.x + offset, el.y + i * layout.lineHeightPx + leading);
+      const offset = lineOffsetX(el.textAlign, el.width, deps.measureText(line, font));
+      ctx.fillText(line, el.x + offset, el.y + i * layout.lineHeightPx + baseline);
     });
   }
 

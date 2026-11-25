@@ -1,6 +1,6 @@
 import rough from "roughjs";
 import { createElementRenderer, type ElementRenderer } from "./elementRenderer";
-import { createTextMeasurer } from "./textMeasure";
+import { createFontMetricsReader, createTextMeasurer } from "./textMeasure";
 
 /**
  * The element renderer wired to a real canvas: rough.js paints the hand-drawn shapes, Path2D holds
@@ -13,5 +13,6 @@ export function createBrowserRenderer(canvas: HTMLCanvasElement): ElementRendere
     drawDrawable: (drawable) => roughCanvas.draw(drawable),
     createPath: (pathData) => new Path2D(pathData),
     measureText: createTextMeasurer(),
+    fontMetrics: createFontMetricsReader(),
   });
 }

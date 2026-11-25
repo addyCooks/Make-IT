@@ -7,7 +7,11 @@ import { fontString } from "./fonts";
 import type { DrawingContext } from "./renderBoard";
 import type { ShapeGenerator } from "./shapeDrawables";
 
-function setup() {
+/**
+ * `fontMetrics` defaults to a font whose full height (16 + 6 = 22) is a bit more than its size (20),
+ * like many handwriting fonts.
+ */
+function setup(fontMetrics = () => ({ ascent: 16, descent: 6 })) {
   const methodCalls: string[] = [];
   const generator = Object.fromEntries(
     ["rectangle", "ellipse", "polygon", "linearPath", "curve", "path"].map((method) => [
@@ -43,6 +47,7 @@ function setup() {
     },
     createPath: (d) => ({ path: d }) as unknown as Path2D,
     measureText: (text) => text.length * 10,
+    fontMetrics,
   });
 
   return {
@@ -201,21 +206,29 @@ describe("createElementRenderer", () => {
       renderer.renderElements(drawing, [text()]);
       expect(ctx.font).toBe(fontString("sans", 20));
       expect(ctx.fillStyle).toBe("#112233");
-      expect(ctx.textBaseline).toBe("top");
-      // lines are 25 apart (20 * 1.25); the text sits in the middle of its line: (25 - 20) / 2 = 2.5
-      expect(ctx.fillText).toHaveBeenNthCalledWith(1, "ab", 40, 62.5);
-      expect(ctx.fillText).toHaveBeenNthCalledWith(2, "cd", 40, 87.5);
+      expect(ctx.textBaseline).toBe("alphabetic");
+      // Lines are 25 apart (20 * 1.25). Like a CSS line box, the font's full height (16 + 6 = 22) is
+      // centred in the line: 1.5 of space above it, so the baseline is 1.5 + 16 = 17.5 below the top.
+      expect(ctx.fillText).toHaveBeenNthCalledWith(1, "ab", 40, 77.5);
+      expect(ctx.fillText).toHaveBeenNthCalledWith(2, "cd", 40, 102.5);
+    });
+
+    it("puts the baseline where a CSS line box would, so canvas text matches the text editor", () => {
+      // a font that exactly fills the 25 high line: no space above, so the baseline is the ascent
+      const { ctx, drawing, renderer } = setup(() => ({ ascent: 20, descent: 5 }));
+      renderer.renderElements(drawing, [text({ text: "ab" })]);
+      expect(ctx.fillText).toHaveBeenCalledWith("ab", 40, 80); // 60 + 0 + 20
     });
 
     it("moves lines over for centre and right alignment", () => {
       const centred = setup();
       centred.renderer.renderElements(centred.drawing, [text({ textAlign: "center" })]);
       // "ab" is 20 wide in a 100 wide box: starts 40 in
-      expect(centred.ctx.fillText).toHaveBeenNthCalledWith(1, "ab", 80, 62.5);
+      expect(centred.ctx.fillText).toHaveBeenNthCalledWith(1, "ab", 80, 77.5);
 
       const right = setup();
       right.renderer.renderElements(right.drawing, [text({ textAlign: "right" })]);
-      expect(right.ctx.fillText).toHaveBeenNthCalledWith(1, "ab", 120, 62.5);
+      expect(right.ctx.fillText).toHaveBeenNthCalledWith(1, "ab", 120, 77.5);
     });
 
     it("draws nothing for text with no characters", () => {
