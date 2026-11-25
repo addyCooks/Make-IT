@@ -4,7 +4,7 @@ Tick a phase only when it is finished. After ticking, add 3-5 lines of notes und
 what was built, and known issues.
 
 - [x] Phase 0 — Setup and study (project setup, Excalidraw behaviour notes, architecture doc)
-- [ ] Phase 1 — Canvas engine (infinite canvas, pan/zoom, coordinate maths, render loop)
+- [x] Phase 1 — Canvas engine (infinite canvas, pan/zoom, coordinate maths, render loop)
 - [ ] Phase 2 — Shapes with the hand-drawn look (rough.js shapes, pen, text, toolbar, hit-testing)
 - [ ] Phase 3 — Selection and editing (select, move, resize, rotate, group, layers, copy/paste, bound arrows)
 - [ ] Phase 4 — Undo/redo and properties panel
@@ -29,3 +29,17 @@ what was built, and known issues.
   moving it out. (2) `.gitignore` ignores `.env*`; add `!.env.example` when that file is first created (Phase 11).
   (3) `AGENTS.md` says to read `node_modules/next/dist/docs/` before Next-specific code. (4) e2e tests use port 3100.
   (5) Some Excalidraw behaviours in the notes are marked "not re-checked"; verify them while building Phases 2-3.
+
+### Phase 1 - done
+
+- Built: pure maths in `src/lib/geometry` (screen/scene conversion, pan, zoom around the cursor with 10%-3000%
+  limits, wheel and pinch gestures, dotted-grid spacing, high-DPI canvas size); a render scheduler that redraws only
+  when something changed; a viewport store; `renderBoard` (grid + origin cross); and the `/board` page with a
+  full-screen sharp canvas, a zoom % button (click = back to 100%) and a grid switch. 90 unit + 3 e2e tests.
+- Controls: scroll/trackpad pans; Ctrl/Cmd + wheel or trackpad pinch zooms at the cursor; Space + drag or middle
+  mouse pans; two-finger touch pinches and pans.
+- Known issues: (1) the touch pinch code is unit-tested as maths but has no e2e test and was not tried on a real
+  touch screen. (2) One-finger touch does not pan (kept free for drawing in Phase 2). (3) The view is not saved
+  across reloads yet (Phase 5). (4) Next warns about a stray `package-lock.json` in `C:\Users\youar`; fix by setting
+  `turbopack.root` or removing that file. (5) `devIndicators.position` is `bottom-right` (dev only) so the badge
+  does not cover the zoom controls.
