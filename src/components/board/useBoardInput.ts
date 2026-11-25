@@ -3,26 +3,17 @@
 import { useEffect, useState, type RefObject } from "react";
 import { interpretWheel, pinchChange, type PointerPair } from "@/lib/geometry/gestures";
 import type { Point } from "@/lib/geometry/viewport";
+import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
+import { isTextEntry } from "./dom";
 
 export type BoardCursor = "default" | "grab" | "grabbing";
-
-/** Places where people type, so Space must stay a normal space character there. */
-function isTextEntry(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    target instanceof HTMLSelectElement
-  );
-}
 
 /**
  * Connects mouse, trackpad, touch and keyboard input on the canvas to the viewport store:
  * - wheel / two-finger trackpad scroll: pan
  * - Ctrl or Cmd + wheel (also a trackpad pinch): zoom around the cursor
- * - Space + drag, or middle mouse button drag: pan
+ * - Space + drag, middle mouse button drag, or a drag with the hand tool: pan
  * - two fingers on a touch screen: pinch to zoom and drag to pan
  * The interpretation of each gesture is done by the pure functions in src/lib/geometry/gestures.
  * Returns the mouse cursor the canvas should show.
@@ -66,7 +57,9 @@ export function useBoardInput(canvasRef: RefObject<HTMLCanvasElement | null>): B
         pinch = currentPinch();
         return;
       }
-      const wantsPan = event.button === 1 || (event.button === 0 && spaceHeld);
+      // middle button, or left button with Space held or with the hand tool picked
+      const handTool = useUiStore.getState().activeTool === "hand";
+      const wantsPan = event.button === 1 || (event.button === 0 && (spaceHeld || handTool));
       if (!wantsPan) return;
       event.preventDefault();
       drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };

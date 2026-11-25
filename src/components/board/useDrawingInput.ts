@@ -1,0 +1,131 @@
+"use client";
+
+import { useEffect, type RefObject } from "react";
+import { createElement, updateElement } from "@/lib/elements/create";
+import type { SceneElement } from "@/lib/elements/types";
+import { screenToScene, type Point } from "@/lib/geometry/viewport";
+import { dragChanges, penChanges, type DragTool } from "@/lib/tools/drawing";
+import { elementTypeForTool } from "@/lib/tools/tools";
+import { useSceneStore } from "@/store/sceneStore";
+import { useUiStore } from "@/store/uiStore";
+import { useViewportStore } from "@/store/viewportStore";
+
+type DrawType = DragTool | "pen";
+
+/** The element as it is at the moment the pointer goes down: zero size, or one point. */
+function startDraft(type: DrawType, start: Point): SceneElement {
+  if (type === "pen") return createElement("pen", penChanges([start]));
+  if (type === "line" || type === "arrow") {
+    return createElement(type, dragChanges(type, start, start, false));
+  }
+  return createElement(type, { x: start.x, y: start.y });
+}
+
+/**
+ * Draws with the shape, line, arrow and pen tools: press to start, drag to size, release to finish.
+ * The element being drawn lives in the scene store as the "draft" until the pointer is released.
+ * Shift keeps shapes square and snaps lines to 15 degrees (also if pressed or released mid-drag),
+ * and Escape cancels. A press that the pan code already took (Space, middle button, hand tool) is
+ * ignored: that code is registered first and marks the event with preventDefault.
+ */
+export function useDrawingInput(canvasRef: RefObject<HTMLCanvasElement | null>): void {
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    let active: { pointerId: number; type: DrawType; start: Point; penPoints: Point[] } | null =
+      null;
+    let lastPoint: Point | null = null;
+
+    const toScene = (event: { clientX: number; clientY: number }): Point => {
+      const rect = canvas.getBoundingClientRect();
+      const screen = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      return screenToScene(useViewportStore.getState().viewport, screen);
+    };
+
+    /** Reshapes the draft for the pointer being at `current`. */
+    const reshape = (current: Point, shift: boolean) => {
+      const { draft, setDraft } = useSceneStore.getState();
+      if (!active || !draft) return;
+      const changes =
+        active.type === "pen"
+          ? penChanges(active.penPoints)
+          : dragChanges(active.type, active.start, current, shift);
+      setDraft(updateElement(draft, changes));
+    };
+
+    const cancel = () => {
+      active = null;
+      lastPoint = null;
+      useSceneStore.getState().cancelDraft();
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (active) {
+        cancel(); // a second finger or button: this is a gesture, not a stroke
+        return;
+      }
+      const type = elementTypeForTool(useUiStore.getState().activeTool);
+      if (!type || type === "text") return;
+
+      const start = toScene(event);
+      active = { pointerId: event.pointerId, type, start, penPoints: [start] };
+      lastPoint = start;
+      useSceneStore.getState().setDraft(startDraft(type, start));
+      canvas.setPointerCapture(event.pointerId);
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (!active || event.pointerId !== active.pointerId) return;
+      if (active.type === "pen") {
+        // a fast mouse can move several points between two events; use them all for a smooth stroke
+        const coalesced = event.getCoalescedEvents?.() ?? [];
+        for (const e of coalesced.length > 0 ? coalesced : [event]) {
+          active.penPoints.push(toScene(e));
+        }
+      }
+      lastPoint = toScene(event);
+      reshape(lastPoint, event.shiftKey);
+    };
+
+    const onPointerUp = (event: PointerEvent) => {
+      if (!active || event.pointerId !== active.pointerId) return;
+      const { type } = active;
+      active = null;
+      lastPoint = null;
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+
+      const committed = useSceneStore.getState().commitDraft();
+      // After one shape the tool goes back to Selection. A click without a drag draws nothing and
+      // keeps the tool, and the pen stays picked because strokes usually come in bunches.
+      if (committed && type !== "pen") useUiStore.getState().resetTool();
+    };
+
+    const onKeyChange = (event: KeyboardEvent) => {
+      if (!active) return;
+      if (event.key === "Escape") {
+        cancel();
+      } else if (event.key === "Shift" && lastPoint && active.type !== "pen") {
+        reshape(lastPoint, event.shiftKey); // Shift pressed or released in the middle of a drag
+      }
+    };
+
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointermove", onPointerMove);
+    canvas.addEventListener("pointerup", onPointerUp);
+    canvas.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", onKeyChange);
+    window.addEventListener("keyup", onKeyChange);
+
+    return () => {
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerup", onPointerUp);
+      canvas.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", onKeyChange);
+      window.removeEventListener("keyup", onKeyChange);
+      cancel();
+    };
+  }, [canvasRef]);
+}

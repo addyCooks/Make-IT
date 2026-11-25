@@ -1,40 +1,77 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { SceneElement } from "@/lib/elements/types";
 import { getCanvasPixelSize } from "@/lib/geometry/canvasSize";
+import { createBrowserRenderer } from "@/lib/render/browserRenderer";
 import { renderBoard } from "@/lib/render/renderBoard";
 import { createRenderScheduler } from "@/lib/render/scheduler";
+import type { Tool } from "@/lib/tools/tools";
+import { selectDrawOrder, useSceneStore } from "@/store/sceneStore";
+import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
-import { useBoardInput, type BoardCursor } from "./useBoardInput";
+import { useBoardInput } from "./useBoardInput";
+import { useDrawingInput } from "./useDrawingInput";
 
-const CURSOR_CLASS: Record<BoardCursor, string> = {
-  default: "cursor-default",
-  grab: "cursor-grab",
-  grabbing: "cursor-grabbing",
+/** The mouse cursor for each tool while it is not in the middle of a pan. */
+const TOOL_CURSOR: Record<Tool, string> = {
+  select: "cursor-default",
+  hand: "cursor-grab",
+  rectangle: "cursor-crosshair",
+  diamond: "cursor-crosshair",
+  ellipse: "cursor-crosshair",
+  line: "cursor-crosshair",
+  arrow: "cursor-crosshair",
+  pen: "cursor-crosshair",
+  text: "cursor-text",
 };
+
+/** A short description of each element, published on the canvas for tests and curious people. */
+function summarize(elements: readonly SceneElement[]) {
+  return elements
+    .filter((el) => !el.isDeleted)
+    .map(({ type, x, y, width, height }) => ({ type, x, y, width, height }));
+}
 
 /**
  * The full-screen drawing surface. It keeps its bitmap in step with the screen's pixel density,
- * and redraws (through the render scheduler) only when the viewport or the grid setting changes.
+ * and redraws (through the render scheduler) only when the viewport, the scene or the grid changes.
  */
 export function Canvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const cursor = useBoardInput(canvasRef);
+  const panCursor = useBoardInput(canvasRef);
+  useDrawingInput(canvasRef); // after useBoardInput on purpose: the pan code gets each press first
+  const tool = useUiStore((state) => state.activeTool);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
+    const renderer = createBrowserRenderer(canvas);
     let cssWidth = 0;
     let cssHeight = 0;
     let scale = 1;
+    let publishedElements: readonly SceneElement[] | null = null;
 
     const draw = () => {
       const { viewport, gridEnabled } = useViewportStore.getState();
-      renderBoard(ctx, { viewport, width: cssWidth, height: cssHeight, scale, gridEnabled });
-      // A plain data attribute lets tests (and curious people) see the camera without React.
+      const scene = useSceneStore.getState();
+      const elements = selectDrawOrder(scene);
+      renderBoard(ctx, {
+        viewport,
+        width: cssWidth,
+        height: cssHeight,
+        scale,
+        gridEnabled,
+        drawScene: (sceneCtx) => renderer.renderElements(sceneCtx, elements),
+      });
+      // Plain data attributes let tests (and curious people) see the state without React.
       canvas.dataset.viewport = JSON.stringify(viewport);
+      if (scene.elements !== publishedElements) {
+        publishedElements = scene.elements;
+        canvas.dataset.elements = JSON.stringify(summarize(scene.elements));
+      }
     };
     const scheduler = createRenderScheduler(draw);
 
@@ -66,22 +103,32 @@ export function Canvas() {
     watchPixelRatio();
     const observer = new ResizeObserver(resize);
     observer.observe(canvas);
-    const unsubscribe = useViewportStore.subscribe(() => scheduler.requestRender());
+    const unsubscribeViewport = useViewportStore.subscribe(() => scheduler.requestRender());
+    const unsubscribeScene = useSceneStore.subscribe(() => scheduler.requestRender());
 
     return () => {
-      unsubscribe();
+      unsubscribeViewport();
+      unsubscribeScene();
       observer.disconnect();
       ratioQuery?.removeEventListener("change", onRatioChange);
       scheduler.cancel();
     };
   }, []);
 
+  // While panning or holding Space the pan cursor wins; otherwise the tool decides.
+  const cursorClass =
+    panCursor === "grabbing"
+      ? "cursor-grabbing"
+      : panCursor === "grab"
+        ? "cursor-grab"
+        : TOOL_CURSOR[tool];
+
   return (
     <canvas
       ref={canvasRef}
       data-testid="board-canvas"
       aria-label="Drawing board"
-      className={`absolute inset-0 h-full w-full touch-none ${CURSOR_CLASS[cursor]}`}
+      className={`absolute inset-0 h-full w-full touch-none ${cursorClass}`}
     />
   );
 }
