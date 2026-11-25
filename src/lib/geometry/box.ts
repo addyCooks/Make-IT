@@ -8,6 +8,26 @@ export interface Box {
   height: number;
 }
 
+/** The four corners of a rectangle, clockwise from the top-left. */
+export function rectCorners(box: Box): Point[] {
+  return [
+    { x: box.x, y: box.y },
+    { x: box.x + box.width, y: box.y },
+    { x: box.x + box.width, y: box.y + box.height },
+    { x: box.x, y: box.y + box.height },
+  ];
+}
+
+/** The four corners of the diamond that fits in the box: the middle of each side, from the top. */
+export function diamondCorners(box: Box): Point[] {
+  return [
+    { x: box.x + box.width / 2, y: box.y },
+    { x: box.x + box.width, y: box.y + box.height / 2 },
+    { x: box.x + box.width / 2, y: box.y + box.height },
+    { x: box.x, y: box.y + box.height / 2 },
+  ];
+}
+
 /** The smallest box that contains all the points. No points gives an empty box at the origin. */
 export function boundsOfPoints(points: readonly Point[]): Box {
   if (points.length === 0) return { x: 0, y: 0, width: 0, height: 0 };

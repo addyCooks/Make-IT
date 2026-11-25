@@ -1,3 +1,4 @@
+import { diamondCorners } from "@/lib/geometry/box";
 import {
   distanceToEllipseOutline,
   distanceToPolygonOutline,
@@ -39,12 +40,7 @@ export function hitTestElement(element: SceneElement, point: Point, tolerance = 
       return (filled && isInsideBox(local, box)) || distanceToRectOutline(local, box) <= reach;
 
     case "diamond": {
-      const corners = [
-        { x: box.x + box.width / 2, y: box.y },
-        { x: box.x + box.width, y: box.y + box.height / 2 },
-        { x: box.x + box.width / 2, y: box.y + box.height },
-        { x: box.x, y: box.y + box.height / 2 },
-      ];
+      const corners = diamondCorners(box);
       return (
         (filled && pointInPolygon(local, corners)) ||
         distanceToPolygonOutline(local, corners) <= reach

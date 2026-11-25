@@ -1,5 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { boundsOfPoints, boxFromDrag } from "./box";
+import { boundsOfPoints, boxFromDrag, diamondCorners, rectCorners } from "./box";
+
+describe("rectCorners / diamondCorners", () => {
+  const box = { x: 100, y: 50, width: 200, height: 80 };
+
+  it("lists the corners of a rectangle clockwise from the top-left", () => {
+    expect(rectCorners(box)).toEqual([
+      { x: 100, y: 50 },
+      { x: 300, y: 50 },
+      { x: 300, y: 130 },
+      { x: 100, y: 130 },
+    ]);
+  });
+
+  it("lists the corners of a diamond: the middle of each side of the box, from the top", () => {
+    expect(diamondCorners(box)).toEqual([
+      { x: 200, y: 50 },
+      { x: 300, y: 90 },
+      { x: 200, y: 130 },
+      { x: 100, y: 90 },
+    ]);
+  });
+});
 
 describe("boundsOfPoints", () => {
   it("returns the smallest box around the points", () => {
