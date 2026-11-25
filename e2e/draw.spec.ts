@@ -219,6 +219,8 @@ test("adds and edits multi-line text", async ({ page }) => {
     await page.keyboard.type("Hello big");
     await page.keyboard.press("Enter");
     await page.keyboard.type("World");
+    // the text must not slide up inside the editor, or it would jump when the editor closes
+    expect(await editor.evaluate((el) => el.scrollTop)).toBe(0);
     // the letters typed above (l, o, d...) are tool shortcuts, but not while typing in the editor
     await expect(tool("text")).toHaveAttribute("aria-pressed", "true");
     expect(await texts()).toHaveLength(0); // still being typed, so not in the scene yet

@@ -6,7 +6,7 @@ import type { TextElement } from "@/lib/elements/types";
 import { sceneToScreen } from "@/lib/geometry/viewport";
 import { fontStack, fontString } from "@/lib/render/fonts";
 import { layoutText } from "@/lib/render/textLayout";
-import { createTextMeasurer } from "@/lib/render/textMeasure";
+import { createFontMetricsReader, createTextMeasurer } from "@/lib/render/textMeasure";
 import { finishTextEdit } from "@/lib/tools/text";
 import { useSceneStore } from "@/store/sceneStore";
 import { useUiStore, type TextEditing } from "@/store/uiStore";
@@ -24,10 +24,12 @@ export function TextEditor() {
 
 function TextField({ editing }: { editing: TextEditing }) {
   const viewport = useViewportStore((state) => state.viewport);
+  const zoom = viewport.zoom;
   const [value, setValue] = useState(editing.initialText);
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const finished = useRef(false);
   const measure = useMemo(() => createTextMeasurer(), []);
+  const readFontMetrics = useMemo(() => createFontMetricsReader(), []);
 
   // Which text element this is, or null for a new one. Read once: the element is hidden while edited.
   const existing = useMemo(() => {
@@ -45,6 +47,13 @@ function TextField({ editing }: { editing: TextEditing }) {
   const font = fontString(style.fontFamily, style.fontSize);
   const measureLine = (line: string) => measure(line, font);
   const layout = layoutText(value, style.fontSize, style.lineHeight, measureLine);
+
+  // A font's own height can be more than its line height, so the last line hangs a few pixels out of
+  // the bottom of a box that is only as tall as the lines. The browser then scrolls the text up by
+  // that much to keep the caret in view, and the text would jump when the editor closes. Reserving
+  // exactly that overhang as padding means nothing overflows and nothing scrolls.
+  const { ascent, descent } = readFontMetrics(font);
+  const overhang = Math.max(0, (ascent + descent - layout.lineHeightPx) / 2);
 
   useEffect(() => {
     const field = fieldRef.current;
@@ -75,7 +84,6 @@ function TextField({ editing }: { editing: TextEditing }) {
   };
 
   const origin = sceneToScreen(viewport, { x: editing.x, y: editing.y });
-  const zoom = viewport.zoom;
 
   return (
     <textarea
@@ -100,8 +108,10 @@ function TextField({ editing }: { editing: TextEditing }) {
         top: origin.y,
         // the box is as big as its text, drawn at the current zoom, with room for the caret
         width: layout.width * zoom + 6,
-        height: layout.height * zoom,
-        font: fontString(style.fontFamily, style.fontSize * zoom),
+        height: (layout.height + overhang) * zoom,
+        paddingBottom: overhang * zoom,
+        // not the `font` shorthand: it would reset the line height whenever the zoom changes
+        fontSize: style.fontSize * zoom,
         fontFamily: fontStack(style.fontFamily),
         lineHeight: `${layout.lineHeightPx * zoom}px`,
         color: style.strokeColor,
