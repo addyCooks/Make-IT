@@ -5,7 +5,7 @@ what was built, and known issues.
 
 - [x] Phase 0 — Setup and study (project setup, Excalidraw behaviour notes, architecture doc)
 - [x] Phase 1 — Canvas engine (infinite canvas, pan/zoom, coordinate maths, render loop)
-- [ ] Phase 2 — Shapes with the hand-drawn look (rough.js shapes, pen, text, toolbar, hit-testing)
+- [x] Phase 2 — Shapes with the hand-drawn look (rough.js shapes, pen, text, toolbar, hit-testing)
 - [ ] Phase 3 — Selection and editing (select, move, resize, rotate, group, layers, copy/paste, bound arrows)
 - [ ] Phase 4 — Undo/redo and properties panel
 - [ ] Phase 5 — Saving, export, dark mode (IndexedDB, PNG/SVG/.rea, import, dark mode)
@@ -43,3 +43,23 @@ what was built, and known issues.
   across reloads yet (Phase 5). (4) Next warns about a stray `package-lock.json` in `C:\Users\youar`; fix by setting
   `turbopack.root` or removing that file. (5) `devIndicators.position` is `bottom-right` (dev only) so the badge
   does not cover the zoom controls.
+
+### Phase 2 - done
+
+- Built: the element model (`createElement`, `updateElement`) and hit-testing for every shape (unit-tested,
+  with rotation); a scene store with a draft for the element being drawn; rectangle, diamond, ellipse, line,
+  arrow (with arrowheads), freehand pen (perfect-freehand) and multi-line text (double-click or the text tool;
+  Enter = new line, Esc / Ctrl+Enter / click away = save); a toolbar with icons and number keys 1-8 (plus
+  V H R D O A L P T). Shift keeps shapes square or round and snaps lines to 15 degrees. rough.js drawings are
+  cached by element id + version and rebuilt only when an element changes. 346 unit + 6 e2e tests.
+- Behaviour I chose without checking Excalidraw: the pen stays picked after a stroke (shapes and text go back
+  to Selection); a click without a drag draws nothing and keeps the tool; keys 9 and 0 are kept free for
+  image and eraser. Excalidraw's own behaviour for these is "not re-checked" in `docs/excalidraw-notes.md`.
+- Known issues: (1) You cannot select, move, resize or delete drawn elements yet (Phase 3), undo does not exist
+  (Phase 4) and nothing is saved on reload (Phase 5). (2) Text uses system fonts (Segoe Print, Comic Sans, ...),
+  so it looks different on each computer; bundle a font before export (Phase 5). (3) Style is the default only
+  (dark stroke, no fill, round corners) until the properties panel (Phase 4). (4) Touch drawing with one finger
+  is wired but not tried on a real device. (5) A double-click on a shape does not add a label yet (Phase 3).
+- Testing notes: e2e tests must wait for `data-elements` before pressing keys (the page ignores input until
+  it has started up). Two bugs were found by looking at screenshots, not by tests: diamonds were rounded too
+  much, and multi-line text jumped a few pixels when the editor closed. Both are fixed with tests.

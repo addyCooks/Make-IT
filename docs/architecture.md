@@ -37,12 +37,17 @@ Three rules keep it simple:
 src/
   app/               Next.js routes (App Router). Pages stay thin.
   components/        UI chrome: toolbar, properties panel, dialogs. Max ~250 lines per file.
-    canvas/          the <canvas> component and its pointer/keyboard handlers
+    board/           the board screen: canvas, toolbar, zoom controls, text editor, and the
+                     hooks that turn pointer / keyboard input into pan, zoom, drawing and text
   lib/
-    geometry/        pure maths with unit tests: clamp, screen<->scene, bounds, hit-testing
-    elements/        element types, creating elements, bumping versions       (Phase 2)
+    geometry/        pure maths with unit tests: clamp, screen<->scene, zoom, grid, bounds, rotate,
+                     snap to angle, distances, arrowheads, rounded corners
+    elements/        element types, creating and updating elements, hit-testing   (Phase 2)
+    tools/           tool list and key shortcuts, drag-to-shape maths, what happens when
+                     the text editor closes                                       (Phase 2)
     scene/           add / update / delete, groups, z-order helpers            (Phase 3)
-    render/          pure draw functions + rough.js drawing cache              (Phase 2)
+    render/          draw functions: board frame, elements, rough.js drawings, pen outlines,
+                     text layout, the cache and the render scheduler           (Phases 1-2)
     history/         undo / redo                                               (Phase 4)
     export/          PNG, SVG and .rea save/load + validation                  (Phase 5)
     collab/          scene <-> Yjs mapping                                     (Phase 7)
@@ -55,8 +60,8 @@ server/              small y-websocket server for Render                       (
 docs/                notes, this file, progress, performance numbers, deploy steps
 ```
 
-Only `src/lib/geometry`, `src/store` and `e2e` exist today. The other folders are created when their
-phase needs them, not before.
+Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render}`, `src/store` and `e2e`
+exist. The other folders are created when their phase needs them, not before.
 
 Unit tests sit next to the code (`clamp.ts` + `clamp.test.ts`). Browser tests live in `e2e/`.
 
@@ -82,6 +87,7 @@ interface BaseElement {
   roughness: number; // 0 = architect, 1 = artist, 2 = cartoonist
   edges: "sharp" | "round";
   opacity: number; // 0 to 100
+  seed: number; // fixes the hand-drawn wobble, so a shape looks the same on every redraw
   // bookkeeping
   version: number; // +1 on every change. Used to decide who wins when merging.
   isDeleted: boolean; // deleted elements stay in the scene (hidden) so merges and undo work
@@ -89,9 +95,14 @@ interface BaseElement {
 }
 ```
 
-Type-specific extras (decided in the phase that adds them): `text` has `text`, `fontSize`,
-`fontFamily`; `line`/`arrow` have `points` and arrowheads, and `arrow` can bind to the ids of the shapes
-at its ends; `pen` has `points`.
+Type-specific extras: `text` has `text` (lines separated by `\n`), `fontSize`, `fontFamily` (`hand`,
+`sans` or `mono`, mapped to CSS font stacks), `textAlign` and `lineHeight`; `line`/`arrow` have `points`,
+`startArrowhead` and `endArrowhead` (arrows bind to the ids of the shapes at their ends in Phase 3); `pen`
+has `points`. **For lines, arrows and pen strokes the element's box (x, y, width, height) is always the
+box around its points, and the points are stored relative to its top-left corner.** That keeps rotation
+(around the centre of the box) and hit-testing the same for every type. Elements are created with
+`createElement` and changed with `updateElement`, which returns a copy with `version + 1`, or the very
+same object if nothing changed.
 
 **Scene** = `{ elements: Element[] }`. Array order is the stacking order (back to front). If
 collaboration needs a different ordering scheme, that is decided in Phase 7 and changed here.
@@ -108,7 +119,18 @@ screen and scene coordinates.
 - Hand-drawn shapes come from rough.js and pen strokes from perfect-freehand. Generating those is
   slow, so each element's drawing is **cached by `id + version`** and rebuilt only when it changes.
 - Hit-testing ("is this point on this shape?") is a separate set of pure functions with their own
-  tests, so selection never depends on the canvas.
+  tests, so selection never depends on the canvas. Unfilled shapes are hit on their outline only, so you
+  can click through them; filled shapes are hit anywhere inside.
+- A frame is drawn in this order: clear, dotted grid, origin cross, then the scene. `renderBoard` switches
+  the canvas transform to scene coordinates before calling `drawScene`, so elements are drawn at their
+  scene positions and pan and zoom come from the transform. Each element gets its opacity and its rotation
+  around the centre of its box.
+- The element being drawn is a **draft** in the scene store (not yet in `elements`). It joins the scene when
+  the pointer is released, unless it is too small (a click without a drag) or empty.
+- The canvas publishes `data-viewport` and `data-elements` (a short summary) after each redraw. Playwright
+  tests read these instead of looking at pixels.
+- Text on the canvas is drawn on the alphabetic baseline at `(lineHeight - fontHeight) / 2 + ascent`, which
+  is where a CSS line box puts it, so text does not move when the text editor (a real `<textarea>`) closes.
 
 ## 5. State
 
@@ -163,3 +185,5 @@ All three read the scene as plain data:
 - How to store z-order once many people edit at once (array order vs a sortable index) - Phase 7.
 - Whether bound arrows store target ids only or also an attach point - Phase 3.
 - How to store pen strokes compactly for big boards - Phase 6.
+- Which handwriting font to bundle. Text uses system fonts for now, so it looks different on each
+  computer; this matters most for image export - Phase 5.
