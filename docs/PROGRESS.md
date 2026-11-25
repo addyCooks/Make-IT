@@ -19,4 +19,11 @@ what was built, and known issues.
 
 ## Notes
 
-(none yet)
+### Phase 0 - in progress (not ticked yet)
+
+Done: git repo, Next.js 16 + React 19 + Tailwind 4 + ESLint (TypeScript strict), Prettier, scripts
+(`dev`, `build`, `lint`, `typecheck`, `test`, `format`), Vitest with a `clamp` sample test (RED then GREEN).
+Still to do: add Zustand, add Playwright with one smoke test (RED then GREEN), study Excalidraw's
+behaviour on the live site and write `docs/excalidraw-notes.md`, write `docs/architecture.md`.
+Notes: `typecheck` runs `next typegen` first because Next 16 generates types such as `LayoutProps`.
+`AGENTS.md` (from Next) says to read `node_modules/next/dist/docs/` before writing Next-specific code.
