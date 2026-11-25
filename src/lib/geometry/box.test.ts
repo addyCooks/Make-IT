@@ -1,5 +1,71 @@
 import { describe, expect, it } from "vitest";
-import { boundsOfPoints, boxFromDrag, diamondCorners, rectCorners } from "./box";
+import {
+  boundsOfPoints,
+  boxCenter,
+  boxContainsBox,
+  boxFromDrag,
+  boxesOverlap,
+  diamondCorners,
+  rectCorners,
+  unionBoxes,
+} from "./box";
+
+describe("boxCenter", () => {
+  it("is the middle of the box", () => {
+    expect(boxCenter({ x: 10, y: 20, width: 100, height: 40 })).toEqual({ x: 60, y: 40 });
+  });
+});
+
+describe("boxContainsBox", () => {
+  const outer = { x: 0, y: 0, width: 100, height: 100 };
+
+  it("is true when the inner box is completely inside", () => {
+    expect(boxContainsBox(outer, { x: 10, y: 10, width: 20, height: 20 })).toBe(true);
+  });
+
+  it("counts a box that touches the edge as inside", () => {
+    expect(boxContainsBox(outer, outer)).toBe(true);
+  });
+
+  it("is false when the inner box sticks out on any side", () => {
+    expect(boxContainsBox(outer, { x: 90, y: 10, width: 20, height: 20 })).toBe(false);
+    expect(boxContainsBox(outer, { x: -1, y: 10, width: 20, height: 20 })).toBe(false);
+    expect(boxContainsBox(outer, { x: 10, y: 95, width: 20, height: 20 })).toBe(false);
+    expect(boxContainsBox(outer, { x: 10, y: -5, width: 20, height: 20 })).toBe(false);
+  });
+});
+
+describe("boxesOverlap", () => {
+  const a = { x: 0, y: 0, width: 100, height: 100 };
+
+  it("is true when the boxes share some area", () => {
+    expect(boxesOverlap(a, { x: 50, y: 50, width: 100, height: 100 })).toBe(true);
+  });
+
+  it("is true when one box is inside the other", () => {
+    expect(boxesOverlap(a, { x: 10, y: 10, width: 5, height: 5 })).toBe(true);
+  });
+
+  it("is false when the boxes are apart", () => {
+    expect(boxesOverlap(a, { x: 200, y: 0, width: 10, height: 10 })).toBe(false);
+    expect(boxesOverlap(a, { x: 0, y: -50, width: 10, height: 10 })).toBe(false);
+  });
+});
+
+describe("unionBoxes", () => {
+  it("is the smallest box around all of them", () => {
+    expect(
+      unionBoxes([
+        { x: 0, y: 0, width: 10, height: 10 },
+        { x: 50, y: -20, width: 10, height: 30 },
+      ]),
+    ).toEqual({ x: 0, y: -20, width: 60, height: 30 });
+  });
+
+  it("is null when there are no boxes", () => {
+    expect(unionBoxes([])).toBeNull();
+  });
+});
 
 describe("rectCorners / diamondCorners", () => {
   const box = { x: 100, y: 50, width: 200, height: 80 };
