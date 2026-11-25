@@ -1,8 +1,7 @@
 import { create } from "zustand";
+import type { Tool } from "@/lib/tools/tools";
 
-/** Drawing tools in the toolbar. The tool list will grow in later phases. */
-export type Tool =
-  "select" | "hand" | "rectangle" | "diamond" | "ellipse" | "line" | "arrow" | "pen" | "text";
+export type { Tool };
 
 interface UiState {
   activeTool: Tool;
