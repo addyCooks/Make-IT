@@ -98,6 +98,51 @@ describe("renderBoard", () => {
     expect(points.some(([x, y]) => y === 30 && x !== 50)).toBe(true);
   });
 
+  describe("drawing the scene", () => {
+    it("calls drawScene once, with the context set up to draw in scene coordinates", () => {
+      const { ctx, drawing } = createFakeContext();
+      const drawScene = vi.fn();
+      renderBoard(drawing, {
+        ...baseParams,
+        scale: 2,
+        viewport: { x: 10, y: 20, zoom: 2 },
+        drawScene,
+      });
+      expect(drawScene).toHaveBeenCalledTimes(1);
+      expect(drawScene).toHaveBeenCalledWith(drawing);
+      // screen = (scene - origin) * zoom * scale, so the transform is: scale 4, shifted by -origin * 4
+      expect(ctx.setTransform).toHaveBeenLastCalledWith(4, 0, 0, 4, -40, -80);
+    });
+
+    it("draws the scene on top of the grid and the origin marker", () => {
+      const { ctx, drawing } = createFakeContext();
+      let fillsBeforeScene = 0;
+      let strokesBeforeScene = 0;
+      renderBoard(drawing, {
+        ...baseParams,
+        drawScene: () => {
+          fillsBeforeScene = ctx.fill.mock.calls.length;
+          strokesBeforeScene = ctx.stroke.mock.calls.length;
+        },
+      });
+      expect(fillsBeforeScene).toBe(1);
+      expect(strokesBeforeScene).toBe(1);
+    });
+
+    it("draws the scene even when the grid is off", () => {
+      const { drawing } = createFakeContext();
+      const drawScene = vi.fn();
+      renderBoard(drawing, { ...baseParams, gridEnabled: false, drawScene });
+      expect(drawScene).toHaveBeenCalledTimes(1);
+    });
+
+    it("only sets the screen transform when there is no scene to draw", () => {
+      const { ctx, drawing } = createFakeContext();
+      renderBoard(drawing, baseParams);
+      expect(ctx.setTransform).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("skips the origin marker when the origin is far off screen", () => {
     const { ctx, drawing } = createFakeContext();
     renderBoard(drawing, { ...baseParams, viewport: { x: 10000, y: 10000, zoom: 1 } });

@@ -16,6 +16,15 @@ export type DrawingContext = Pick<
   | "fillStyle"
   | "strokeStyle"
   | "lineWidth"
+  | "save"
+  | "restore"
+  | "translate"
+  | "rotate"
+  | "globalAlpha"
+  | "fillText"
+  | "font"
+  | "textAlign"
+  | "textBaseline"
 >;
 
 export interface BoardRenderParams {
@@ -26,6 +35,11 @@ export interface BoardRenderParams {
   /** Device pixels per CSS pixel, so we can draw in CSS pixels and still be sharp. */
   scale: number;
   gridEnabled: boolean;
+  /**
+   * Draws the scene's elements. It is called after the grid, with the context already set up so
+   * that scene coordinates can be used directly: pan and zoom are done by the transform.
+   */
+  drawScene?: (ctx: DrawingContext) => void;
 }
 
 // Neutral, semi-transparent colours so they look right on both the light and the dark page.
@@ -72,15 +86,22 @@ function drawOriginMarker(ctx: DrawingContext, viewport: Viewport, size: Size): 
 }
 
 /**
- * Draws one complete frame of the board. It only depends on its inputs, so the same inputs always
- * give the same picture. (Later phases add the scene's elements here.)
+ * Draws one complete frame of the board: background grid, origin marker, then the scene on top.
+ * It only depends on its inputs, so the same inputs always give the same picture.
  */
 export function renderBoard(ctx: DrawingContext, params: BoardRenderParams): void {
-  const { viewport, width, height, scale, gridEnabled } = params;
+  const { viewport, width, height, scale, gridEnabled, drawScene } = params;
   const size = { width, height };
 
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.clearRect(0, 0, width, height);
   if (gridEnabled) drawGrid(ctx, viewport, size);
   drawOriginMarker(ctx, viewport, size);
+
+  if (drawScene) {
+    // From here on, scene coordinates map straight to the screen: screen = (scene - origin) * zoom
+    const k = scale * viewport.zoom;
+    ctx.setTransform(k, 0, 0, k, -viewport.x * k, -viewport.y * k);
+    drawScene(ctx);
+  }
 }
