@@ -1,0 +1,80 @@
+import type { BaseElement, ElementOf, ElementType, SceneElement } from "./types";
+
+/** What you must or may give when creating an element of type T: a position, and any other field. */
+export type NewElementProps<T extends ElementType> = Partial<Omit<ElementOf<T>, "type">> &
+  Pick<BaseElement, "x" | "y">;
+
+/** The fields of an element that can be changed with updateElement (id, type and version cannot). */
+export type ElementChanges<T extends SceneElement> = Partial<Omit<T, "id" | "type" | "version">>;
+
+/** A new unique id. `crypto.randomUUID` only exists on secure pages, so there is a fallback. */
+export function createId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return Array.from({ length: 4 }, () => Math.random().toString(16).slice(2, 10)).join("-");
+}
+
+function createSeed(): number {
+  return Math.floor(Math.random() * 2 ** 31);
+}
+
+/** Fields that depend on the element type. */
+function typeDefaults(type: ElementType): Record<string, unknown> {
+  switch (type) {
+    case "line":
+      return { points: [], startArrowhead: null, endArrowhead: null };
+    case "arrow":
+      return { points: [], startArrowhead: null, endArrowhead: "arrow" };
+    case "pen":
+      return { points: [] };
+    case "text":
+      return { text: "", fontSize: 20, fontFamily: "hand", textAlign: "left", lineHeight: 1.25 };
+    default:
+      return {};
+  }
+}
+
+/**
+ * Makes a new element with the default style. Anything in `props` overrides the defaults.
+ * Call this from event handlers and effects (it uses random numbers), not while rendering.
+ */
+export function createElement<T extends ElementType>(
+  type: T,
+  props: NewElementProps<T>,
+): ElementOf<T> {
+  const element = {
+    id: createId(),
+    width: 0,
+    height: 0,
+    angle: 0,
+    strokeColor: "#1e1e1e",
+    backgroundColor: "transparent",
+    fillStyle: "solid",
+    strokeWidth: 2,
+    strokeStyle: "solid",
+    roughness: 1,
+    edges: type === "rectangle" || type === "diamond" ? "round" : "sharp",
+    opacity: 100,
+    seed: createSeed(),
+    version: 1,
+    isDeleted: false,
+    groupIds: [],
+    ...typeDefaults(type),
+    ...props,
+    type,
+  };
+  return element as unknown as ElementOf<T>;
+}
+
+/**
+ * Returns a copy of the element with the changes applied and `version` one higher. The original is
+ * not touched. If nothing really changes, the same element comes back (so caches stay valid).
+ */
+export function updateElement<T extends SceneElement>(element: T, changes: ElementChanges<T>): T {
+  const record = element as unknown as Record<string, unknown>;
+  const entries = Object.entries(changes);
+  const changed = entries.some(([key, value]) => !Object.is(record[key], value));
+  if (!changed) return element;
+  return { ...element, ...changes, version: element.version + 1 };
+}
