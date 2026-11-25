@@ -1,0 +1,84 @@
+import {
+  distanceToEllipseOutline,
+  distanceToPolygonOutline,
+  distanceToPolyline,
+  distanceToRectOutline,
+  isInsideBox,
+  isInsideEllipse,
+} from "@/lib/geometry/hit";
+import { pointInPolygon, rotatePoint } from "@/lib/geometry/points";
+import type { Point } from "@/lib/geometry/viewport";
+import { toAbsolutePoints } from "./linear";
+import type { SceneElement } from "./types";
+
+/**
+ * Is `point` (in scene coordinates) on this element?
+ *
+ * - Shapes: on the outline, or anywhere inside when they have a background colour. An unfilled
+ *   shape is only hit on its outline, so you can click through it to what is behind.
+ * - Lines, arrows and pen strokes: near the path.
+ * - Text: anywhere inside its box.
+ *
+ * The line itself counts as half the stroke width on each side, and `tolerance` (in scene units)
+ * makes thin lines easier to hit; the caller usually passes a few screen pixels divided by the zoom.
+ * Deleted elements are never hit.
+ */
+export function hitTestElement(element: SceneElement, point: Point, tolerance = 0): boolean {
+  if (element.isDeleted) return false;
+
+  // Undo the element's rotation on the point, so we can test against the unrotated shape.
+  const center = { x: element.x + element.width / 2, y: element.y + element.height / 2 };
+  const local = rotatePoint(point, center, -element.angle);
+
+  const box = { x: element.x, y: element.y, width: element.width, height: element.height };
+  const reach = tolerance + element.strokeWidth / 2;
+  const filled = element.backgroundColor !== "transparent";
+
+  switch (element.type) {
+    case "rectangle":
+      return (filled && isInsideBox(local, box)) || distanceToRectOutline(local, box) <= reach;
+
+    case "diamond": {
+      const corners = [
+        { x: box.x + box.width / 2, y: box.y },
+        { x: box.x + box.width, y: box.y + box.height / 2 },
+        { x: box.x + box.width / 2, y: box.y + box.height },
+        { x: box.x, y: box.y + box.height / 2 },
+      ];
+      return (
+        (filled && pointInPolygon(local, corners)) ||
+        distanceToPolygonOutline(local, corners) <= reach
+      );
+    }
+
+    case "ellipse":
+      return (
+        (filled && isInsideEllipse(local, box)) || distanceToEllipseOutline(local, box) <= reach
+      );
+
+    case "line":
+    case "arrow":
+    case "pen":
+      return distanceToPolyline(local, toAbsolutePoints(element)) <= reach;
+
+    case "text":
+      return isInsideBox(local, {
+        x: box.x - tolerance,
+        y: box.y - tolerance,
+        width: box.width + 2 * tolerance,
+        height: box.height + 2 * tolerance,
+      });
+  }
+}
+
+/** The topmost element at `point`: the last one in the list that is hit. Null if there is none. */
+export function getElementAtPoint(
+  elements: readonly SceneElement[],
+  point: Point,
+  tolerance = 0,
+): SceneElement | null {
+  for (let i = elements.length - 1; i >= 0; i--) {
+    if (hitTestElement(elements[i], point, tolerance)) return elements[i];
+  }
+  return null;
+}
