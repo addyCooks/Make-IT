@@ -12,6 +12,7 @@ import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
 import { useBoardInput } from "./useBoardInput";
 import { useDrawingInput } from "./useDrawingInput";
+import { useTextInput } from "./useTextInput";
 
 /** The mouse cursor for each tool while it is not in the middle of a pan. */
 const TOOL_CURSOR: Record<Tool, string> = {
@@ -37,6 +38,7 @@ function summarize(elements: readonly SceneElement[]) {
       width: el.width,
       height: el.height,
       ...("points" in el ? { points: el.points.length } : {}),
+      ...(el.type === "text" ? { text: el.text } : {}),
     }));
 }
 
@@ -48,6 +50,7 @@ export function Canvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const panCursor = useBoardInput(canvasRef);
   useDrawingInput(canvasRef); // after useBoardInput on purpose: the pan code gets each press first
+  useTextInput(canvasRef);
   const tool = useUiStore((state) => state.activeTool);
 
   useEffect(() => {
@@ -65,13 +68,16 @@ export function Canvas() {
       const { viewport, gridEnabled } = useViewportStore.getState();
       const scene = useSceneStore.getState();
       const elements = selectDrawOrder(scene);
+      // the text being edited is shown by the editor on top, so do not draw it twice
+      const editingId = useUiStore.getState().textEditing?.elementId;
+      const hidden = editingId ? new Set([editingId]) : undefined;
       renderBoard(ctx, {
         viewport,
         width: cssWidth,
         height: cssHeight,
         scale,
         gridEnabled,
-        drawScene: (sceneCtx) => renderer.renderElements(sceneCtx, elements),
+        drawScene: (sceneCtx) => renderer.renderElements(sceneCtx, elements, hidden),
       });
       // Plain data attributes let tests (and curious people) see the state without React.
       canvas.dataset.viewport = JSON.stringify(viewport);
@@ -112,10 +118,12 @@ export function Canvas() {
     observer.observe(canvas);
     const unsubscribeViewport = useViewportStore.subscribe(() => scheduler.requestRender());
     const unsubscribeScene = useSceneStore.subscribe(() => scheduler.requestRender());
+    const unsubscribeUi = useUiStore.subscribe(() => scheduler.requestRender());
 
     return () => {
       unsubscribeViewport();
       unsubscribeScene();
+      unsubscribeUi();
       observer.disconnect();
       ratioQuery?.removeEventListener("change", onRatioChange);
       scheduler.cancel();

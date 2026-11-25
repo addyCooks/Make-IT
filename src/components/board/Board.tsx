@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import type { Point } from "@/lib/geometry/viewport";
 import { Canvas } from "./Canvas";
+import { TextEditor } from "./TextEditor";
 import { Toolbar } from "./Toolbar";
 import { useToolShortcuts } from "./useToolShortcuts";
 import { ZoomControls } from "./ZoomControls";
@@ -20,6 +21,7 @@ export function Board() {
   return (
     <div ref={containerRef} className="fixed inset-0 overflow-hidden">
       <Canvas />
+      <TextEditor />
       <Toolbar />
       <ZoomControls getViewCenter={getViewCenter} />
     </div>

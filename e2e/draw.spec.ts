@@ -8,6 +8,8 @@ interface Summary {
   height: number;
   /** How many points a line, arrow or pen stroke has. */
   points?: number;
+  /** The words in a text element. */
+  text?: string;
 }
 
 /** The canvas publishes a short summary of the scene's elements in a data attribute. */
@@ -195,5 +197,94 @@ test("draws freehand with the pen", async ({ page }) => {
     await expect
       .poll(async () => (await readElements(canvas)).find((el) => el.type === "line")?.points)
       .toBe(2);
+  });
+});
+
+test("adds and edits multi-line text", async ({ page }) => {
+  await page.goto("/board");
+
+  const canvas = page.getByTestId("board-canvas");
+  const editor = page.getByTestId("text-editor");
+  const tool = (name: string) => page.getByTestId(`tool-${name}`);
+  const texts = async () => (await readElements(canvas)).filter((el) => el.type === "text");
+
+  await expect(canvas).toHaveAttribute("data-elements", "[]");
+
+  await test.step("the text tool opens an editor where you click, and Enter starts a new line", async () => {
+    await page.keyboard.press("8");
+    await page.mouse.click(200, 200);
+    await expect(editor).toBeVisible();
+    await expect(editor).toBeFocused();
+
+    await page.keyboard.type("Hello big");
+    await page.keyboard.press("Enter");
+    await page.keyboard.type("World");
+    // the letters typed above (l, o, d...) are tool shortcuts, but not while typing in the editor
+    await expect(tool("text")).toHaveAttribute("aria-pressed", "true");
+    expect(await texts()).toHaveLength(0); // still being typed, so not in the scene yet
+
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeHidden();
+    await expect.poll(async () => (await texts()).length).toBe(1);
+    expect((await texts())[0]).toMatchObject({
+      type: "text",
+      x: 200,
+      y: 200,
+      text: "Hello big\nWorld",
+    });
+    expect((await texts())[0].width).toBeGreaterThan(30);
+    expect((await texts())[0].height).toBeCloseTo(50, 0); // two lines of 25
+    await expect(tool("select")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  await test.step("empty text is not kept", async () => {
+    await page.keyboard.press("8");
+    await page.mouse.click(600, 200);
+    await expect(editor).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeHidden();
+    expect(await texts()).toHaveLength(1);
+  });
+
+  await test.step("double-clicking a text opens it for editing, and Ctrl+Enter saves it", async () => {
+    await page.mouse.dblclick(210, 215);
+    await expect(editor).toBeVisible();
+    await expect(editor).toHaveValue("Hello big\nWorld");
+    await page.keyboard.type("!");
+    await page.keyboard.press("Control+Enter");
+    await expect(editor).toBeHidden();
+    await expect.poll(async () => (await texts())[0]?.text).toBe("Hello big\nWorld!");
+    expect(await texts()).toHaveLength(1); // edited, not duplicated
+  });
+
+  await test.step("double-clicking empty canvas starts a new text", async () => {
+    await page.mouse.dblclick(500, 400);
+    await expect(editor).toBeVisible();
+    await expect(editor).toHaveValue("");
+    await page.keyboard.type("free");
+    await page.keyboard.press("Escape");
+    await expect.poll(async () => (await texts()).length).toBe(2);
+    expect((await texts())[1]).toMatchObject({ x: 500, y: 400, text: "free" });
+  });
+
+  await test.step("clicking somewhere else also saves the text", async () => {
+    await page.keyboard.press("8");
+    await page.mouse.click(300, 500);
+    await expect(editor).toBeVisible();
+    await page.keyboard.type("blur");
+    await page.mouse.click(800, 300);
+    await expect(editor).toBeHidden();
+    await expect.poll(async () => (await texts()).length).toBe(3);
+    expect((await texts())[2].text).toBe("blur");
+  });
+
+  await test.step("erasing all of a text deletes it", async () => {
+    await page.mouse.dblclick(310, 510);
+    await expect(editor).toHaveValue("blur");
+    await page.keyboard.press("Control+A");
+    await page.keyboard.press("Backspace");
+    await page.keyboard.press("Escape");
+    await expect(editor).toBeHidden();
+    await expect.poll(async () => (await texts()).length).toBe(2);
   });
 });

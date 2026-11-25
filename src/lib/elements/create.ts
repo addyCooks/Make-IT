@@ -34,6 +34,16 @@ export function createId(): string {
   return Array.from({ length: 4 }, () => Math.random().toString(16).slice(2, 10)).join("-");
 }
 
+export const DEFAULT_STROKE_COLOR = "#1e1e1e";
+
+/** What a new text element looks like. Exported so the text editor can match it before the element exists. */
+export const TEXT_DEFAULTS = {
+  fontSize: 20,
+  fontFamily: "hand",
+  textAlign: "left",
+  lineHeight: 1.25,
+} as const;
+
 function createSeed(): number {
   return Math.floor(Math.random() * 2 ** 31);
 }
@@ -48,7 +58,7 @@ function typeDefaults(type: ElementType): Record<string, unknown> {
     case "pen":
       return { points: [] };
     case "text":
-      return { text: "", fontSize: 20, fontFamily: "hand", textAlign: "left", lineHeight: 1.25 };
+      return { text: "", ...TEXT_DEFAULTS };
     default:
       return {};
   }
@@ -67,7 +77,7 @@ export function createElement<T extends ElementType>(
     width: 0,
     height: 0,
     angle: 0,
-    strokeColor: "#1e1e1e",
+    strokeColor: DEFAULT_STROKE_COLOR,
     backgroundColor: "transparent",
     fillStyle: "solid",
     strokeWidth: 2,
