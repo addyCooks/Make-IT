@@ -168,7 +168,7 @@ export function readElement(
 }
 
 /** The ids in stacking order, once each, only those that have an element; strays go last. */
-function orderedIds(scene: SceneDoc): string[] {
+export function orderedIds(scene: SceneDoc): string[] {
   const seen = new Set<string>();
   const ids: string[] = [];
   for (const id of scene.order.toArray()) {
