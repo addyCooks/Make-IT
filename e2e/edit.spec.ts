@@ -116,4 +116,29 @@ test("edits with the keyboard: nudge, select all, group, layers, delete, duplica
     await expect.poll(xs).toEqual([150, 450]);
     await expect.poll(selection).toEqual([]);
   });
+
+  await test.step("with nothing selected, the board's own shortcuts still stop the browser's (bookmark, find)", async () => {
+    await page.mouse.click(700, 500);
+    await expect.poll(selection).toEqual([]);
+    await page.evaluate(() => {
+      (window as unknown as { __prevented: string[] }).__prevented = [];
+      window.addEventListener("keydown", (event) => {
+        (window as unknown as { __prevented: string[] }).__prevented.push(
+          `${event.key}:${event.defaultPrevented}`,
+        );
+      });
+    });
+    const count = (await all()).length;
+    await page.keyboard.press("Control+d");
+    await page.keyboard.press("Control+g");
+    await page.keyboard.press("Control+Shift+g");
+    await page.keyboard.press("Control+BracketRight");
+    const seen = await page.evaluate(
+      () => (window as unknown as { __prevented: string[] }).__prevented,
+    );
+    expect(
+      seen.filter((entry) => entry.endsWith(":true")).map((entry) => entry.split(":")[0]),
+    ).toEqual(["d", "g", "g", "]"]);
+    expect((await all()).length).toBe(count); // and nothing was duplicated
+  });
 });

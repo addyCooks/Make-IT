@@ -33,7 +33,11 @@ function run(action: ShortcutAction): boolean {
 
   const chosen = new Set(ui.selectedIds);
   const selected: SceneElement[] = elements.filter((el) => !el.isDeleted && chosen.has(el.id));
-  if (selected.length === 0) return false; // nothing selected: the key keeps its normal meaning
+  if (selected.length === 0) {
+    // Delete, Escape and the arrow keys keep their normal meaning when nothing is selected. The
+    // board's own Ctrl/Cmd shortcuts still stop the browser's (Ctrl+D bookmarks, Ctrl+G finds).
+    return ["group", "ungroup", "duplicate", "reorder"].includes(action.type);
+  }
   const ids = selected.map((el) => el.id);
 
   switch (action.type) {

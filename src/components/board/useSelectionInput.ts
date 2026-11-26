@@ -70,6 +70,7 @@ export function useSelectionInput(canvasRef: RefObject<HTMLCanvasElement | null>
       if (useUiStore.getState().activeTool !== "select") return;
       if (session) {
         session = null; // a second finger: this is a gesture, not an edit
+        useUiStore.getState().setSelectionBox(null);
         return;
       }
 
