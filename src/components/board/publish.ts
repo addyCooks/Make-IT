@@ -18,6 +18,17 @@ export function summarize(elements: readonly SceneElement[], selectedIds: readon
       angle: el.angle,
       selected: selected.has(el.id),
       groups: el.groupIds.length,
+      style: {
+        strokeColor: el.strokeColor,
+        backgroundColor: el.backgroundColor,
+        fillStyle: el.fillStyle,
+        strokeWidth: el.strokeWidth,
+        strokeStyle: el.strokeStyle,
+        roughness: el.roughness,
+        edges: el.edges,
+        opacity: el.opacity,
+        ...(el.type === "text" ? { fontSize: el.fontSize, fontFamily: el.fontFamily } : {}),
+      },
       ...("points" in el ? { points: el.points.length } : {}),
       ...(el.type === "text" ? { text: el.text } : {}),
       ...(el.type === "arrow" || el.type === "line"

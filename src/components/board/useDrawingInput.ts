@@ -6,6 +6,7 @@ import { createElement, updateElement } from "@/lib/elements/create";
 import type { SceneElement } from "@/lib/elements/types";
 import { screenToScene, type Point } from "@/lib/geometry/viewport";
 import { CLICK_TOLERANCE_PX } from "@/lib/scene/pressTarget";
+import { newElementStyle } from "@/lib/style/properties";
 import { dragChanges, penChanges, type DragTool } from "@/lib/tools/drawing";
 import { elementTypeForTool } from "@/lib/tools/tools";
 import { useHistoryStore } from "@/store/historyStore";
@@ -15,13 +16,17 @@ import { useViewportStore } from "@/store/viewportStore";
 
 type DrawType = DragTool | "pen";
 
-/** The element as it is at the moment the pointer goes down: zero size, or one point. */
+/**
+ * The element as it is at the moment the pointer goes down: zero size, or one point. It starts with
+ * the style that was used last (only the settings its kind uses).
+ */
 function startDraft(type: DrawType, start: Point): SceneElement {
-  if (type === "pen") return createElement("pen", penChanges([start]));
+  const style = newElementStyle(type, useUiStore.getState().lastStyle);
+  if (type === "pen") return createElement("pen", { ...style, ...penChanges([start]) });
   if (type === "line" || type === "arrow") {
-    return createElement(type, dragChanges(type, start, start, false));
+    return createElement(type, { ...style, ...dragChanges(type, start, start, false) });
   }
-  return createElement(type, { x: start.x, y: start.y });
+  return createElement(type, { ...style, x: start.x, y: start.y });
 }
 
 /**

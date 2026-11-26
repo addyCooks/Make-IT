@@ -4,6 +4,7 @@ import { useCallback, useRef } from "react";
 import type { Point } from "@/lib/geometry/viewport";
 import { Canvas } from "./Canvas";
 import { HistoryControls } from "./HistoryControls";
+import { PropertiesPanel } from "./panel/PropertiesPanel";
 import { TextEditor } from "./TextEditor";
 import { Toolbar } from "./Toolbar";
 import { useClipboard } from "./useClipboard";
@@ -28,6 +29,7 @@ export function Board() {
       <Canvas />
       <TextEditor />
       <Toolbar />
+      <PropertiesPanel />
       <div className="absolute bottom-4 left-4 flex items-stretch gap-2">
         <HistoryControls />
         <ZoomControls getViewCenter={getViewCenter} />

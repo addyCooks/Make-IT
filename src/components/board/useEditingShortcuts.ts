@@ -102,9 +102,15 @@ function run(action: ShortcutAction): boolean {
 export function useEditingShortcuts(): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (isTextEntry(event.target) || useUiStore.getState().textEditing) return;
+      if (useUiStore.getState().textEditing) return;
+      // A slider is not a place for typing, so undo, redo and Escape still work with it focused;
+      // but its arrow keys (and Delete) belong to the slider.
+      const onSlider = event.target instanceof HTMLInputElement && event.target.type === "range";
+      if (isTextEntry(event.target) && !onSlider) return;
       const action = shortcutFor(event);
-      if (action && run(action)) event.preventDefault();
+      if (!action) return;
+      if (onSlider && !["undo", "redo", "clear"].includes(action.type)) return;
+      if (run(action)) event.preventDefault();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);

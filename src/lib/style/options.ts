@@ -4,6 +4,8 @@ import type { Edges, FillStyle, FontFamily, StrokeStyle } from "@/lib/elements/t
 export interface Option<T> {
   value: T;
   label: string;
+  /** The full name for the tooltip, when the label on the button is a short form of it. */
+  title?: string;
 }
 
 export const STROKE_WIDTH_OPTIONS: readonly Option<number>[] = [
@@ -32,7 +34,7 @@ export const EDGE_OPTIONS: readonly Option<Edges>[] = [
 
 export const FILL_STYLE_OPTIONS: readonly Option<FillStyle>[] = [
   { value: "hachure", label: "Hachure" },
-  { value: "cross-hatch", label: "Cross-hatch" },
+  { value: "cross-hatch", label: "Cross", title: "Cross-hatch" },
   { value: "solid", label: "Solid" },
 ];
 

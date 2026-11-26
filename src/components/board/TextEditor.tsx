@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_STROKE_COLOR, TEXT_DEFAULTS } from "@/lib/elements/create";
+import { TEXT_DEFAULTS } from "@/lib/elements/create";
 import type { TextElement } from "@/lib/elements/types";
 import { sceneToScreen } from "@/lib/geometry/viewport";
 import { fontStack, fontString } from "@/lib/render/fonts";
 import { layoutText } from "@/lib/render/textLayout";
 import { createFontMetricsReader, createTextMeasurer } from "@/lib/render/textMeasure";
+import { newElementStyle } from "@/lib/style/properties";
 import { finishTextEdit } from "@/lib/tools/text";
 import { useHistoryStore } from "@/store/historyStore";
 import { useSceneStore } from "@/store/sceneStore";
@@ -39,11 +40,13 @@ function TextField({ editing }: { editing: TextEditing }) {
     return found?.type === "text" ? found : null;
   }, [editing.elementId]);
 
+  // a text that is being edited keeps its own look; a new one starts with the style used last
+  const lastStyle = useUiStore((state) => state.lastStyle);
   const style: Pick<TextElement, "fontSize" | "fontFamily" | "lineHeight" | "strokeColor"> = {
-    fontSize: existing?.fontSize ?? TEXT_DEFAULTS.fontSize,
-    fontFamily: existing?.fontFamily ?? TEXT_DEFAULTS.fontFamily,
+    fontSize: existing?.fontSize ?? lastStyle.fontSize,
+    fontFamily: existing?.fontFamily ?? lastStyle.fontFamily,
     lineHeight: existing?.lineHeight ?? TEXT_DEFAULTS.lineHeight,
-    strokeColor: existing?.strokeColor ?? DEFAULT_STROKE_COLOR,
+    strokeColor: existing?.strokeColor ?? lastStyle.strokeColor,
   };
   const font = fontString(style.fontFamily, style.fontSize);
   const measureLine = (line: string) => measure(line, font);
@@ -74,6 +77,7 @@ function TextField({ editing }: { editing: TextEditing }) {
       at: { x: editing.x, y: editing.y },
       text: fieldRef.current?.value ?? value,
       measureLine,
+      style: newElementStyle("text", lastStyle),
     });
     useHistoryStore.getState().batch(() => {
       if (result.type === "create") scene.addElement(result.element);
