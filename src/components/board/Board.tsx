@@ -5,8 +5,11 @@ import type { Point } from "@/lib/geometry/viewport";
 import { Canvas } from "./Canvas";
 import { HistoryControls } from "./HistoryControls";
 import { PropertiesPanel } from "./panel/PropertiesPanel";
+import { SaveStatus } from "./SaveStatus";
 import { TextEditor } from "./TextEditor";
+import { Toast } from "./Toast";
 import { Toolbar } from "./Toolbar";
+import { useBoardPersistence } from "./useBoardPersistence";
 import { useClipboard } from "./useClipboard";
 import { useEditingShortcuts } from "./useEditingShortcuts";
 import { useToolShortcuts } from "./useToolShortcuts";
@@ -17,6 +20,7 @@ export function Board() {
   const containerRef = useRef<HTMLDivElement>(null);
   useToolShortcuts();
   useEditingShortcuts();
+  const saveStatus = useBoardPersistence();
 
   const getViewCenter = useCallback((): Point => {
     const rect = containerRef.current?.getBoundingClientRect();
@@ -30,6 +34,8 @@ export function Board() {
       <TextEditor />
       <Toolbar />
       <PropertiesPanel />
+      <Toast />
+      <SaveStatus status={saveStatus} />
       <div className="absolute bottom-4 left-4 flex items-stretch gap-2">
         <HistoryControls />
         <ZoomControls getViewCenter={getViewCenter} />

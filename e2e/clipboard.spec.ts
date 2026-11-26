@@ -77,8 +77,13 @@ test("copies, cuts and pastes shapes, also into another tab", async ({ page, con
     const other = await context.newPage();
     await other.goto("/board");
     const otherCanvas = other.getByTestId("board-canvas");
-    await expect(otherCanvas).toHaveAttribute("data-elements", "[]");
     await other.bringToFront();
+    // the new tab opens the board that was saved in this browser: the same 6 shapes. Clear it first,
+    // so what arrives by pasting is the only thing on it.
+    await expect.poll(async () => (await readElements(otherCanvas)).length).toBe(6);
+    await other.keyboard.press("Control+a");
+    await other.keyboard.press("Delete");
+    await expect.poll(async () => (await readElements(otherCanvas)).length).toBe(0);
     await other.keyboard.press("Control+v");
     await expect.poll(async () => (await readElements(otherCanvas)).length).toBe(6);
     await other.close();
