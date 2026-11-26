@@ -1,0 +1,20 @@
+# Render blueprint for the real-time sync server (see server/ and docs/collaboration.md).
+# The server is an npm workspace of this repository, so it is built from the repository root.
+services:
+  - type: web
+    name: rea-sync-server
+    runtime: node
+    plan: free
+    buildCommand: npm ci --workspace=server
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      # The address of the website, for example https://rea.vercel.app (several: separate with commas).
+      # Only these websites may connect. Fill it in in the Render dashboard.
+      - key: ALLOWED_ORIGINS
+        sync: false
+      # How long a room that nobody is in is kept in memory.
+      - key: IDLE_ROOM_MINUTES
+        value: 30

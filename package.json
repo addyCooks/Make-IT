@@ -2,6 +2,9 @@
   "name": "rea",
   "version": "0.1.0",
   "private": true,
+  "workspaces": [
+    "server"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -13,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "bench": "playwright test -c playwright.bench.config.ts"
+    "bench": "playwright test -c playwright.bench.config.ts",
+    "server": "node server/index.js"
   },
   "dependencies": {
     "@fontsource/kalam": "^5.3.0",
@@ -35,6 +39,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/ws": "^8.18.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "eslint-config-prettier": "^10.1.8",

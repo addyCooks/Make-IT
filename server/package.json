@@ -1,0 +1,20 @@
+{
+  "name": "rea-sync-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Small WebSocket server that lets people edit one REA board together (Yjs).",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "lib0": "^0.2.120",
+    "ws": "^8.23.0",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
