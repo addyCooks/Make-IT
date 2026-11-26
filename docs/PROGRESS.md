@@ -130,16 +130,21 @@ what was built, and known issues.
   (one undoable step, the view fits it) or says plainly what is wrong ("Element 3 (rectangle) is broken: x must
   be a number", a newer version, not JSON...). Dark mode (button at the top left) follows the system until you
   choose, starts without a light flash, and flips the canvas colours (black ink becomes light, a red stays red)
-  without changing what is stored. Clear canvas asks first and can be undone. 787 unit + 27 Playwright tests,
+  without changing what is stored. Clear canvas asks first and can be undone. 821 unit + 32 Playwright tests,
   including real PNG pixels (size at each scale, white / see-through / dark corner) and an export, clear and
   open round trip; I also looked at an exported PNG, an exported SVG and the dark theme.
 - Behaviour I chose without checking Excalidraw: autosave after 0.6 s of quiet (at least every 5 s while
   dragging); the export dialog starts with the background on, the current theme, "only selected" off and 1x;
   the margin round an export is 16 units; exports are named rea-board-YYYY-MM-DD; files over 25 MB are refused;
   opening a file replaces the board (undo brings the old one back) rather than asking first.
-- Known issues: (1) Fonts: text uses system fonts, the exported SVG only names its font and a PNG uses the fonts of
-  the computer that exports it, so exports can look different elsewhere. Bundling a font means adding a font
-  package; I did not do it without asking (see `docs/architecture.md`, open decisions). (2) There is one saved
+- Font follow-up (done after the phase, at your request): the handwriting font is now Kalam (SIL Open Font
+  License, `@fontsource/kalam`, 24 KB, licence in `docs/licenses/`), chosen after comparing Kalam, Caveat and
+  Patrick Hand at 16, 20 and 28 px. It loads when the board opens, text boxes (also in saved boards and opened
+  files) are fitted to it, and an SVG with handwriting text carries the font file inside it, so exports look the
+  same everywhere. The "Sans" and "Mono" choices still use the computer's own fonts.
+- Known issues: (1) Text in "Sans" or "Mono" uses the computer's fonts, so it can look different on another
+  computer and an exported SVG only names those fonts. Only latin letters are in the bundled font; other
+  scripts fall back to a system font. (2) There is one saved
   board per browser, and two tabs share it: the last tab to save wins (boards per account come in Phase 8,
   real-time sharing in Phase 7). (3) A change made in the last fraction of a second before closing the tab may
   be lost if the browser does not finish the write. (4) Autosave writes the whole board each time; Phase 6 will

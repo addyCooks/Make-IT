@@ -247,10 +247,21 @@ All three read the scene as plain data:
   `.gitignore` ignores `.env*`, so when `.env.example` is first added also add `!.env.example` to
   `.gitignore`.
 
+**Fonts.** The handwriting font is Kalam (SIL Open Font License 1.1, from the `@fontsource/kalam` package;
+the licence is in `docs/licenses/Kalam-OFL.txt`), latin letters and the regular weight only, 24 KB. The
+layout's CSS declares it and the board asks the browser to load it as soon as it opens (`ensureFontsLoaded`,
+with a 2 s timeout so a slow font never blocks anything). Text boxes are measured with the font, so
+three things follow: the renderer forgets its cached text sizes when the font arrives (`invalidate`), a saved
+board or an opened file waits for the font and has its text boxes re-fitted (`refitTexts`, which also moves
+arrows attached to a text), and a PNG export waits for the font. An SVG that has text in this font carries
+the real font file inside it as a data address (found through the page's own stylesheets, because the
+build renames the file), so it looks the same where the font is not installed. If the font cannot load,
+the system handwriting fonts behind it in the stack are used.
+
 ## 10. Open decisions (answer in the phase that needs them)
 
 - How to store z-order once many people edit at once (array order vs a sortable index) - Phase 7.
 - How to store pen strokes compactly for big boards - Phase 6.
-- Which handwriting font to bundle. Text uses system fonts, so it looks different on each computer
-  and an exported SVG only names its font. Phase 5 did not bundle one, because it means adding a font
-  package (and its licence) to the project: decide with the owner before Phase 12 at the latest.
+- Whether to also bundle a sans and a mono font. The handwriting font is bundled (see Fonts, section 9);
+  the "Sans" and "Mono" choices still use the computer's own fonts, so text in them can look different
+  on another computer and an exported SVG only names them.
