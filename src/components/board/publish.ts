@@ -37,6 +37,29 @@ export function summarize(elements: readonly SceneElement[], selectedIds: readon
     }));
 }
 
+/**
+ * Boards with more live elements than this publish only their selected elements (and a count): a
+ * summary of thousands of shapes would be written out again after every change, which is exactly
+ * what makes dragging on a big board feel slow.
+ */
+export const MAX_PUBLISHED_ELEMENTS = 500;
+
+/** What the canvas publishes about the scene: how many live elements there are, and short summaries. */
+export function publishedScene(elements: readonly SceneElement[], selectedIds: readonly string[]) {
+  const live = elements.filter((el) => !el.isDeleted);
+  if (live.length <= MAX_PUBLISHED_ELEMENTS) {
+    return { count: live.length, summaries: summarize(live, selectedIds) };
+  }
+  const selected = new Set(selectedIds);
+  return {
+    count: live.length,
+    summaries: summarize(
+      live.filter((el) => selected.has(el.id)),
+      selectedIds,
+    ),
+  };
+}
+
 /** Where each handle of the selection is on screen, by name (published for the tests as well). */
 export function summarizeHandles(overlay: OverlayModel): Record<string, { x: number; y: number }> {
   return Object.fromEntries(

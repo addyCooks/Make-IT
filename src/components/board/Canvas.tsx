@@ -15,7 +15,7 @@ import { useThemeStore } from "@/store/themeStore";
 import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
 import { useBoardInput } from "./useBoardInput";
-import { summarize, summarizeHandles } from "./publish";
+import { publishedScene, summarizeHandles } from "./publish";
 import { useDrawingInput } from "./useDrawingInput";
 import { useSelectionInput } from "./useSelectionInput";
 import { useTextInput } from "./useTextInput";
@@ -101,7 +101,9 @@ export function Canvas() {
       if (scene.elements !== publishedElements || ui.selectedIds !== publishedSelection) {
         publishedElements = scene.elements;
         publishedSelection = ui.selectedIds;
-        canvas.dataset.elements = JSON.stringify(summarize(scene.elements, ui.selectedIds));
+        const published = publishedScene(scene.elements, ui.selectedIds);
+        canvas.dataset.elementCount = String(published.count);
+        canvas.dataset.elements = JSON.stringify(published.summaries);
       }
     };
     const scheduler = createRenderScheduler(draw);

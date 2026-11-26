@@ -20,7 +20,7 @@ async function openBigBoard(page: Page): Promise<Locator> {
     buffer: Buffer.from(serializeScene(shapes, { now: new Date(0) })),
   });
   await expect
-    .poll(async () => JSON.parse((await canvas.getAttribute("data-elements")) ?? "[]").length)
+    .poll(async () => Number(await canvas.getAttribute("data-element-count")))
     .toBe(COUNT);
   await page.getByTestId("zoom-indicator").click(); // 100%, centred on the middle of the board
   return canvas;
@@ -102,4 +102,12 @@ test("a shape being drawn stays visible while the board is big", async ({ page }
   const during = await drawn(canvas);
   await page.mouse.up();
   expect(during).toBeGreaterThanOrEqual(before + 1);
+});
+
+test("a big board publishes how many shapes it has, but not a description of each one", async ({
+  page,
+}) => {
+  const canvas = await openBigBoard(page);
+  await expect(canvas).toHaveAttribute("data-element-count", String(COUNT));
+  expect(JSON.parse((await canvas.getAttribute("data-elements")) ?? "null")).toEqual([]);
 });

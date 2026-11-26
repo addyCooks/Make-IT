@@ -164,9 +164,11 @@ async function oneRun(
     });
     await page.waitForFunction(
       (expected) => {
-        const raw = document
-          .querySelector('[data-testid="board-canvas"]')
-          ?.getAttribute("data-elements");
+        const canvas = document.querySelector('[data-testid="board-canvas"]');
+        // newer builds publish a count; older ones only the list of every element
+        const count = canvas?.getAttribute("data-element-count");
+        if (count !== null && count !== undefined) return Number(count) === expected;
+        const raw = canvas?.getAttribute("data-elements");
         return raw !== null && raw !== undefined && JSON.parse(raw).length === expected;
       },
       shapes,
