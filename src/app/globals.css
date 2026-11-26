@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* `dark:` classes follow the .dark class on <html>, which the theme toggle and the head script set. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
@@ -12,11 +15,9 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.dark {
+  --background: #121212;
+  --foreground: #ededed;
 }
 
 body {

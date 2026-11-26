@@ -8,9 +8,11 @@ import { fontStack, fontString } from "@/lib/render/fonts";
 import { layoutText } from "@/lib/render/textLayout";
 import { createFontMetricsReader, createTextMeasurer } from "@/lib/render/textMeasure";
 import { newElementStyle } from "@/lib/style/properties";
+import { themeColor } from "@/lib/style/theme";
 import { finishTextEdit } from "@/lib/tools/text";
 import { useHistoryStore } from "@/store/historyStore";
 import { useSceneStore } from "@/store/sceneStore";
+import { useThemeStore } from "@/store/themeStore";
 import { useUiStore, type TextEditing } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
 
@@ -42,6 +44,7 @@ function TextField({ editing }: { editing: TextEditing }) {
 
   // a text that is being edited keeps its own look; a new one starts with the style used last
   const lastStyle = useUiStore((state) => state.lastStyle);
+  const theme = useThemeStore((state) => state.theme);
   const style: Pick<TextElement, "fontSize" | "fontFamily" | "lineHeight" | "strokeColor"> = {
     fontSize: existing?.fontSize ?? lastStyle.fontSize,
     fontFamily: existing?.fontFamily ?? lastStyle.fontFamily,
@@ -122,7 +125,7 @@ function TextField({ editing }: { editing: TextEditing }) {
         fontSize: style.fontSize * zoom,
         fontFamily: fontStack(style.fontFamily),
         lineHeight: `${layout.lineHeightPx * zoom}px`,
-        color: style.strokeColor,
+        color: themeColor(style.strokeColor, theme),
       }}
     />
   );

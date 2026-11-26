@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { normalizeHex } from "@/lib/style/color";
 import { MIXED } from "@/lib/style/properties";
+import { themeColor } from "@/lib/style/theme";
+import { useThemeStore } from "@/store/themeStore";
 
 interface ColorFieldProps {
   label: string;
@@ -62,6 +64,8 @@ function HexInput({
 
 /** A row of colour swatches and a box for typing any colour code. */
 export function ColorField({ label, testPrefix, colors, value, onChange }: ColorFieldProps) {
+  // a swatch shows the colour as it will look on the board in the current theme
+  const theme = useThemeStore((state) => state.theme);
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -93,7 +97,7 @@ export function ColorField({ label, testPrefix, colors, value, onChange }: Color
                       backgroundImage:
                         "linear-gradient(135deg, transparent 45%, #e03131 45%, #e03131 55%, transparent 55%)",
                     }
-                  : { backgroundColor: color }
+                  : { backgroundColor: themeColor(color, theme) }
               }
               className={`size-[22px] rounded-md border focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                 pressed

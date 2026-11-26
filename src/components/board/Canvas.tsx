@@ -9,6 +9,7 @@ import { createRenderScheduler } from "@/lib/render/scheduler";
 import { buildOverlay, drawOverlay } from "@/lib/render/selectionOverlay";
 import type { Tool } from "@/lib/tools/tools";
 import { selectDrawOrder, useSceneStore } from "@/store/sceneStore";
+import { useThemeStore } from "@/store/themeStore";
 import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
 import { useBoardInput } from "./useBoardInput";
@@ -58,6 +59,8 @@ export function Canvas() {
       const { viewport, gridEnabled } = useViewportStore.getState();
       const scene = useSceneStore.getState();
       const ui = useUiStore.getState();
+      const { theme } = useThemeStore.getState();
+      renderer.setTheme(theme); // does nothing unless the theme changed
       const elements = selectDrawOrder(scene);
       // the text being edited is shown by the editor on top, so do not draw it twice
       const editingId = ui.textEditing?.elementId;
@@ -81,6 +84,7 @@ export function Canvas() {
       });
       // Plain data attributes let tests (and curious people) see the state without React.
       canvas.dataset.viewport = JSON.stringify(viewport);
+      canvas.dataset.theme = theme;
       canvas.dataset.handles = JSON.stringify(summarizeHandles(overlay));
       if (scene.elements !== publishedElements || ui.selectedIds !== publishedSelection) {
         publishedElements = scene.elements;
@@ -121,11 +125,13 @@ export function Canvas() {
     const unsubscribeViewport = useViewportStore.subscribe(() => scheduler.requestRender());
     const unsubscribeScene = useSceneStore.subscribe(() => scheduler.requestRender());
     const unsubscribeUi = useUiStore.subscribe(() => scheduler.requestRender());
+    const unsubscribeTheme = useThemeStore.subscribe(() => scheduler.requestRender());
 
     return () => {
       unsubscribeViewport();
       unsubscribeScene();
       unsubscribeUi();
+      unsubscribeTheme();
       observer.disconnect();
       ratioQuery?.removeEventListener("change", onRatioChange);
       scheduler.cancel();

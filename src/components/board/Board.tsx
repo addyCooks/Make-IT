@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { Point } from "@/lib/geometry/viewport";
+import { useThemeStore } from "@/store/themeStore";
 import { Canvas } from "./Canvas";
 import { HistoryControls } from "./HistoryControls";
 import { PropertiesPanel } from "./panel/PropertiesPanel";
 import { SaveStatus } from "./SaveStatus";
 import { TextEditor } from "./TextEditor";
+import { ThemeToggle } from "./ThemeToggle";
 import { Toast } from "./Toast";
 import { Toolbar } from "./Toolbar";
 import { useBoardPersistence } from "./useBoardPersistence";
@@ -20,6 +22,8 @@ export function Board() {
   const containerRef = useRef<HTMLDivElement>(null);
   useToolShortcuts();
   useEditingShortcuts();
+  // the head script already chose the theme; pick it up now that the page has loaded
+  useEffect(() => useThemeStore.getState().syncFromPage(), []);
   const saveStatus = useBoardPersistence();
 
   const getViewCenter = useCallback((): Point => {
@@ -32,6 +36,9 @@ export function Board() {
     <div ref={containerRef} className="fixed inset-0 overflow-hidden">
       <Canvas />
       <TextEditor />
+      <div className="absolute top-4 left-4 flex items-center gap-2">
+        <ThemeToggle />
+      </div>
       <Toolbar />
       <PropertiesPanel />
       <Toast />
