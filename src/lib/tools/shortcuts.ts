@@ -10,6 +10,8 @@ export type ShortcutAction =
   | { type: "group" }
   | { type: "ungroup" }
   | { type: "duplicate" }
+  | { type: "undo" }
+  | { type: "redo" }
   | { type: "reorder"; move: ZMove };
 
 export interface KeyInfo {
@@ -52,6 +54,10 @@ export function shortcutFor(event: KeyInfo): ShortcutAction | null {
       return { type: event.shiftKey ? "ungroup" : "group" };
     case "d":
       return event.shiftKey ? null : { type: "duplicate" };
+    case "z":
+      return { type: event.shiftKey ? "redo" : "undo" };
+    case "y":
+      return event.shiftKey ? null : { type: "redo" };
     default:
       return null;
   }

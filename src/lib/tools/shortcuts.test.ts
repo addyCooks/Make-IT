@@ -66,6 +66,16 @@ describe("shortcutFor", () => {
     });
   });
 
+  it("Ctrl or Cmd + Z undoes, and with Shift (or Ctrl+Y) redoes", () => {
+    expect(press("z", { ctrlKey: true })).toEqual({ type: "undo" });
+    expect(press("z", { metaKey: true })).toEqual({ type: "undo" });
+    expect(press("Z", { ctrlKey: true })).toEqual({ type: "undo" });
+    expect(press("z", { ctrlKey: true, shiftKey: true })).toEqual({ type: "redo" });
+    expect(press("Z", { metaKey: true, shiftKey: true })).toEqual({ type: "redo" });
+    expect(press("y", { ctrlKey: true })).toEqual({ type: "redo" });
+    expect(press("y", { ctrlKey: true, shiftKey: true })).toBeNull();
+  });
+
   it("ignores everything else, so tool letters and browser shortcuts keep working", () => {
     expect(press("r")).toBeNull();
     expect(press("d")).toBeNull(); // plain D picks the diamond tool
@@ -73,7 +83,8 @@ describe("shortcutFor", () => {
     expect(press("a")).toBeNull();
     expect(press("Enter")).toBeNull();
     expect(press("c", { ctrlKey: true })).toBeNull(); // copy is handled by the copy event
-    expect(press("z", { ctrlKey: true })).toBeNull();
+    expect(press("x", { ctrlKey: true })).toBeNull(); // cut is handled by the cut event
+    expect(press("z")).toBeNull();
   });
 
   it("does not react to a key with Ctrl or Cmd when it has no Ctrl/Cmd shortcut, or with Alt", () => {
