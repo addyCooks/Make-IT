@@ -2,6 +2,7 @@ import { createElement } from "@/lib/elements/create";
 import type { TextElement } from "@/lib/elements/types";
 import type { Point } from "@/lib/geometry/viewport";
 import { layoutText } from "@/lib/render/textLayout";
+import type { StyleChange } from "@/lib/style/properties";
 
 /** What to do with the scene when the user finishes typing. */
 export type TextEditResult =
@@ -22,8 +23,10 @@ export function finishTextEdit(input: {
   at: Point;
   text: string;
   measureLine: (line: string) => number;
+  /** The look of a new text (the style used last). It must match the font `measureLine` measures in. */
+  style?: StyleChange;
 }): TextEditResult {
-  const { existing, at, measureLine } = input;
+  const { existing, at, measureLine, style } = input;
   const text = input.text.replace(/\s+$/, "");
 
   if (existing) {
@@ -34,7 +37,7 @@ export function finishTextEdit(input: {
   }
 
   if (text === "") return { type: "none" };
-  const element = createElement("text", { x: at.x, y: at.y, text });
+  const element = createElement("text", { ...style, x: at.x, y: at.y, text });
   const { width, height } = layoutText(text, element.fontSize, element.lineHeight, measureLine);
   return { type: "create", element: { ...element, width, height } };
 }

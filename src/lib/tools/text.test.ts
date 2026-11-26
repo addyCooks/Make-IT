@@ -37,6 +37,25 @@ describe("finishTextEdit: new text", () => {
     });
   });
 
+  it("gives the new text the style it is given (the style that was used last)", () => {
+    const result = finishTextEdit({
+      existing: null,
+      at: { x: 0, y: 0 },
+      text: "hi",
+      measureLine: tenPerChar,
+      style: { strokeColor: "#e03131", opacity: 50, fontSize: 40, fontFamily: "mono" },
+    });
+    expect(result.type).toBe("create");
+    if (result.type !== "create") return;
+    expect(result.element).toMatchObject({
+      strokeColor: "#e03131",
+      opacity: 50,
+      fontSize: 40,
+      fontFamily: "mono",
+      height: 50, // one line: font size 40 x line height 1.25
+    });
+  });
+
   it("makes the box as wide as the longest line and as tall as all the lines", () => {
     const result = finishTextEdit({
       existing: null,
