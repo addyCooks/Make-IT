@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef } from "react";
 import type { Point } from "@/lib/geometry/viewport";
 import { useThemeStore } from "@/store/themeStore";
@@ -20,6 +21,12 @@ import { useClipboard } from "./useClipboard";
 import { useEditingShortcuts } from "./useEditingShortcuts";
 import { useToolShortcuts } from "./useToolShortcuts";
 import { ZoomControls } from "./ZoomControls";
+
+// The dev panel (frame rate, stress test buttons) is only ever loaded outside production builds.
+const DevTools =
+  process.env.NODE_ENV === "production"
+    ? null
+    : dynamic(() => import("./DevTools").then((module) => module.DevTools), { ssr: false });
 
 /** The whiteboard screen: the canvas fills the window and the toolbar and controls float on top of it. */
 export function Board() {
@@ -56,6 +63,7 @@ export function Board() {
       {dialog === "export" && <ExportDialog />}
       {dialog === "clear" && <ClearDialog />}
       <SaveStatus status={saveStatus} />
+      {DevTools && <DevTools getScreenSize={getScreenSize} />}
       <div className="absolute bottom-4 left-4 flex items-stretch gap-2">
         <HistoryControls />
         <ZoomControls getViewCenter={getViewCenter} />
