@@ -124,3 +124,38 @@ export function styleChanges(
   }
   return patches;
 }
+
+/** What the panel shows for a setting when the selected elements do not all agree. */
+export const MIXED = "mixed" as const;
+
+/** For each setting: the value all selected elements share, MIXED, or absent when none of them has it. */
+export type StyleSummary = { [K in StyleProperty]?: ElementStyle[K] | typeof MIXED };
+
+/** The settings of the elements, for the properties panel. Deleted elements are ignored. */
+export function commonStyle(elements: readonly SceneElement[]): StyleSummary {
+  const live = elements.filter((element) => !element.isDeleted);
+  const summary: Record<string, unknown> = {};
+  for (const property of STYLE_PROPERTIES) {
+    const relevant = live.filter((element) => appliesTo(property, element.type));
+    if (relevant.length === 0) continue;
+    const valueOf = (element: SceneElement) =>
+      (element as unknown as Record<string, unknown>)[property];
+    const first = valueOf(relevant[0]);
+    summary[property] = relevant.every((element) => Object.is(valueOf(element), first))
+      ? first
+      : MIXED;
+  }
+  return summary as StyleSummary;
+}
+
+/**
+ * The settings a new element of this kind takes from the style that was used last (only the ones
+ * that kind uses), ready to give to `createElement`.
+ */
+export function newElementStyle(type: ElementType, style: ElementStyle): StyleChange {
+  const result: Record<string, unknown> = {};
+  for (const property of STYLE_PROPERTIES) {
+    if (appliesTo(property, type)) result[property] = style[property];
+  }
+  return result as StyleChange;
+}
