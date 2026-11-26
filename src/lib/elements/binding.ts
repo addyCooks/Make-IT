@@ -3,6 +3,7 @@ import { distance, pointInPolygon, rotatePoint } from "@/lib/geometry/points";
 import type { Point } from "@/lib/geometry/viewport";
 import type { ElementChanges } from "./create";
 import type { ElementPatch } from "@/lib/scene/patch";
+import { candidatesNearPoint } from "@/lib/spatial/sceneIndex";
 import { hitTestElement } from "./hitTest";
 import { normalizePoints, toAbsolutePoints } from "./linear";
 import type { Binding, LinearElement, SceneElement } from "./types";
@@ -37,8 +38,9 @@ export function findBindTarget(
   tolerance: number,
   exclude: readonly string[] = [],
 ): SceneElement | null {
-  for (let i = elements.length - 1; i >= 0; i--) {
-    const element = elements[i];
+  const candidates = candidatesNearPoint(elements, point, tolerance);
+  for (let i = candidates.length - 1; i >= 0; i--) {
+    const element = candidates[i];
     if (!isBindable(element) || exclude.includes(element.id)) continue;
     // an unfilled shape is only hit on its outline, so test a filled copy to count the inside too
     const solid =

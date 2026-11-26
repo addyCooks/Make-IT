@@ -1,6 +1,7 @@
 import { getElementBounds } from "@/lib/elements/bounds";
 import type { SceneElement } from "@/lib/elements/types";
 import { boxContainsBox, type Box } from "@/lib/geometry/box";
+import { candidatesInBox } from "@/lib/spatial/sceneIndex";
 import { expandToGroups, outermostGroupId } from "./groups";
 
 /** The keys held down while clicking. `ctrl` also stands for Cmd on a Mac. */
@@ -62,16 +63,30 @@ export function selectOnClick(
  * A group is only taken when all of its members are inside.
  */
 export function idsInBox(elements: readonly SceneElement[], box: Box): string[] {
-  const live = elements.filter((element) => !element.isDeleted);
-  const inside = new Set(
-    live.filter((element) => boxContainsBox(box, getElementBounds(element))).map((el) => el.id),
+  // on a big board only the elements near the box are measured (a short list comes back whole)
+  const covered = candidatesInBox(elements, box).filter(
+    (element) => !element.isDeleted && boxContainsBox(box, getElementBounds(element)),
   );
-  return live
+  const inside = new Set(covered.map((element) => element.id));
+
+  // a group is only taken when every live member is inside; look through the list once for that
+  const groups = new Set<string>();
+  for (const element of covered) {
+    const group = outermostGroupId(element);
+    if (group !== null) groups.add(group);
+  }
+  const incomplete = new Set<string>();
+  if (groups.size > 0) {
+    for (const other of elements) {
+      if (other.isDeleted || inside.has(other.id)) continue;
+      const group = outermostGroupId(other);
+      if (group !== null && groups.has(group)) incomplete.add(group);
+    }
+  }
+  return covered
     .filter((element) => {
-      if (!inside.has(element.id)) return false;
       const group = outermostGroupId(element);
-      if (group === null) return true;
-      return live.every((other) => outermostGroupId(other) !== group || inside.has(other.id));
+      return group === null || !incomplete.has(group);
     })
     .map((element) => element.id);
 }

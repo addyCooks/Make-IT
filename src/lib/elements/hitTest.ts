@@ -9,6 +9,7 @@ import {
 } from "@/lib/geometry/hit";
 import { pointInPolygon, rotatePoint } from "@/lib/geometry/points";
 import type { Point } from "@/lib/geometry/viewport";
+import { candidatesNearPoint } from "@/lib/spatial/sceneIndex";
 import { toAbsolutePoints } from "./linear";
 import type { SceneElement } from "./types";
 
@@ -67,14 +68,18 @@ export function hitTestElement(element: SceneElement, point: Point, tolerance = 
   }
 }
 
-/** The topmost element at `point`: the last one in the list that is hit. Null if there is none. */
+/**
+ * The topmost element at `point`: the last one in the list that is hit. Null if there is none.
+ * On a big board only the elements near the point are tested (see `candidatesNearPoint`).
+ */
 export function getElementAtPoint(
   elements: readonly SceneElement[],
   point: Point,
   tolerance = 0,
 ): SceneElement | null {
-  for (let i = elements.length - 1; i >= 0; i--) {
-    if (hitTestElement(elements[i], point, tolerance)) return elements[i];
+  const candidates = candidatesNearPoint(elements, point, tolerance);
+  for (let i = candidates.length - 1; i >= 0; i--) {
+    if (hitTestElement(candidates[i], point, tolerance)) return candidates[i];
   }
   return null;
 }
