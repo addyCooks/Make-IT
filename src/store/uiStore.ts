@@ -25,6 +25,7 @@ interface UiState {
 }
 
 interface UiActions {
+  /** Picks a tool. Any tool except Selection also clears the selection. */
   setActiveTool: (tool: Tool) => void;
   resetTool: () => void;
   startTextEditing: (editing: TextEditing) => void;
@@ -51,7 +52,9 @@ const sameIds = (a: readonly string[], b: readonly string[]) =>
  */
 export const useUiStore = create<UiState & UiActions>((set, get) => ({
   ...initialUiState,
-  setActiveTool: (tool) => set({ activeTool: tool }),
+  setActiveTool: (tool) =>
+    // picking a tool to draw (or the hand) leaves the selection behind; Selection itself keeps it
+    set(tool === "select" ? { activeTool: tool } : { activeTool: tool, selectedIds: [] }),
   resetTool: () => set({ activeTool: "select" }),
   startTextEditing: (editing) => set({ textEditing: editing }),
   stopTextEditing: () => set({ textEditing: null }),

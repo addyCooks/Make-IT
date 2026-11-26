@@ -55,6 +55,23 @@ describe("uiStore", () => {
       expect(useUiStore.getState().selectedIds).toBe(empty);
     });
 
+    it("is cleared when a drawing tool is picked, but not when Selection is picked", () => {
+      useUiStore.getState().setSelection(["a"]);
+      useUiStore.getState().setActiveTool("select");
+      expect(useUiStore.getState().selectedIds).toEqual(["a"]);
+      useUiStore.getState().setActiveTool("rectangle");
+      expect(useUiStore.getState().selectedIds).toEqual([]);
+    });
+
+    it("is cleared when the hand tool is picked, but resetTool keeps it", () => {
+      useUiStore.getState().setSelection(["a"]);
+      useUiStore.getState().setActiveTool("hand");
+      expect(useUiStore.getState().selectedIds).toEqual([]);
+      useUiStore.getState().setSelection(["b"]);
+      useUiStore.getState().resetTool();
+      expect(useUiStore.getState().selectedIds).toEqual(["b"]);
+    });
+
     it("remembers the box being dragged to select, and forgets it again", () => {
       useUiStore.getState().setSelectionBox({ x: 1, y: 2, width: 30, height: 40 });
       expect(useUiStore.getState().selectionBox).toEqual({ x: 1, y: 2, width: 30, height: 40 });
