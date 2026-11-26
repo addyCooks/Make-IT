@@ -37,6 +37,11 @@ export interface ElementRenderer {
    * stored elements are not touched. Changing the theme builds the drawings again.
    */
   setTheme(theme: Theme): void;
+  /**
+   * Forgets everything that was cached. Used when a font has finished loading: text that was measured
+   * with a stand-in font must be measured again, and everything is drawn fresh.
+   */
+  invalidate(): void;
   /** How many drawings are currently cached (for tests). */
   cacheSize(): number;
 }
@@ -114,6 +119,12 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
   const cacheSize = () => shapeCache.size + penCache.size + textCache.size;
 
   return {
+    invalidate() {
+      const none = new Set<string>();
+      shapeCache.prune(none);
+      penCache.prune(none);
+      textCache.prune(none);
+    },
     setTheme(next) {
       if (next === theme) return;
       theme = next;

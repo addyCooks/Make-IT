@@ -150,6 +150,45 @@ describe("createElementRenderer", () => {
     expect(ctx.translate).toHaveBeenNthCalledWith(2, -200, -90);
   });
 
+  describe("invalidate (a font finished loading)", () => {
+    const text = () =>
+      createElement("text", {
+        id: "t",
+        x: 0,
+        y: 0,
+        width: 50,
+        height: 25,
+        text: "hi",
+        fontSize: 20,
+        fontFamily: "hand",
+      });
+
+    it("forgets every cached drawing, outline and text layout", () => {
+      const { drawing, renderer } = setup();
+      renderer.renderElements(drawing, [rect(), text()]);
+      expect(renderer.cacheSize()).toBeGreaterThan(0);
+      renderer.invalidate();
+      expect(renderer.cacheSize()).toBe(0);
+    });
+
+    it("builds the drawings again the next time, although the elements did not change", () => {
+      const { drawing, generator, renderer } = setup();
+      const el = rect();
+      renderer.renderElements(drawing, [el]);
+      renderer.invalidate();
+      renderer.renderElements(drawing, [el]);
+      expect(generator.rectangle).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps drawing correctly afterwards", () => {
+      const { ctx, drawing, renderer } = setup();
+      renderer.renderElements(drawing, [text()]);
+      renderer.invalidate();
+      renderer.renderElements(drawing, [text()]);
+      expect(ctx.fillText).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe("themes", () => {
     const strokeOptionsOf = (generator: ReturnType<typeof setup>["generator"]) =>
       (generator.rectangle.mock.calls.at(-1) as unknown[])[4] as { stroke: string; fill?: string };
