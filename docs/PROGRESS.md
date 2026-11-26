@@ -10,7 +10,7 @@ what was built, and known issues.
 - [x] Phase 4 — Undo/redo and properties panel
 - [x] Phase 5 — Saving, export, dark mode (IndexedDB, PNG/SVG/.rea, import, dark mode)
 - [x] Phase 6 — Performance (culling, spatial index, FPS numbers in docs/performance.md)
-- [ ] Phase 7 — Real-time collaboration (Yjs, y-websocket server, cursors, offline)
+- [x] Phase 7 — Real-time collaboration (Yjs, y-websocket server, cursors, offline)
 - [ ] Phase 8 — Accounts, saved boards, roles (Supabase auth, dashboard, owner/editor/viewer)
 - [ ] Phase 9 — Git-style branching (fork, compare, merge, snapshots)
 - [ ] Phase 10 — Diagram to code (ER -> SQL/Prisma, component tree -> folders)
@@ -182,3 +182,33 @@ what was built, and known issues.
   not detecting a removal of it (the final state is the same either way, only the undo step differs), so that
   case rests on the throttle's unit tests. And one full end-to-end run failed once on the font-import test and
   passed 20 times afterwards (it waits for a font on a busy dev server); I treated it as a flake and did not change it.
+
+### Phase 7 - done
+
+- Built: the board now lives in a Yjs document (one small map of fields per shape, a list of ids for the
+  stacking order; the scene store mirrors it, so drawing, hit-testing and the Phase 6 speed-ups work unchanged);
+  undo and redo on Yjs's undo manager, so everybody only undoes their own steps; a small sync server in
+  `server/` (an npm workspace, `render.yaml` for Render, `/health`, origin and room-name checks); a **Share**
+  button that makes a room link from the board, joining by link, live cursors with names and colours, a list
+  of people (click yours to rename), a Connected / Connecting / Reconnecting / Offline badge, and offline work
+  that is kept in the browser (y-indexeddb) and sent when the network returns. 1,069 unit tests (the server is
+  tested with real clients) and 50 Playwright tests, 9 of them with two separate browsers.
+- Behaviour I chose without asking: the room is a copy of your board (your personal board is untouched, autosave
+  is off in a room, **Leave** reloads it); what was on the board when you joined cannot be undone; the link is the
+  only protection (no accounts until Phase 8); the server keeps nothing, people hand their own copy back when
+  they connect; a new room name is 128 random bits; names are random ("Curious Otter") and can be changed;
+  undoing the drawing of a shape removes it for good (the old history hid it); a person who joins is shown the
+  whole board once, the person who shared keeps their view.
+- Known issues: (1) Anyone with the link can edit, there are no view-only links. (2) If all browser copies are lost
+  and the server restarted, the room is empty. (3) The server is tested locally and in tests; it has **not been
+  deployed to Render** by me, and `render.yaml` and the Vercel setting `NEXT_PUBLIC_SYNC_URL` are untried (the
+  steps are in `docs/collaboration.md`). (4) While two people drag the same shape each sees it jump between
+  the two positions. (5) Deleted shapes stay in the document, so it only grows. (6) A joiner does not see what
+  the others have selected, and touch has no cursors. (7) Typing into a text box that somebody else is also
+  editing at the same moment is last-writer-wins for the whole text, not a merge of letters.
+- Testing notes: the full-suite font-import test failed twice, both times on the first Playwright run after a
+  code change on a cold dev server, and passed on every rerun (it waits for a font and there is a 2 s limit); I
+  left it alone. Two of my own test expectations were wrong rather than the code (the view of a joiner is fitted
+  to the board, so a cursor is not at the same screen position, and the shapes that were on the board when
+  the room started are not undoable). I also removed my own plan to hide undone shapes instead of removing them,
+  because Yjs's undo removes them.

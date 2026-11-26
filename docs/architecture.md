@@ -65,13 +65,14 @@ src/
                      choices, dark theme colours                               (Phases 4-5)
     export/          .rea file format and validation, SVG and PNG export, file names (Phase 5)
     storage/         autosave scheduler, saved-board loading, IndexedDB storage (Phase 5)
-    collab/          scene <-> Yjs mapping                                     (Phase 7)
+    collab/          scene <-> Yjs mapping, the store binding, undo, rooms, presence,
+                     identity and connection status                            (Phase 7)
     branching/       diff and merge of two scenes                              (Phase 9)
     codegen/         diagram -> SQL / Prisma / folder structure                (Phase 10)
     ai/              prompts.ts, diagram-to-text, Claude client (server only)  (Phase 11)
   store/             Zustand stores (UI state only)
 e2e/                 Playwright end-to-end tests
-server/              small y-websocket server for Render                       (Phase 7)
+server/              small sync server (y-websocket protocol), an npm workspace (Phase 7)
 docs/                notes, this file, progress, performance numbers, deploy steps
 ```
 
@@ -125,8 +126,8 @@ box around its points, and the points are stored relative to its top-left corner
 `createElement` and changed with `updateElement`, which returns a copy with `version + 1`, or the very
 same object if nothing changed.
 
-**Scene** = `{ elements: Element[] }`. Array order is the stacking order (back to front). If
-collaboration needs a different ordering scheme, that is decided in Phase 7 and changed here.
+**Scene** = `{ elements: Element[] }`. Array order is the stacking order (back to front). In the shared
+document (Phase 7) the order is stored as a list of ids and read back into this array (section 6).
 
 **Viewport** = `{ scrollX, scrollY, zoom }`. It is not part of the scene, because each person has their
 own view. Zoom is limited to 10%-3000%, using `clamp`. Pure functions in `lib/geometry` convert between
@@ -211,7 +212,7 @@ paste, a typed text, a style change). Quick changes with the same key become one
 arrow key or dragging the opacity slider is one undo. Undo puts the old elements back **with a version
 higher than any they had**, because the drawing caches and, later, merging and collaboration rely on
 versions only going up; elements added after the step are hidden (deleted elements always stay in the
-scene), and the selection comes back with it. Phase 7 replaces this with Yjs's undo manager so that
+scene), and the selection comes back with it. (Phase 7 replaced this with Yjs's undo manager so that
 everyone only undoes their own changes.
 
 **Style (Phase 4).** `lib/style/properties.ts` says which setting means something for which kind of element
@@ -239,13 +240,47 @@ light and a red stays red), by the renderer, the text editor, the colour swatche
 `dark` class on `<html>` is set by a small script in the page head before anything is painted (so there is
 no flash), from the saved choice or else the system setting, and the toggle changes both.
 
-## 6. Collaboration (Phase 7 onwards)
+## 6. Collaboration (Phase 7)
 
-The scene moves into a **Yjs document**, which becomes the source of truth; the canvas re-renders when
-it changes. `lib/collab` converts between Yjs and the plain scene (with tests). A small `y-websocket`
-server handles live sync, `y-indexeddb` keeps working offline, and Yjs `UndoManager` makes sure each
-person only undoes their own changes. Cursors and "who is online" use Yjs awareness.
-Roles (owner / editor / viewer) are checked on the server too, not only in the UI (Phase 8).
+The scene lives in a **Yjs document**, which is the source of truth; the plain-data scene store is
+what everything that draws or edits talks to. Roles (owner / editor / viewer) are checked on the
+server too, not only in the UI (Phase 8). How to run and deploy it: `docs/collaboration.md`.
+
+- **Storage format** (`lib/collab/sceneDoc.ts`). `elements` is a Y.Map from an element id to a small Y.Map of
+  that element's fields (so different fields of one shape merge, and the same field ends up equal
+  everywhere); `order` is a Y.Array of ids, the stacking order. `version` is **not** shared: every browser
+  counts its own, because it only tells the drawing caches that something changed. Points, group ids and
+  bindings are stored as whole values. This answers the open question about z-order: a list of ids, not a
+  sortable index. Two people changing layers at once can list an id twice; reading removes duplicates and
+  ignores ids without an element, and an element missing from the list goes last, so nothing is lost.
+  Anything read from the document is validated like a file would be (`validateElement`), so a broken
+  element from another browser is skipped instead of breaking the board.
+- **The store as a mirror** (`lib/collab/binding.ts`, `store/sceneStore.ts`). Every change made through the
+  store computes the next list of elements as before, shows it, and `binding.write` puts only the
+  difference into the document in one transaction (origin `LOCAL_ORIGIN`, or `UNTRACKED_ORIGIN` when no
+  undo step is open). Changes that arrive in the document from anywhere else (other people, the saved copy,
+  undo) are read back once per transaction, looking only at the touched elements; the others stay the same
+  objects, so the grid index and the drawing caches from Phase 6 keep working. The binding remembers the
+  list the document stands for, so it still writes the right difference if the store was reset behind its
+  back (tests do that). `attach(doc)` swaps in another document (a room).
+- **Undo** (`lib/collab/docHistory.ts`, `store/historyStore.ts`). Yjs's `UndoManager` tracks only
+  `LOCAL_ORIGIN`, so a person undoes only their own steps. Steps are ended by `stopCapturing` at `begin` and
+  `commit`, never by a pause; a keyed step (holding an arrow key) stays open for the next one with the same key
+  within 700 ms. Each step remembers the selection to bring back. Changes outside a step are shared but not
+  undoable (loading a board). A new document gets an empty history. Undoing the drawing of a shape removes it
+  from the document (it no longer stays as a hidden element).
+- **Server** (`server/createServer.js`). A plain `ws` WebSocket server that speaks the y-websocket protocol
+  (sync and awareness messages) using `y-protocols`; rooms in memory, nothing saved, rules listed in
+  `docs/collaboration.md`. Written here rather than using `@y/websocket-server`, which is built for the
+  unreleased Yjs 14.
+- **Session** (`lib/collab/session.ts`). `joinRoom` ties a document to a `WebsocketProvider`, the browser
+  copy (`y-indexeddb`, database `rea-room-<room>`), awareness (name, colour, cursor) and the network
+  (`navigator.onLine`: offline disconnects, online reconnects). Status is derived by the pure
+  `connectionStatus`. `store/collabStore.ts` starts and leaves rooms, shares, renames and fits the view
+  once for somebody who joined a board that others started.
+- **Screens** (`components/board/collab`). Share button, connection badge, people circles, remote cursors.
+  `useRoomFromAddress` joins `?room=` at load; `useCursorBroadcast` sends the mouse position once per frame
+  (the frame throttle from Phase 6). Autosave of the personal board is switched off while in a room.
 
 ## 7. Branching, code generation and AI
 
@@ -290,7 +325,7 @@ the system handwriting fonts behind it in the stack are used.
 
 ## 10. Open decisions (answer in the phase that needs them)
 
-- How to store z-order once many people edit at once (array order vs a sortable index) - Phase 7.
+- How to store z-order once many people edit at once: decided in Phase 7, a list of ids (see section 6).
 - How to store pen strokes compactly for big boards - not needed in Phase 6 (culling and the grid were
   enough for 5,000 mixed shapes); revisit if a board with very long strokes is slow to save or send.
 - Whether to also bundle a sans and a mono font. The handwriting font is bundled (see Fonts, section 9);
