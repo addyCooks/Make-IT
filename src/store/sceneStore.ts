@@ -1,25 +1,35 @@
 import { create } from "zustand";
-import {
-  updateElement as updateElementData,
-  type AnyElementChanges,
-  type ElementChanges,
-} from "@/lib/elements/create";
+import type { AnyElementChanges } from "@/lib/elements/create";
+import { updateBoundArrows } from "@/lib/elements/binding";
 import type { SceneElement } from "@/lib/elements/types";
 import { isDegenerate } from "@/lib/elements/validity";
+import { applyPatches, type ElementPatch } from "@/lib/scene/patch";
+import { reorder, type ZMove } from "@/lib/scene/zOrder";
 
 interface SceneState {
   /** Every element of the board, back to front. Deleted ones stay here, hidden (see isDeleted). */
-  elements: SceneElement[];
+  elements: readonly SceneElement[];
   /** The element being drawn right now. It joins `elements` when the pointer is released. */
   draft: SceneElement | null;
 }
 
 interface SceneActions {
   addElement: (element: SceneElement) => void;
+  /** Adds several elements on top of the others, in the order given. */
+  addElements: (elements: readonly SceneElement[]) => void;
   /** Changes one element and bumps its version. Unknown ids and no-op changes leave the scene alone. */
   updateElement: (id: string, changes: AnyElementChanges) => void;
+  /**
+   * Applies a list of changes at once (one update for the whole list). Arrows that are attached to a
+   * changed shape follow it, and let go of a shape that was deleted.
+   */
+  updateElements: (patches: readonly ElementPatch[]) => void;
   /** Hides an element instead of removing it, so undo, merging and collaboration still work. */
   deleteElement: (id: string) => void;
+  /** Hides several elements at once (see deleteElement). */
+  deleteElements: (ids: readonly string[]) => void;
+  /** Moves the elements in the stacking order: to the front or back, or one step. */
+  reorderElements: (ids: readonly string[], move: ZMove) => void;
   setDraft: (draft: SceneElement | null) => void;
   /** Adds the draft to the scene, unless it is too small to keep. Returns what was added, or null. */
   commitDraft: () => SceneElement | null;
@@ -37,19 +47,32 @@ export const useSceneStore = create<SceneState & SceneActions>((set, get) => ({
 
   addElement: (element) => set((state) => ({ elements: [...state.elements, element] })),
 
-  updateElement: (id, changes) =>
+  updateElement: (id, changes) => get().updateElements([{ id, changes }]),
+
+  addElements: (elements) => {
+    if (elements.length > 0) set((state) => ({ elements: [...state.elements, ...elements] }));
+  },
+
+  updateElements: (patches) =>
     set((state) => {
-      const index = state.elements.findIndex((element) => element.id === id);
-      if (index === -1) return state;
-      const current = state.elements[index];
-      const next = updateElementData(current, changes as ElementChanges<SceneElement>);
-      if (next === current) return state; // nothing changed: do not wake up anything that listens
-      const elements = state.elements.slice();
-      elements[index] = next;
+      const patched = applyPatches(state.elements, patches);
+      if (patched === state.elements) return state;
+      // arrows attached to a shape that changed follow it
+      const changed = new Set(patches.map((patch) => patch.id));
+      const elements = applyPatches(patched, updateBoundArrows(patched, changed));
       return { elements };
     }),
 
   deleteElement: (id) => get().updateElement(id, { isDeleted: true }),
+
+  deleteElements: (ids) =>
+    get().updateElements(ids.map((id) => ({ id, changes: { isDeleted: true } }))),
+
+  reorderElements: (ids, move) =>
+    set((state) => {
+      const elements = reorder(state.elements, ids, move);
+      return elements === state.elements ? state : { elements };
+    }),
 
   setDraft: (draft) => set({ draft }),
 

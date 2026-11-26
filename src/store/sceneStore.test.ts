@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createElement } from "@/lib/elements/create";
+import { normalizePoints, toAbsolutePoints } from "@/lib/elements/linear";
+import type { LinearElement } from "@/lib/elements/types";
 import { initialSceneState, selectDrawOrder, useSceneStore } from "./sceneStore";
 
 const state = () => useSceneStore.getState();
@@ -48,6 +50,22 @@ describe("sceneStore", () => {
       expect(state().elements[1]).toBe(b);
     });
 
+    it("also makes attached arrows follow the element that changed", () => {
+      const shape = rect("shape", { x: 300, y: 0, width: 100, height: 100 });
+      const arrow = createElement("arrow", {
+        id: "arrow",
+        ...normalizePoints([
+          { x: 0, y: 50 },
+          { x: 296, y: 50 },
+        ]),
+        endBinding: { elementId: "shape" },
+      });
+      state().addElements([shape, arrow]);
+      state().updateElement("shape", { x: 500 });
+      const moved = state().elements.find((e) => e.id === "arrow") as LinearElement;
+      expect(toAbsolutePoints(moved)[1].x).toBeGreaterThan(450);
+    });
+
     it("does nothing for an unknown id", () => {
       state().addElement(rect("a"));
       const before = state().elements;
@@ -77,6 +95,101 @@ describe("sceneStore", () => {
       const before = state().elements;
       state().deleteElement("a");
       state().deleteElement("nope");
+      expect(state().elements).toBe(before);
+    });
+  });
+
+  describe("addElements", () => {
+    it("adds several elements on top, in the order given", () => {
+      state().addElement(rect("a"));
+      state().addElements([rect("b"), rect("c")]);
+      expect(state().elements.map((e) => e.id)).toEqual(["a", "b", "c"]);
+    });
+  });
+
+  describe("updateElements", () => {
+    it("applies every patch in one go", () => {
+      state().addElements([rect("a"), rect("b")]);
+      state().updateElements([
+        { id: "a", changes: { x: 10 } },
+        { id: "b", changes: { y: 20 } },
+      ]);
+      expect(state().elements[0]).toMatchObject({ x: 10, version: 2 });
+      expect(state().elements[1]).toMatchObject({ y: 20, version: 2 });
+    });
+
+    it("does not touch the scene when nothing really changes", () => {
+      state().addElement(rect("a"));
+      const before = state().elements;
+      state().updateElements([{ id: "a", changes: { x: 0 } }]);
+      state().updateElements([]);
+      expect(state().elements).toBe(before);
+    });
+
+    it("makes arrows that are attached to a changed shape follow it", () => {
+      const left = rect("left", { x: 0, y: 0, width: 100, height: 100 });
+      const right = rect("right", { x: 300, y: 0, width: 100, height: 100 });
+      const arrow = createElement("arrow", {
+        id: "arrow",
+        ...normalizePoints([
+          { x: 104, y: 50 },
+          { x: 296, y: 50 },
+        ]),
+        startBinding: { elementId: "left" },
+        endBinding: { elementId: "right" },
+      });
+      state().addElements([left, right, arrow]);
+
+      state().updateElements([{ id: "right", changes: { y: 200 } }]); // right's centre is now (350, 250)
+
+      const moved = state().elements.find((e) => e.id === "arrow") as LinearElement;
+      const end = toAbsolutePoints(moved)[1];
+      expect(end.x).toBeLessThan(300); // it stops short of the left edge of the moved shape...
+      expect(end.x).toBeGreaterThan(290);
+      expect(end.y).toBeGreaterThan(200); // ...which is now lower down
+      expect(moved.version).toBeGreaterThan(1);
+    });
+  });
+
+  describe("deleteElements", () => {
+    it("hides all the elements but keeps them in the scene", () => {
+      state().addElements([rect("a"), rect("b"), rect("c")]);
+      state().deleteElements(["a", "c"]);
+      expect(state().elements.map((e) => e.isDeleted)).toEqual([true, false, true]);
+      expect(state().elements).toHaveLength(3);
+    });
+
+    it("lets go of arrows that were attached to a deleted shape", () => {
+      const shape = rect("shape", { x: 0, y: 0, width: 100, height: 100 });
+      const arrow = createElement("arrow", {
+        id: "arrow",
+        ...normalizePoints([
+          { x: 104, y: 50 },
+          { x: 300, y: 50 },
+        ]),
+        startBinding: { elementId: "shape" },
+      });
+      state().addElements([shape, arrow]);
+      state().deleteElements(["shape"]);
+      const result = state().elements.find((e) => e.id === "arrow") as LinearElement;
+      expect(result.isDeleted).toBe(false);
+      expect(result.startBinding).toBeNull();
+    });
+  });
+
+  describe("reorderElements", () => {
+    it("moves the picked elements in the stack", () => {
+      state().addElements([rect("a"), rect("b"), rect("c")]);
+      state().reorderElements(["a"], "front");
+      expect(state().elements.map((e) => e.id)).toEqual(["b", "c", "a"]);
+      state().reorderElements(["c"], "back");
+      expect(state().elements.map((e) => e.id)).toEqual(["c", "b", "a"]);
+    });
+
+    it("keeps the same list when the order does not change", () => {
+      state().addElements([rect("a"), rect("b")]);
+      const before = state().elements;
+      state().reorderElements(["b"], "front");
       expect(state().elements).toBe(before);
     });
   });
