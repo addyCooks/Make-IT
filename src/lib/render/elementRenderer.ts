@@ -1,6 +1,8 @@
 import type { Drawable } from "roughjs/bin/core";
 import type { SceneElement } from "@/lib/elements/types";
+import type { Box } from "@/lib/geometry/box";
 import { themeColor, type Theme } from "@/lib/style/theme";
+import { visibleElements } from "./culling";
 import { getPenOutline, outlineToPath } from "./penPath";
 import { fontString } from "./fonts";
 import type { DrawingContext } from "./renderBoard";
@@ -22,16 +24,28 @@ export interface ElementRendererDeps {
   fontMetrics: (font: string) => { ascent: number; descent: number };
 }
 
+export interface RenderOptions {
+  /**
+   * The part of the scene that is on screen, in scene units. Elements that cannot touch it are not
+   * drawn (and no drawing is built for them). Without it everything is drawn.
+   */
+  visible?: Box;
+  /** One more element to draw on top of the list, such as the shape that is being drawn right now. */
+  extra?: SceneElement | null;
+}
+
 export interface ElementRenderer {
   /**
-   * Draws the elements back to front (list order), skipping deleted ones and the ids in `hiddenIds`.
-   * The context must already be set up for scene coordinates (see renderBoard).
+   * Draws the elements back to front (list order), skipping deleted ones and the ids in `hiddenIds`,
+   * and, when `options.visible` is given, everything that is off screen. It returns how many
+   * elements were drawn. The context must already be set up for scene coordinates (see renderBoard).
    */
   renderElements(
     ctx: DrawingContext,
     elements: readonly SceneElement[],
     hiddenIds?: ReadonlySet<string>,
-  ): void;
+    options?: RenderOptions,
+  ): number;
   /**
    * Draws in a theme from now on. In the dark theme the colours are mapped (see themeColor). The
    * stored elements are not touched. Changing the theme builds the drawings again.
@@ -130,13 +144,16 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
       theme = next;
       shapeCache.prune(new Set()); // the colours are part of the cached drawings
     },
-    renderElements(ctx, elements, hiddenIds) {
-      let liveCount = 0;
-      for (const el of elements) {
-        if (el.isDeleted) continue;
-        liveCount++;
-        if (hiddenIds?.has(el.id)) continue;
+    renderElements(ctx, elements, hiddenIds, options) {
+      const extra = options?.extra ?? null;
+      let liveCount = extra && !extra.isDeleted ? 1 : 0;
+      for (const el of elements) if (!el.isDeleted) liveCount++;
 
+      const toDraw = options?.visible ? visibleElements(elements, options.visible) : elements;
+      let drawnCount = 0;
+      const drawOne = (el: SceneElement) => {
+        if (el.isDeleted || hiddenIds?.has(el.id)) return;
+        drawnCount++;
         ctx.save();
         ctx.globalAlpha = el.opacity / 100;
         if (el.angle !== 0) {
@@ -148,15 +165,20 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
         }
         drawElement(ctx, el);
         ctx.restore();
-      }
+      };
+      for (const el of toDraw) drawOne(el);
+      if (extra) drawOne(extra);
 
       // More cached drawings than live elements means some elements are gone: forget their drawings.
+      // (Elements that are off screen keep theirs, so panning back to them costs nothing.)
       if (cacheSize() > liveCount) {
         const liveIds = new Set(elements.filter((el) => !el.isDeleted).map((el) => el.id));
+        if (extra) liveIds.add(extra.id);
         shapeCache.prune(liveIds);
         penCache.prune(liveIds);
         textCache.prune(liveIds);
       }
+      return drawnCount;
     },
     cacheSize,
   };

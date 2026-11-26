@@ -4,12 +4,13 @@ import { useEffect, useRef } from "react";
 import type { SceneElement } from "@/lib/elements/types";
 import { getCanvasPixelSize } from "@/lib/geometry/canvasSize";
 import { createBrowserRenderer } from "@/lib/render/browserRenderer";
+import { visibleSceneBox } from "@/lib/render/culling";
 import { ensureFontsLoaded } from "@/lib/render/fontLoader";
 import { renderBoard } from "@/lib/render/renderBoard";
 import { createRenderScheduler } from "@/lib/render/scheduler";
 import { buildOverlay, drawOverlay } from "@/lib/render/selectionOverlay";
 import type { Tool } from "@/lib/tools/tools";
-import { selectDrawOrder, useSceneStore } from "@/store/sceneStore";
+import { useSceneStore } from "@/store/sceneStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
@@ -62,17 +63,21 @@ export function Canvas() {
       const ui = useUiStore.getState();
       const { theme } = useThemeStore.getState();
       renderer.setTheme(theme); // does nothing unless the theme changed
-      const elements = selectDrawOrder(scene);
       // the text being edited is shown by the editor on top, so do not draw it twice
       const editingId = ui.textEditing?.elementId;
       const hidden = editingId ? new Set([editingId]) : undefined;
 
       // the frame and handles of the selection (none while a text is being edited)
       const chosen = new Set(ui.selectedIds);
-      const selected = ui.textEditing
-        ? []
-        : scene.elements.filter((el) => !el.isDeleted && chosen.has(el.id));
+      const selected =
+        ui.textEditing || chosen.size === 0
+          ? []
+          : scene.elements.filter((el) => !el.isDeleted && chosen.has(el.id));
       const overlay = buildOverlay({ viewport, selected, marquee: ui.selectionBox });
+
+      // only what can be seen is drawn: on a big board that is a small part of it
+      const visible = visibleSceneBox(viewport, { width: cssWidth, height: cssHeight });
+      let drawn = 0;
 
       renderBoard(ctx, {
         viewport,
@@ -80,12 +85,18 @@ export function Canvas() {
         height: cssHeight,
         scale,
         gridEnabled,
-        drawScene: (sceneCtx) => renderer.renderElements(sceneCtx, elements, hidden),
+        drawScene: (sceneCtx) => {
+          drawn = renderer.renderElements(sceneCtx, scene.elements, hidden, {
+            visible,
+            extra: scene.draft,
+          });
+        },
         drawOverlay: (overlayCtx) => drawOverlay(overlayCtx, overlay),
       });
       // Plain data attributes let tests (and curious people) see the state without React.
       canvas.dataset.viewport = JSON.stringify(viewport);
       canvas.dataset.theme = theme;
+      canvas.dataset.drawn = String(drawn);
       canvas.dataset.handles = JSON.stringify(summarizeHandles(overlay));
       if (scene.elements !== publishedElements || ui.selectedIds !== publishedSelection) {
         publishedElements = scene.elements;

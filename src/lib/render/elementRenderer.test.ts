@@ -368,3 +368,97 @@ describe("createElementRenderer", () => {
     expect(() => renderer.renderElements(drawing, scene)).not.toThrow();
   });
 });
+
+describe("createElementRenderer: drawing only what is on screen", () => {
+  const screen = { x: 0, y: 0, width: 800, height: 600 };
+  const at = (id: string, x: number, y: number) => rect({ id, x, y, width: 60, height: 40 });
+
+  it("draws only the elements that touch the visible box", () => {
+    const { drawing, drawn, renderer } = setup();
+    const drawnCount = renderer.renderElements(
+      drawing,
+      [at("near", 100, 100), at("far", 5000, 5000), at("edge", 790, 590)],
+      undefined,
+      { visible: screen },
+    );
+    expect(drawn).toHaveLength(2);
+    expect(drawnCount).toBe(2);
+  });
+
+  it("draws everything when no visible box is given", () => {
+    const { drawing, drawn, renderer } = setup();
+    const drawnCount = renderer.renderElements(drawing, [at("a", 100, 100), at("b", 5000, 5000)]);
+    expect(drawn).toHaveLength(2);
+    expect(drawnCount).toBe(2);
+  });
+
+  it("does not build drawings for elements that are off screen", () => {
+    const { drawing, generator, renderer } = setup();
+    renderer.renderElements(drawing, [at("near", 100, 100), at("far", 5000, 5000)], undefined, {
+      visible: screen,
+    });
+    expect(generator.rectangle).toHaveBeenCalledTimes(1);
+    expect(renderer.cacheSize()).toBe(1);
+  });
+
+  it("builds the drawing when the element comes into view, and keeps it after it leaves", () => {
+    const { drawing, generator, renderer } = setup();
+    const list = [at("near", 100, 100), at("far", 5000, 5000)];
+    const farView = { x: 4900, y: 4900, width: 800, height: 600 };
+    renderer.renderElements(drawing, list, undefined, { visible: screen });
+    renderer.renderElements(drawing, list, undefined, { visible: farView });
+    expect(generator.rectangle).toHaveBeenCalledTimes(2);
+    renderer.renderElements(drawing, list, undefined, { visible: screen });
+    renderer.renderElements(drawing, list, undefined, { visible: farView });
+    expect(generator.rectangle).toHaveBeenCalledTimes(2); // nothing is built again
+    expect(renderer.cacheSize()).toBe(2);
+  });
+
+  it("still forgets the drawings of elements that were removed", () => {
+    const { drawing, renderer } = setup();
+    const list = [at("a", 100, 100), at("b", 200, 100), at("c", 300, 100)];
+    renderer.renderElements(drawing, list, undefined, { visible: screen });
+    expect(renderer.cacheSize()).toBe(3);
+    renderer.renderElements(drawing, list.slice(0, 1), undefined, { visible: screen });
+    expect(renderer.cacheSize()).toBe(1);
+  });
+
+  it("draws the extra element (the one being drawn) last, and not when it is hidden", () => {
+    const { drawing, methodCalls, renderer } = setup();
+    const draft = createElement("ellipse", { id: "draft", x: 10, y: 10, width: 30, height: 30 });
+    renderer.renderElements(drawing, [at("a", 100, 100)], undefined, {
+      visible: screen,
+      extra: draft,
+    });
+    expect(methodCalls).toEqual(["rectangle", "ellipse"]);
+
+    const hidden = setup();
+    hidden.renderer.renderElements(hidden.drawing, [at("a", 100, 100)], new Set(["draft"]), {
+      visible: screen,
+      extra: draft,
+    });
+    expect(hidden.methodCalls).toEqual(["rectangle"]);
+  });
+
+  it("does not count deleted or hidden elements as drawn", () => {
+    const { drawing, renderer } = setup();
+    const list = [
+      at("a", 100, 100),
+      { ...at("gone", 150, 100), isDeleted: true },
+      at("h", 200, 100),
+    ];
+    expect(renderer.renderElements(drawing, list, new Set(["h"]), { visible: screen })).toBe(1);
+  });
+
+  it("draws the elements it keeps in the same order as the list", () => {
+    const { drawing, methodCalls, renderer } = setup();
+    const list = [
+      at("a", 100, 100),
+      createElement("ellipse", { id: "far", x: 9000, y: 9000, width: 30, height: 30 }),
+      createElement("diamond", { id: "b", x: 300, y: 100, width: 30, height: 30 }),
+      createElement("ellipse", { id: "c", x: 400, y: 100, width: 30, height: 30 }),
+    ];
+    renderer.renderElements(drawing, list, undefined, { visible: screen });
+    expect(methodCalls).toEqual(["rectangle", "path", "ellipse"]); // the diamond is drawn as a rounded path
+  });
+});
