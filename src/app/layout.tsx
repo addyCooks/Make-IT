@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { THEME_INIT_SCRIPT } from "@/lib/style/themePreference";
+// the handwriting font (latin letters, regular weight), served with the app so it works offline
+import "@fontsource/kalam/latin-400.css";
 import "./globals.css";
 
 const geistSans = Geist({

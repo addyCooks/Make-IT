@@ -1,9 +1,15 @@
 import type { FontFamily } from "@/lib/elements/types";
 
-// Plain system fonts for now. A bundled handwriting font comes later (it matters most when
-// exporting images, so the picture looks the same on every computer).
+/**
+ * The handwriting font that comes with REA (Kalam, SIL Open Font License 1.1, from the @fontsource/kalam
+ * package, loaded in the page's CSS). Bundling it means text looks the same on every computer and in
+ * exports. The sans and mono choices still use whatever the computer has.
+ */
+export const HAND_FONT_FAMILY = "Kalam";
+
+// The hand stack falls back to system handwriting fonts if the bundled one has not loaded (yet).
 const STACKS: Record<FontFamily, string> = {
-  hand: '"Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive',
+  hand: `"${HAND_FONT_FAMILY}", "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", cursive`,
   sans: 'system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
   mono: 'ui-monospace, "Cascadia Code", Menlo, Consolas, monospace',
 };
