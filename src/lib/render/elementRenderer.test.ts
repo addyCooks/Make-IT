@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createElement, updateElement } from "@/lib/elements/create";
 import { normalizePoints } from "@/lib/elements/linear";
 import type { SceneElement } from "@/lib/elements/types";
+import { themeColor } from "@/lib/style/theme";
 import { createElementRenderer } from "./elementRenderer";
 import { fontString } from "./fonts";
 import type { DrawingContext } from "./renderBoard";
@@ -147,6 +148,80 @@ describe("createElementRenderer", () => {
     expect(ctx.translate).toHaveBeenNthCalledWith(1, 200, 90);
     expect(ctx.rotate).toHaveBeenCalledWith(Math.PI / 2);
     expect(ctx.translate).toHaveBeenNthCalledWith(2, -200, -90);
+  });
+
+  describe("themes", () => {
+    const strokeOptionsOf = (generator: ReturnType<typeof setup>["generator"]) =>
+      (generator.rectangle.mock.calls.at(-1) as unknown[])[4] as { stroke: string; fill?: string };
+
+    it("draws the colours as they are stored in the light theme", () => {
+      const { drawing, generator, renderer } = setup();
+      renderer.renderElements(drawing, [
+        rect({ strokeColor: "#1e1e1e", backgroundColor: "#ffc9c9" }),
+      ]);
+      expect(strokeOptionsOf(generator)).toMatchObject({ stroke: "#1e1e1e", fill: "#ffc9c9" });
+    });
+
+    it("draws shapes with the dark theme's colours after setTheme", () => {
+      const { drawing, generator, renderer } = setup();
+      renderer.setTheme("dark");
+      renderer.renderElements(drawing, [
+        rect({ strokeColor: "#1e1e1e", backgroundColor: "#ffc9c9" }),
+      ]);
+      expect(strokeOptionsOf(generator)).toMatchObject({
+        stroke: "#e3e3e3",
+        fill: themeColor("#ffc9c9", "dark"),
+      });
+    });
+
+    it("leaves a shape with no fill without one", () => {
+      const { drawing, generator, renderer } = setup();
+      renderer.setTheme("dark");
+      renderer.renderElements(drawing, [rect()]);
+      expect(strokeOptionsOf(generator).fill).toBeUndefined();
+    });
+
+    it("builds the drawings again when the theme changes, and not when it stays the same", () => {
+      const { drawing, generator, renderer } = setup();
+      const el = rect({ strokeColor: "#1e1e1e" });
+      renderer.renderElements(drawing, [el]);
+      renderer.setTheme("light"); // already light: nothing to rebuild
+      renderer.renderElements(drawing, [el]);
+      expect(generator.rectangle).toHaveBeenCalledTimes(1);
+      renderer.setTheme("dark");
+      renderer.renderElements(drawing, [el]);
+      expect(generator.rectangle).toHaveBeenCalledTimes(2);
+      renderer.setTheme("light");
+      renderer.renderElements(drawing, [el]);
+      expect(generator.rectangle).toHaveBeenCalledTimes(3);
+      expect(strokeOptionsOf(generator).stroke).toBe("#1e1e1e"); // the original colour is back
+    });
+
+    it("fills pen strokes and text with the dark theme's colours", () => {
+      const { ctx, drawing, renderer } = setup();
+      renderer.setTheme("dark");
+      renderer.renderElements(drawing, [
+        createElement("pen", {
+          ...normalizePoints([
+            { x: 0, y: 0 },
+            { x: 50, y: 20 },
+          ]),
+          strokeColor: "#1e1e1e",
+        }),
+      ]);
+      expect(ctx.fillStyle).toBe("#e3e3e3");
+      renderer.renderElements(drawing, [
+        createElement("text", {
+          x: 0,
+          y: 0,
+          width: 50,
+          height: 25,
+          text: "hi",
+          strokeColor: "#ffffff",
+        }),
+      ]);
+      expect(ctx.fillStyle).toBe("#121212");
+    });
   });
 
   describe("pen strokes", () => {

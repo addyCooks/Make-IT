@@ -1,5 +1,6 @@
 import type { Drawable } from "roughjs/bin/core";
 import type { SceneElement } from "@/lib/elements/types";
+import { themeColor, type Theme } from "@/lib/style/theme";
 import { getPenOutline, outlineToPath } from "./penPath";
 import { fontString } from "./fonts";
 import type { DrawingContext } from "./renderBoard";
@@ -31,6 +32,11 @@ export interface ElementRenderer {
     elements: readonly SceneElement[],
     hiddenIds?: ReadonlySet<string>,
   ): void;
+  /**
+   * Draws in a theme from now on. In the dark theme the colours are mapped (see themeColor). The
+   * stored elements are not touched. Changing the theme builds the drawings again.
+   */
+  setTheme(theme: Theme): void;
   /** How many drawings are currently cached (for tests). */
   cacheSize(): number;
 }
@@ -40,7 +46,21 @@ export interface ElementRenderer {
  * is cached by element id and version and only rebuilt when the element changes.
  */
 export function createElementRenderer(deps: ElementRendererDeps): ElementRenderer {
-  const shapeCache = createVersionCache<Drawable[]>((el) => createDrawables(deps.generator, el));
+  let theme: Theme = "light";
+
+  // The rough.js drawings have the colours built in, so they are made from a copy with the theme's colours.
+  const shapeCache = createVersionCache<Drawable[]>((el) =>
+    createDrawables(
+      deps.generator,
+      theme === "light"
+        ? el
+        : {
+            ...el,
+            strokeColor: themeColor(el.strokeColor, theme),
+            backgroundColor: themeColor(el.backgroundColor, theme),
+          },
+    ),
+  );
 
   const penCache = createVersionCache<Path2D | null>((el) => {
     if (el.type !== "pen" || el.points.length === 0) return null;
@@ -59,7 +79,7 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
 
     const font = fontString(el.fontFamily, el.fontSize);
     ctx.font = font;
-    ctx.fillStyle = el.strokeColor;
+    ctx.fillStyle = themeColor(el.strokeColor, theme);
     ctx.textAlign = "left"; // we place every line ourselves, see lineOffsetX
     ctx.textBaseline = "alphabetic";
 
@@ -79,7 +99,7 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
       case "pen": {
         const path = penCache.get(el);
         if (!path) return;
-        ctx.fillStyle = el.strokeColor;
+        ctx.fillStyle = themeColor(el.strokeColor, theme);
         ctx.fill(path);
         return;
       }
@@ -94,6 +114,11 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
   const cacheSize = () => shapeCache.size + penCache.size + textCache.size;
 
   return {
+    setTheme(next) {
+      if (next === theme) return;
+      theme = next;
+      shapeCache.prune(new Set()); // the colours are part of the cached drawings
+    },
     renderElements(ctx, elements, hiddenIds) {
       let liveCount = 0;
       for (const el of elements) {
