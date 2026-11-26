@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Box } from "@/lib/geometry/box";
+import { DEFAULT_STYLE, type ElementStyle, type StyleChange } from "@/lib/style/properties";
 import type { Tool } from "@/lib/tools/tools";
 
 export type { Tool };
@@ -22,6 +23,8 @@ interface UiState {
   selectedIds: readonly string[];
   /** The box being dragged on empty canvas to select several elements, in scene coordinates. */
   selectionBox: Box | null;
+  /** The style that was used last: new elements start with it (only the settings their kind uses). */
+  lastStyle: ElementStyle;
 }
 
 interface UiActions {
@@ -34,6 +37,8 @@ interface UiActions {
   setSelection: (ids: readonly string[]) => void;
   clearSelection: () => void;
   setSelectionBox: (box: Box | null) => void;
+  /** Remembers settings that were just chosen, so the next shape looks the same. */
+  setLastStyle: (change: StyleChange) => void;
 }
 
 export const initialUiState: UiState = {
@@ -41,6 +46,7 @@ export const initialUiState: UiState = {
   textEditing: null,
   selectedIds: [],
   selectionBox: null,
+  lastStyle: DEFAULT_STYLE,
 };
 
 const sameIds = (a: readonly string[], b: readonly string[]) =>
@@ -65,4 +71,11 @@ export const useUiStore = create<UiState & UiActions>((set, get) => ({
     if (get().selectedIds.length > 0) set({ selectedIds: [] });
   },
   setSelectionBox: (box) => set({ selectionBox: box }),
+  setLastStyle: (change) => {
+    const current = get().lastStyle;
+    const entries = Object.entries(change).filter(
+      ([key, value]) => value !== undefined && current[key as keyof ElementStyle] !== value,
+    );
+    if (entries.length > 0) set({ lastStyle: { ...current, ...Object.fromEntries(entries) } });
+  },
 }));

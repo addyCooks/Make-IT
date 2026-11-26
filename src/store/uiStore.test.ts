@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_STYLE } from "@/lib/style/properties";
 import { initialUiState, useUiStore } from "./uiStore";
 
 describe("uiStore", () => {
@@ -77,6 +78,41 @@ describe("uiStore", () => {
       expect(useUiStore.getState().selectionBox).toEqual({ x: 1, y: 2, width: 30, height: 40 });
       useUiStore.getState().setSelectionBox(null);
       expect(useUiStore.getState().selectionBox).toBeNull();
+    });
+  });
+
+  describe("last used style", () => {
+    it("starts as the default style", () => {
+      expect(useUiStore.getState().lastStyle).toEqual(DEFAULT_STYLE);
+    });
+
+    it("remembers the settings that were changed and keeps the others", () => {
+      useUiStore.getState().setLastStyle({ strokeColor: "#e03131", strokeWidth: 4 });
+      expect(useUiStore.getState().lastStyle).toEqual({
+        ...DEFAULT_STYLE,
+        strokeColor: "#e03131",
+        strokeWidth: 4,
+      });
+      useUiStore.getState().setLastStyle({ opacity: 50 });
+      expect(useUiStore.getState().lastStyle).toMatchObject({
+        strokeColor: "#e03131",
+        strokeWidth: 4,
+        opacity: 50,
+      });
+    });
+
+    it("does not wake anything up when nothing really changes", () => {
+      const before = useUiStore.getState().lastStyle;
+      useUiStore.getState().setLastStyle({ strokeColor: DEFAULT_STYLE.strokeColor });
+      useUiStore.getState().setLastStyle({});
+      expect(useUiStore.getState().lastStyle).toBe(before);
+    });
+
+    it("is not changed by picking a tool or by the selection", () => {
+      useUiStore.getState().setLastStyle({ roughness: 2 });
+      useUiStore.getState().setActiveTool("ellipse");
+      useUiStore.getState().setSelection(["a"]);
+      expect(useUiStore.getState().lastStyle.roughness).toBe(2);
     });
   });
 
