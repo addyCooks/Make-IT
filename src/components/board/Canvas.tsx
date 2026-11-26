@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { SceneElement } from "@/lib/elements/types";
 import { getCanvasPixelSize } from "@/lib/geometry/canvasSize";
 import { createBrowserRenderer } from "@/lib/render/browserRenderer";
+import { ensureFontsLoaded } from "@/lib/render/fontLoader";
 import { renderBoard } from "@/lib/render/renderBoard";
 import { createRenderScheduler } from "@/lib/render/scheduler";
 import { buildOverlay, drawOverlay } from "@/lib/render/selectionOverlay";
@@ -94,6 +95,15 @@ export function Canvas() {
     };
     const scheduler = createRenderScheduler(draw);
 
+    // The handwriting font is fetched now, not when text first needs it. Text drawn before it arrived used
+    // a stand-in font, so its cached sizes are thrown away and everything is drawn again.
+    let closed = false;
+    void ensureFontsLoaded(document.fonts).then(() => {
+      if (closed) return;
+      renderer.invalidate();
+      scheduler.requestRender();
+    });
+
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
       const pixels = getCanvasPixelSize(rect.width, rect.height, window.devicePixelRatio);
@@ -128,6 +138,7 @@ export function Canvas() {
     const unsubscribeTheme = useThemeStore.subscribe(() => scheduler.requestRender());
 
     return () => {
+      closed = true;
       unsubscribeViewport();
       unsubscribeScene();
       unsubscribeUi();

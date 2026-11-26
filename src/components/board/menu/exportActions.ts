@@ -1,11 +1,15 @@
 import rough from "roughjs";
-import type { SceneElement } from "@/lib/elements/types";
+import { refitTexts } from "@/lib/elements/refit";
+import type { FontFamily, SceneElement } from "@/lib/elements/types";
 import type { Size } from "@/lib/geometry/viewport";
 import { parseScene, serializeScene } from "@/lib/export/file";
+import { findFontFaceUrl, fontFaceCss } from "@/lib/export/fontEmbed";
 import { exportFileName, type ExportKind } from "@/lib/export/names";
 import { renderToCanvas, type PngOptions } from "@/lib/export/png";
 import { elementsToSvg, type SvgDeps, type SvgOptions } from "@/lib/export/svg";
 import { createBrowserRenderer } from "@/lib/render/browserRenderer";
+import { ensureFontsLoaded } from "@/lib/render/fontLoader";
+import { HAND_FONT_FAMILY } from "@/lib/render/fonts";
 import { createFontMetricsReader, createTextMeasurer } from "@/lib/render/textMeasure";
 import { openBoard } from "@/store/boardActions";
 import { useMessageStore } from "@/store/messageStore";
@@ -40,18 +44,47 @@ function showError(text: string): void {
   useMessageStore.getState().show({ kind: "error", text });
 }
 
-/** The browser pieces the SVG export needs (measuring text and rough.js's generator). */
-export function createBrowserSvgDeps(): SvgDeps {
+type FontCss = Partial<Record<FontFamily, string>>;
+let fontCssPromise: Promise<FontCss> | null = null;
+
+/**
+ * The bundled handwriting font as @font-face text with the font file inside it, for putting in an SVG.
+ * The file is found through the page's own stylesheets and fetched once. If anything goes wrong the
+ * result is empty and the SVG simply names the font (it still works, with fallback fonts).
+ */
+export function loadFontCss(): Promise<FontCss> {
+  fontCssPromise ??= (async (): Promise<FontCss> => {
+    try {
+      const url = findFontFaceUrl(document.styleSheets, HAND_FONT_FAMILY, document.baseURI);
+      if (!url) return {};
+      const response = await fetch(url);
+      if (!response.ok) return {};
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      return { hand: fontFaceCss(HAND_FONT_FAMILY, bytes) };
+    } catch {
+      return {};
+    }
+  })();
+  return fontCssPromise;
+}
+
+/** The browser pieces the SVG export needs (measuring text, rough.js's generator and the fonts to carry). */
+export function createBrowserSvgDeps(fontCss: FontCss = {}): SvgDeps {
   return {
     generator: rough.generator(),
     measureText: createTextMeasurer(),
     fontMetrics: createFontMetricsReader(),
+    fontCss,
   };
 }
 
 /** The SVG text for the elements, or null when there is nothing to draw. */
-export function svgFor(elements: readonly SceneElement[], options: SvgOptions): string | null {
-  return elementsToSvg(elements, options, createBrowserSvgDeps());
+export function svgFor(
+  elements: readonly SceneElement[],
+  options: SvgOptions,
+  fontCss: FontCss = {},
+): string | null {
+  return elementsToSvg(elements, options, createBrowserSvgDeps(fontCss));
 }
 
 /** Saves the elements as a .rea file (what can be opened again later). */
@@ -63,12 +96,12 @@ export function saveReaFile(elements: readonly SceneElement[], selectionOnly: bo
   );
 }
 
-export function saveSvgFile(
+export async function saveSvgFile(
   elements: readonly SceneElement[],
   options: SvgOptions,
   selectionOnly: boolean,
-): void {
-  const svg = svgFor(elements, options);
+): Promise<void> {
+  const svg = svgFor(elements, options, await loadFontCss());
   if (!svg) return showError("There is nothing to export: the board is empty.");
   download(
     new Blob([svg], { type: "image/svg+xml" }),
@@ -76,11 +109,12 @@ export function saveSvgFile(
   );
 }
 
-export function savePngFile(
+export async function savePngFile(
   elements: readonly SceneElement[],
   options: PngOptions,
   selectionOnly: boolean,
-): void {
+): Promise<void> {
+  await ensureFontsLoaded(document.fonts); // the canvas draws text with the font only once it has loaded
   const result = renderToCanvas(elements, options, {
     createCanvas: (width, height) => {
       const canvas = document.createElement("canvas");
@@ -116,7 +150,9 @@ export async function importReaFile(file: File, screen: Size | null): Promise<vo
   const result = parseScene(text);
   if (!result.ok) return showError(`Couldn't open "${file.name}": ${result.error}`);
 
-  openBoard(result.elements, screen);
+  // text boxes made with another font are fitted to the one the board uses now
+  await ensureFontsLoaded(document.fonts);
+  openBoard(refitTexts(result.elements, createTextMeasurer()), screen);
   const count = result.elements.length;
   messages.show({
     kind: "info",

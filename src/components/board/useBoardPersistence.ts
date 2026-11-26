@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { refitTexts } from "@/lib/elements/refit";
 import { serializeScene } from "@/lib/export/file";
+import { ensureFontsLoaded } from "@/lib/render/fontLoader";
+import { createTextMeasurer } from "@/lib/render/textMeasure";
 import { createAutosaver, type Autosaver, type SaveStatus } from "@/lib/storage/autosave";
 import {
   createIndexedDbStorage,
@@ -28,7 +31,8 @@ function currentBoardText(): string {
 function restore(saved: Extract<LoadedBoard, { status: "ok" }>): void {
   const scene = useSceneStore.getState();
   if (scene.elements.length > 0) return;
-  scene.replaceElements(saved.elements);
+  // text boxes saved with another font are fitted to the one the board uses now
+  scene.replaceElements(refitTexts(saved.elements, createTextMeasurer()));
   useHistoryStore.getState().clear(); // nothing before this point can be undone
   const view = saved.appState;
   if (view?.viewport) useViewportStore.getState().setViewport(view.viewport);
@@ -87,6 +91,8 @@ export function useBoardPersistence(): SaveStatus {
       const loaded = await loadSavedBoard(storage);
       if (disposed) return;
       if (loaded.status === "ok") {
+        await ensureFontsLoaded(document.fonts); // so the text is measured with the real font
+        if (disposed) return;
         restore(loaded);
       } else if (loaded.status === "broken") {
         await keepBackup(storage, loaded.raw);

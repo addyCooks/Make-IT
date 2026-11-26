@@ -1,10 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSceneStore } from "@/store/sceneStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useUiStore } from "@/store/uiStore";
-import { exportableElements, savePngFile, saveReaFile, saveSvgFile, svgFor } from "./exportActions";
+import {
+  exportableElements,
+  loadFontCss,
+  savePngFile,
+  saveReaFile,
+  saveSvgFile,
+  svgFor,
+} from "./exportActions";
 import { Modal } from "./Modal";
 
 const button =
@@ -54,6 +61,17 @@ export function ExportDialog() {
   const [dark, setDark] = useState(currentTheme === "dark");
   const [selectionOnly, setSelectionOnly] = useState(false);
   const [scale, setScale] = useState(1);
+  // an image cannot use the page's fonts, so the preview carries the handwriting font like the SVG does
+  const [fontCss, setFontCss] = useState<Awaited<ReturnType<typeof loadFontCss>>>({});
+  useEffect(() => {
+    let stale = false;
+    void loadFontCss().then((css) => {
+      if (!stale) setFontCss(css);
+    });
+    return () => {
+      stale = true;
+    };
+  }, []);
 
   const hasSelection = useMemo(() => {
     const chosen = new Set(selectedIds);
@@ -70,9 +88,9 @@ export function ExportDialog() {
     [elements, selectedIds, onlySelected],
   );
   const preview = useMemo(() => {
-    const svg = svgFor(list, { background, theme, scale: 1 });
+    const svg = svgFor(list, { background, theme, scale: 1 }, fontCss);
     return svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null;
-  }, [list, background, theme]);
+  }, [list, background, theme, fontCss]);
   const empty = list.length === 0;
 
   return (
