@@ -6,6 +6,8 @@ import type { Point } from "@/lib/geometry/viewport";
 import { useThemeStore } from "@/store/themeStore";
 import { useUiStore } from "@/store/uiStore";
 import { Canvas } from "./Canvas";
+import { CollabBar } from "./collab/CollabBar";
+import { RemoteCursors } from "./collab/RemoteCursors";
 import { HistoryControls } from "./HistoryControls";
 import { ClearDialog } from "./menu/ClearDialog";
 import { ExportDialog } from "./menu/ExportDialog";
@@ -19,6 +21,7 @@ import { Toolbar } from "./Toolbar";
 import { useBoardPersistence } from "./useBoardPersistence";
 import { useClipboard } from "./useClipboard";
 import { useEditingShortcuts } from "./useEditingShortcuts";
+import { useRoomFromAddress } from "./useRoomFromAddress";
 import { useToolShortcuts } from "./useToolShortcuts";
 import { ZoomControls } from "./ZoomControls";
 
@@ -47,16 +50,19 @@ export function Board() {
     const rect = containerRef.current?.getBoundingClientRect();
     return { width: rect?.width ?? window.innerWidth, height: rect?.height ?? window.innerHeight };
   }, []);
+  useRoomFromAddress(getScreenSize);
   const dialog = useUiStore((state) => state.dialog);
 
   return (
     <div ref={containerRef} className="fixed inset-0 overflow-hidden">
       <Canvas />
+      <RemoteCursors />
       <TextEditor />
       <div className="absolute top-4 left-4 flex items-center gap-2">
         <Menu getScreenSize={getScreenSize} />
         <ThemeToggle />
       </div>
+      <CollabBar getScreenSize={getScreenSize} />
       <Toolbar />
       <PropertiesPanel />
       <Toast />

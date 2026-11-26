@@ -13,11 +13,16 @@ import {
   saveBoard,
   type LoadedBoard,
 } from "@/lib/storage/board";
+import { roomIdFromSearch } from "@/lib/collab/room";
+import { useCollabStore } from "@/store/collabStore";
 import { useHistoryStore } from "@/store/historyStore";
 import { useMessageStore } from "@/store/messageStore";
 import { useSceneStore } from "@/store/sceneStore";
 import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
+
+/** A board that is part of a room is shared and kept by the room; this personal copy is left as it was. */
+const inRoom = () => useCollabStore.getState().roomId !== null;
 
 /** The text to save: the drawing, plus where the view was and the style used last. */
 function currentBoardText(): string {
@@ -70,8 +75,13 @@ export function useBoardPersistence(): SaveStatus {
     };
 
     const start = () => {
-      saver = createAutosaver({ save: () => saveBoard(storage, currentBoardText()), onStatus });
-      const markDirty = () => saver?.markDirty();
+      saver = createAutosaver({
+        save: () => (inRoom() ? Promise.resolve() : saveBoard(storage, currentBoardText())),
+        onStatus,
+      });
+      const markDirty = () => {
+        if (!inRoom()) saver?.markDirty();
+      };
       unsubscribe = [
         useSceneStore.subscribe((state, previous) => {
           if (state.elements !== previous.elements) markDirty();
@@ -88,6 +98,11 @@ export function useBoardPersistence(): SaveStatus {
     };
 
     void (async () => {
+      if (roomIdFromSearch(window.location.search)) {
+        // this page opens a room: its board comes from the room, and the personal board is not touched
+        if (!disposed) start();
+        return;
+      }
       const loaded = await loadSavedBoard(storage);
       if (disposed) return;
       if (loaded.status === "ok") {

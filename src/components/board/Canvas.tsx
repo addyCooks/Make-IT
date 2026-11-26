@@ -15,6 +15,7 @@ import { useThemeStore } from "@/store/themeStore";
 import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
 import { useBoardInput } from "./useBoardInput";
+import { useCursorBroadcast } from "./useCursorBroadcast";
 import { publishedScene, summarizeHandles } from "./publish";
 import { useDrawingInput } from "./useDrawingInput";
 import { useSelectionInput } from "./useSelectionInput";
@@ -43,6 +44,7 @@ export function Canvas() {
   useDrawingInput(canvasRef); // after useBoardInput on purpose: the pan code gets each press first
   useSelectionInput(canvasRef);
   useTextInput(canvasRef);
+  useCursorBroadcast(canvasRef);
   const tool = useUiStore((state) => state.activeTool);
 
   useEffect(() => {
