@@ -81,6 +81,25 @@ describe("uiStore", () => {
     });
   });
 
+  describe("dialogs", () => {
+    it("starts with no dialog open", () => {
+      expect(useUiStore.getState().dialog).toBeNull();
+    });
+
+    it("opens a dialog, and closes it", () => {
+      useUiStore.getState().openDialog("export");
+      expect(useUiStore.getState().dialog).toBe("export");
+      useUiStore.getState().closeDialog();
+      expect(useUiStore.getState().dialog).toBeNull();
+    });
+
+    it("shows one dialog at a time: opening another replaces the first", () => {
+      useUiStore.getState().openDialog("export");
+      useUiStore.getState().openDialog("clear");
+      expect(useUiStore.getState().dialog).toBe("clear");
+    });
+  });
+
   describe("last used style", () => {
     it("starts as the default style", () => {
       expect(useUiStore.getState().lastStyle).toEqual(DEFAULT_STYLE);
