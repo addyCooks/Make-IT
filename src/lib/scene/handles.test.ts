@@ -1,6 +1,37 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "@/lib/elements/create";
-import { getHandles, getSelectionFrame, handleKindsFor, hitHandle } from "./handles";
+import {
+  FRAME_PAD_PX,
+  HANDLE_HIT_RADIUS_PX,
+  ROTATE_OFFSET_PX,
+  getHandles,
+  getSelectionFrame,
+  handleHitRadius,
+  handleKindsFor,
+  handleLayout,
+  hitHandle,
+} from "./handles";
+
+describe("handleLayout", () => {
+  it("keeps the handles the same size on screen, whatever the zoom", () => {
+    expect(handleLayout(1, "all")).toEqual({
+      pad: FRAME_PAD_PX,
+      rotateOffset: ROTATE_OFFSET_PX,
+      kinds: "all",
+    });
+    expect(handleLayout(2, "corners")).toEqual({
+      pad: FRAME_PAD_PX / 2,
+      rotateOffset: ROTATE_OFFSET_PX / 2,
+      kinds: "corners",
+    });
+    expect(handleLayout(0.5, "all").pad).toBe(FRAME_PAD_PX * 2);
+  });
+
+  it("has a click reach that is also the same on screen", () => {
+    expect(handleHitRadius(1)).toBe(HANDLE_HIT_RADIUS_PX);
+    expect(handleHitRadius(4)).toBe(HANDLE_HIT_RADIUS_PX / 4);
+  });
+});
 
 const rect = (props: { x: number; y: number; width: number; height: number; angle?: number }) =>
   createElement("rectangle", props);

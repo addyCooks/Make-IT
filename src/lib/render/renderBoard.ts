@@ -11,6 +11,8 @@ export type DrawingContext = Pick<
   | "moveTo"
   | "lineTo"
   | "arc"
+  | "closePath"
+  | "setLineDash"
   | "fill"
   | "stroke"
   | "fillStyle"
@@ -40,6 +42,11 @@ export interface BoardRenderParams {
    * that scene coordinates can be used directly: pan and zoom are done by the transform.
    */
   drawScene?: (ctx: DrawingContext) => void;
+  /**
+   * Draws things on top of the scene that are measured in screen pixels, such as the selection frame
+   * and its handles. It is called last, with the context set up for plain CSS pixels.
+   */
+  drawOverlay?: (ctx: DrawingContext) => void;
 }
 
 // Neutral, semi-transparent colours so they look right on both the light and the dark page.
@@ -90,7 +97,7 @@ function drawOriginMarker(ctx: DrawingContext, viewport: Viewport, size: Size): 
  * It only depends on its inputs, so the same inputs always give the same picture.
  */
 export function renderBoard(ctx: DrawingContext, params: BoardRenderParams): void {
-  const { viewport, width, height, scale, gridEnabled, drawScene } = params;
+  const { viewport, width, height, scale, gridEnabled, drawScene, drawOverlay } = params;
   const size = { width, height };
 
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -103,5 +110,10 @@ export function renderBoard(ctx: DrawingContext, params: BoardRenderParams): voi
     const k = scale * viewport.zoom;
     ctx.setTransform(k, 0, 0, k, -viewport.x * k, -viewport.y * k);
     drawScene(ctx);
+  }
+
+  if (drawOverlay) {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0); // back to screen pixels
+    drawOverlay(ctx);
   }
 }

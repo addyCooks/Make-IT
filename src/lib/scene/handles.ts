@@ -110,3 +110,20 @@ export function hitHandle(
   }
   return best?.name ?? null;
 }
+
+/** How far the handles sit outside the box, in screen pixels. */
+export const FRAME_PAD_PX = 6;
+/** How far the rotation handle sits above the frame, in screen pixels. */
+export const ROTATE_OFFSET_PX = 22;
+/** How close (in screen pixels) a click must be to a handle to take hold of it. */
+export const HANDLE_HIT_RADIUS_PX = 8;
+
+/** The handle layout for a zoom level: sizes are fixed in screen pixels, so in scene units they shrink as you zoom in. */
+export function handleLayout(zoom: number, kinds: "all" | "corners"): HandleLayout {
+  return { pad: FRAME_PAD_PX / zoom, rotateOffset: ROTATE_OFFSET_PX / zoom, kinds };
+}
+
+/** How close a click must be to a handle, in scene units. */
+export function handleHitRadius(zoom: number): number {
+  return HANDLE_HIT_RADIUS_PX / zoom;
+}

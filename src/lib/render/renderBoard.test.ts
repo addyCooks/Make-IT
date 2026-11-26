@@ -143,6 +143,32 @@ describe("renderBoard", () => {
     });
   });
 
+  describe("drawing the overlay (selection frame and handles)", () => {
+    it("is called after the scene, with the context back in screen pixels", () => {
+      const { ctx, drawing } = createFakeContext();
+      const calls: string[] = [];
+      renderBoard(drawing, {
+        ...baseParams,
+        scale: 2,
+        viewport: { x: 10, y: 20, zoom: 3 },
+        drawScene: () => calls.push("scene"),
+        drawOverlay: (overlayCtx) => {
+          calls.push("overlay");
+          expect(overlayCtx).toBe(drawing);
+          expect(ctx.setTransform).toHaveBeenLastCalledWith(2, 0, 0, 2, 0, 0);
+        },
+      });
+      expect(calls).toEqual(["scene", "overlay"]);
+    });
+
+    it("is called even when there is no scene to draw", () => {
+      const { drawing } = createFakeContext();
+      const drawOverlay = vi.fn();
+      renderBoard(drawing, { ...baseParams, drawOverlay });
+      expect(drawOverlay).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it("skips the origin marker when the origin is far off screen", () => {
     const { ctx, drawing } = createFakeContext();
     renderBoard(drawing, { ...baseParams, viewport: { x: 10000, y: 10000, zoom: 1 } });
