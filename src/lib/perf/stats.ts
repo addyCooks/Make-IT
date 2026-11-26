@@ -11,6 +11,7 @@ export function percentile(values: readonly number[], p: number): number {
   const rank = (Math.min(100, Math.max(0, p)) / 100) * (sorted.length - 1);
   const below = Math.floor(rank);
   const above = Math.ceil(rank);
+  if (below === above) return sorted[below]; // exactly on a number (also keeps Infinity from turning into NaN)
   return sorted[below] + (sorted[above] - sorted[below]) * (rank - below);
 }
 

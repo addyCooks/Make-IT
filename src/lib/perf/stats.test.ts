@@ -17,6 +17,11 @@ describe("percentile", () => {
     expect(values).toEqual([50, 10, 40, 20, 30]);
   });
 
+  it("stays Infinity, not NaN, when the number it lands on is Infinity", () => {
+    expect(percentile([Infinity], 95)).toBe(Infinity);
+    expect(percentile([1, Infinity], 100)).toBe(Infinity);
+  });
+
   it("is NaN for no numbers, and the number itself for one", () => {
     expect(percentile([], 50)).toBeNaN();
     expect(percentile([7], 99)).toBe(7);
