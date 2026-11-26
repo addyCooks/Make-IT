@@ -12,7 +12,7 @@ import {
   type ScenarioName,
   type ScenarioResult,
 } from "../src/lib/perf/benchReport";
-import { summarizeFrames } from "../src/lib/perf/stats";
+import { percentile, summarizeFrames } from "../src/lib/perf/stats";
 
 /**
  * How fast the board stays while it is panned and zoomed with lots of shapes on it.
@@ -39,6 +39,35 @@ const scenarios = (process.env.BENCH_SCENARIOS ?? "pan,pan-zoomed-out,zoom").spl
   ",",
 ) as ScenarioName[];
 const SEED = 20260126;
+
+/** The page-side record of how long animation-frame callbacks ran (see `timeFrameCallbacks`). */
+interface RafWork {
+  recording: boolean;
+  byFrame: Map<number, number>;
+}
+
+/**
+ * Runs in the page before anything else. It wraps requestAnimationFrame so that the time spent inside
+ * every callback is written down, added up per frame. The board draws inside such a callback, so this
+ * is how long its own code worked in each frame. It needs no change to the app, so the same
+ * measurement works on the old and the new code.
+ */
+function timeFrameCallbacks(): void {
+  const work: RafWork = { recording: false, byFrame: new Map() };
+  (window as unknown as { __rafWork: RafWork }).__rafWork = work;
+  const native = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) =>
+    native((time) => {
+      const started = performance.now();
+      try {
+        callback(time);
+      } finally {
+        if (work.recording) {
+          work.byFrame.set(time, (work.byFrame.get(time) ?? 0) + performance.now() - started);
+        }
+      }
+    });
+}
 
 interface DriverArgs {
   kind: ScenarioName;
@@ -87,7 +116,10 @@ async function driveInput(args: DriverArgs): Promise<number[]> {
         );
         before = { ...before, x, y };
       }
-      if (t >= args.warmup) times.push(now);
+      if (t >= args.warmup) {
+        times.push(now);
+        (window as unknown as { __rafWork: RafWork }).__rafWork.recording = true;
+      }
       if (t >= args.warmup + args.seconds) resolve();
       else requestAnimationFrame(step);
     };
@@ -117,6 +149,7 @@ async function oneRun(
     deviceScaleFactor: 1,
   });
   try {
+    await context.addInitScript(timeFrameCallbacks);
     const page = await context.newPage();
     await page.goto("/board");
     await page.getByTestId("board-canvas").waitFor();
@@ -149,6 +182,13 @@ async function oneRun(
       warmup: warmupSeconds,
     });
     const summary = summarizeFrames(times);
+    const frameWork = await page.evaluate(() => {
+      const work = (window as unknown as { __rafWork: RafWork }).__rafWork;
+      work.recording = false;
+      return Array.from(work.byFrame.values());
+    });
+    const workMeanMs = frameWork.reduce((sum, ms) => sum + ms, 0) / Math.max(1, frameWork.length);
+    const workP95Ms = percentile(frameWork, 95);
     const heapBytes = await page.evaluate(
       () =>
         (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory
@@ -165,6 +205,8 @@ async function oneRun(
         maxFrameMs: seconds * 1000,
         slowFrames: times.length,
         frames: times.length,
+        workMeanMs,
+        workP95Ms,
         heapMB,
       };
     }
@@ -175,6 +217,8 @@ async function oneRun(
       maxFrameMs: summary.frameMs.max,
       slowFrames: summary.slowFrames,
       frames: summary.frames,
+      workMeanMs,
+      workP95Ms,
       heapMB,
     };
   } finally {

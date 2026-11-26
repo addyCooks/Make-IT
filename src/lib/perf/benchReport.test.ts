@@ -15,6 +15,8 @@ const run = (fps: number, extra: Partial<RunResult> = {}): RunResult => ({
   maxFrameMs: 2000 / fps,
   slowFrames: 0,
   frames: Math.round(fps * 5),
+  workMeanMs: 100 / fps, // e.g. 10 fps -> 10 ms of work in each frame
+  workP95Ms: 150 / fps,
   heapMB: 50,
   ...extra,
 });
@@ -48,6 +50,16 @@ describe("aggregateScenario", () => {
     expect(summary.shapes).toBe(1000);
   });
 
+  it("also summarises how much time each frame's work took", () => {
+    const summary = aggregateScenario({
+      scenario: "pan",
+      shapes: 1000,
+      runs: [run(50, { workMeanMs: 2 }), run(50, { workMeanMs: 4 }), run(50, { workMeanMs: 3 })],
+    });
+    expect(summary.workMeanMs).toEqual({ runs: 3, median: 3, min: 2, max: 4 });
+    expect(summary.workP95Ms.runs).toBe(3);
+  });
+
   it("leaves out the memory figure when the browser did not report it", () => {
     const summary = aggregateScenario({
       scenario: "pan",
@@ -73,6 +85,12 @@ describe("resultsTable", () => {
     expect(table).toContain("4.0 (4.0–5.0)");
   });
 
+  it("shows how much main-thread work each frame took, which keeps showing differences once FPS hits its 60 limit", () => {
+    const withWork = resultsTable(file("x", { "pan:1000": [60] }));
+    expect(withWork).toContain("Work per frame");
+    expect(withWork).toContain("1.7"); // made-up fixture: 100 / 60 ms
+  });
+
   it("names the scenarios in words", () => {
     expect(table).toContain("Pan at 100%");
     const more = resultsTable(file("x", { "pan-zoomed-out:1000": [30], "zoom:1000": [30] }));
@@ -96,6 +114,15 @@ describe("comparisonTable", () => {
     // before: 1000 / 10 = 100 ms, after: 1000 / 60 = 16.7 ms
     expect(table).toContain("100.0");
     expect(table).toContain("16.7");
+  });
+
+  it("compares the work each frame took, not only the frame rate", () => {
+    const capped = comparisonTable(
+      file("before", { "pan:1000": [60] }), // made-up: 100 / 60 = 1.7 ms of work per frame
+      file("after", { "pan:1000": [60] }),
+    );
+    expect(capped).toContain("Work per frame");
+    expect(capped).toContain("1.7 → 1.7");
   });
 
   it("only compares what was measured both times, and says so about the rest", () => {

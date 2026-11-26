@@ -11,6 +11,14 @@ export interface RunResult {
   /** How many frames took longer than 33 ms. */
   slowFrames: number;
   frames: number;
+  /**
+   * How long the page's own code ran in each frame (time spent inside animation-frame callbacks, which
+   * is where the board draws), on average and for the 95th-percentile frame, in milliseconds. Unlike
+   * FPS it has no 60 limit, so it still shows a difference between two versions that both reach 60.
+   * It does not count the browser's work after the callbacks (putting the picture on screen).
+   */
+  workMeanMs: number;
+  workP95Ms: number;
   /** The page's JavaScript memory after the run, when the browser reports it (Chromium does). */
   heapMB: number | null;
 }
@@ -49,6 +57,8 @@ export interface ScenarioSummary {
   p99FrameMs: RunSummary;
   maxFrameMs: RunSummary;
   slowFrames: RunSummary;
+  workMeanMs: RunSummary;
+  workP95Ms: RunSummary;
   heapMB: RunSummary | null;
 }
 
@@ -66,6 +76,8 @@ export function aggregateScenario(result: ScenarioResult): ScenarioSummary {
     p99FrameMs: of((run) => run.p99FrameMs),
     maxFrameMs: of((run) => run.maxFrameMs),
     slowFrames: of((run) => run.slowFrames),
+    workMeanMs: of((run) => run.workMeanMs),
+    workP95Ms: of((run) => run.workP95Ms),
     heapMB: heap.length > 0 ? summarizeRuns(heap) : null,
   };
 }
@@ -88,12 +100,13 @@ export function resultsTable(file: BenchFile): string {
         one(s.p95FrameMs.median),
         one(s.p99FrameMs.median),
         one(s.slowFrames.median),
+        one(s.workMeanMs.median),
         s.heapMB ? one(s.heapMB.median) : "n/a",
       ].join(" | "),
     );
   return [
-    "| Scenario | Shapes | FPS, median (range of runs) | p95 frame (ms) | p99 frame (ms) | Frames over 33 ms | JS heap (MB) |",
-    "| --- | --- | --- | --- | --- | --- | --- |",
+    "| Scenario | Shapes | FPS, median (range of runs) | p95 frame (ms) | p99 frame (ms) | Frames over 33 ms | Work per frame, mean (ms) | JS heap (MB) |",
+    "| --- | --- | --- | --- | --- | --- | --- | --- |",
     ...rows.map((row) => `| ${row} |`),
   ].join("\n");
 }
@@ -118,12 +131,13 @@ export function comparisonTable(before: BenchFile, after: BenchFile): string {
         one(b.fps.median),
         ratio,
         `${one(a.p95FrameMs.median)} → ${one(b.p95FrameMs.median)}`,
+        `${one(a.workMeanMs.median)} → ${one(b.workMeanMs.median)}`,
       ].join(" | "),
     );
   }
   return [
-    "| Scenario | Shapes | FPS before | FPS after | Faster by | p95 frame (ms) before → after |",
-    "| --- | --- | --- | --- | --- | --- |",
+    "| Scenario | Shapes | FPS before | FPS after | Faster by | p95 frame (ms) before → after | Work per frame, mean (ms) before → after |",
+    "| --- | --- | --- | --- | --- | --- | --- |",
     ...rows.map((row) => `| ${row} |`),
   ].join("\n");
 }
