@@ -5,6 +5,7 @@ import type { Point } from "@/lib/geometry/viewport";
 import { Canvas } from "./Canvas";
 import { TextEditor } from "./TextEditor";
 import { Toolbar } from "./Toolbar";
+import { useEditingShortcuts } from "./useEditingShortcuts";
 import { useToolShortcuts } from "./useToolShortcuts";
 import { ZoomControls } from "./ZoomControls";
 
@@ -12,6 +13,7 @@ import { ZoomControls } from "./ZoomControls";
 export function Board() {
   const containerRef = useRef<HTMLDivElement>(null);
   useToolShortcuts();
+  useEditingShortcuts();
 
   const getViewCenter = (): Point => {
     const rect = containerRef.current?.getBoundingClientRect();
