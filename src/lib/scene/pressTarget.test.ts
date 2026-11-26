@@ -85,6 +85,21 @@ describe("pressTarget", () => {
     ).not.toBe("handle");
   });
 
+  it("grabs the shape, not a handle, when the press is on the middle of its own edge", () => {
+    // a selected shape's side handles sit outside its edges; the edge itself must stay draggable
+    for (const zoom of [0.5, 1, 4]) {
+      for (const point of [
+        { x: 100, y: 150 }, // left edge
+        { x: 300, y: 150 }, // right edge
+        { x: 200, y: 100 }, // top edge
+        { x: 200, y: 200 }, // bottom edge
+      ]) {
+        const target = pressTarget(scene, ["a"], point, zoom);
+        expect(target.type).toBe("element");
+      }
+    }
+  });
+
   it("ignores selected ids that are deleted or unknown", () => {
     const gone = rect("gone", 100, 100, { isDeleted: true });
     expect(pressTarget([gone], ["gone", "zzz"], { x: 200, y: 150 }, 1)).toEqual({ type: "empty" });

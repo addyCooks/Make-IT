@@ -112,11 +112,11 @@ export function hitHandle(
 }
 
 /** How far the handles sit outside the box, in screen pixels. */
-export const FRAME_PAD_PX = 6;
+export const FRAME_PAD_PX = 8;
 /** How far the rotation handle sits above the frame, in screen pixels. */
 export const ROTATE_OFFSET_PX = 22;
 /** How close (in screen pixels) a click must be to a handle to take hold of it. */
-export const HANDLE_HIT_RADIUS_PX = 8;
+export const HANDLE_HIT_RADIUS_PX = 6;
 
 /** The handle layout for a zoom level: sizes are fixed in screen pixels, so in scene units they shrink as you zoom in. */
 export function handleLayout(zoom: number, kinds: "all" | "corners"): HandleLayout {
@@ -126,4 +126,18 @@ export function handleLayout(zoom: number, kinds: "all" | "corners"): HandleLayo
 /** How close a click must be to a handle, in scene units. */
 export function handleHitRadius(zoom: number): number {
   return HANDLE_HIT_RADIUS_PX / zoom;
+}
+
+const CURSOR_BY_QUARTER = ["ew-resize", "nwse-resize", "ns-resize", "nesw-resize"] as const;
+
+/**
+ * The mouse cursor to show over a handle: a two-headed arrow along the way the handle pulls, turned
+ * with the frame (rounded to the nearest of the four arrows the browser has), or a hand for rotating.
+ */
+export function resizeCursor(handle: HandleName, frameAngle: number): string {
+  if (handle === "rotate") return "grab";
+  const direction = HANDLE_DIRECTIONS[handle];
+  const turned = Math.atan2(direction.y, direction.x) + frameAngle;
+  const step = Math.round(turned / (Math.PI / 4));
+  return CURSOR_BY_QUARTER[((step % 4) + 4) % 4];
 }

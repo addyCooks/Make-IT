@@ -81,6 +81,7 @@ function TextField({ editing }: { editing: TextEditing }) {
     const ui = useUiStore.getState();
     ui.stopTextEditing();
     ui.resetTool(); // like after any other element, go back to Selection
+    if (result.type === "create") ui.setSelection([result.element.id]); // and select the new text
   };
 
   const origin = sceneToScreen(viewport, { x: editing.x, y: editing.y });

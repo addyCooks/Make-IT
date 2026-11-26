@@ -97,9 +97,14 @@ export function useDrawingInput(canvasRef: RefObject<HTMLCanvasElement | null>):
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
 
       const committed = useSceneStore.getState().commitDraft();
-      // After one shape the tool goes back to Selection. A click without a drag draws nothing and
-      // keeps the tool, and the pen stays picked because strokes usually come in bunches.
-      if (committed && type !== "pen") useUiStore.getState().resetTool();
+      // After one shape the tool goes back to Selection and the new shape is selected. A click
+      // without a drag draws nothing and keeps the tool, and the pen stays picked (without selecting
+      // anything) because strokes usually come in bunches.
+      if (committed && type !== "pen") {
+        const ui = useUiStore.getState();
+        ui.resetTool();
+        ui.setSelection([committed.id]);
+      }
     };
 
     const onKeyChange = (event: KeyboardEvent) => {

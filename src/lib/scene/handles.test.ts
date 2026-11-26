@@ -10,6 +10,7 @@ import {
   handleKindsFor,
   handleLayout,
   hitHandle,
+  resizeCursor,
 } from "./handles";
 
 describe("handleLayout", () => {
@@ -125,5 +126,30 @@ describe("handleKindsFor", () => {
     expect(handleKindsFor([text])).toBe("corners");
     expect(handleKindsFor([rect({ x: 0, y: 0, width: 5, height: 5 })])).toBe("all");
     expect(handleKindsFor([text, rect({ x: 0, y: 0, width: 5, height: 5 })])).toBe("all");
+  });
+});
+
+describe("resizeCursor", () => {
+  it("points along the way the handle pulls", () => {
+    expect(resizeCursor("n", 0)).toBe("ns-resize");
+    expect(resizeCursor("s", 0)).toBe("ns-resize");
+    expect(resizeCursor("e", 0)).toBe("ew-resize");
+    expect(resizeCursor("w", 0)).toBe("ew-resize");
+    expect(resizeCursor("nw", 0)).toBe("nwse-resize");
+    expect(resizeCursor("se", 0)).toBe("nwse-resize");
+    expect(resizeCursor("ne", 0)).toBe("nesw-resize");
+    expect(resizeCursor("sw", 0)).toBe("nesw-resize");
+  });
+
+  it("turns with a rotated frame", () => {
+    expect(resizeCursor("e", Math.PI / 2)).toBe("ns-resize");
+    expect(resizeCursor("n", Math.PI / 2)).toBe("ew-resize");
+    expect(resizeCursor("se", Math.PI / 2)).toBe("nesw-resize");
+    expect(resizeCursor("e", Math.PI)).toBe("ew-resize");
+    expect(resizeCursor("se", Math.PI / 4)).toBe("ns-resize");
+  });
+
+  it("is a grabbing hand for the rotation handle", () => {
+    expect(resizeCursor("rotate", 1.2)).toBe("grab");
   });
 });

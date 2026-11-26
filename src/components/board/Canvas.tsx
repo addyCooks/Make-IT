@@ -6,12 +6,15 @@ import { getCanvasPixelSize } from "@/lib/geometry/canvasSize";
 import { createBrowserRenderer } from "@/lib/render/browserRenderer";
 import { renderBoard } from "@/lib/render/renderBoard";
 import { createRenderScheduler } from "@/lib/render/scheduler";
+import { buildOverlay, drawOverlay } from "@/lib/render/selectionOverlay";
 import type { Tool } from "@/lib/tools/tools";
 import { selectDrawOrder, useSceneStore } from "@/store/sceneStore";
 import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
 import { useBoardInput } from "./useBoardInput";
+import { summarize, summarizeHandles } from "./publish";
 import { useDrawingInput } from "./useDrawingInput";
+import { useSelectionInput } from "./useSelectionInput";
 import { useTextInput } from "./useTextInput";
 
 /** The mouse cursor for each tool while it is not in the middle of a pan. */
@@ -27,21 +30,6 @@ const TOOL_CURSOR: Record<Tool, string> = {
   text: "cursor-text",
 };
 
-/** A short description of each element, published on the canvas for tests and curious people. */
-function summarize(elements: readonly SceneElement[]) {
-  return elements
-    .filter((el) => !el.isDeleted)
-    .map((el) => ({
-      type: el.type,
-      x: el.x,
-      y: el.y,
-      width: el.width,
-      height: el.height,
-      ...("points" in el ? { points: el.points.length } : {}),
-      ...(el.type === "text" ? { text: el.text } : {}),
-    }));
-}
-
 /**
  * The full-screen drawing surface. It keeps its bitmap in step with the screen's pixel density,
  * and redraws (through the render scheduler) only when the viewport, the scene or the grid changes.
@@ -50,6 +38,7 @@ export function Canvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const panCursor = useBoardInput(canvasRef);
   useDrawingInput(canvasRef); // after useBoardInput on purpose: the pan code gets each press first
+  useSelectionInput(canvasRef);
   useTextInput(canvasRef);
   const tool = useUiStore((state) => state.activeTool);
 
@@ -63,14 +52,24 @@ export function Canvas() {
     let cssHeight = 0;
     let scale = 1;
     let publishedElements: readonly SceneElement[] | null = null;
+    let publishedSelection: readonly string[] | null = null;
 
     const draw = () => {
       const { viewport, gridEnabled } = useViewportStore.getState();
       const scene = useSceneStore.getState();
+      const ui = useUiStore.getState();
       const elements = selectDrawOrder(scene);
       // the text being edited is shown by the editor on top, so do not draw it twice
-      const editingId = useUiStore.getState().textEditing?.elementId;
+      const editingId = ui.textEditing?.elementId;
       const hidden = editingId ? new Set([editingId]) : undefined;
+
+      // the frame and handles of the selection (none while a text is being edited)
+      const chosen = new Set(ui.selectedIds);
+      const selected = ui.textEditing
+        ? []
+        : scene.elements.filter((el) => !el.isDeleted && chosen.has(el.id));
+      const overlay = buildOverlay({ viewport, selected, marquee: ui.selectionBox });
+
       renderBoard(ctx, {
         viewport,
         width: cssWidth,
@@ -78,12 +77,15 @@ export function Canvas() {
         scale,
         gridEnabled,
         drawScene: (sceneCtx) => renderer.renderElements(sceneCtx, elements, hidden),
+        drawOverlay: (overlayCtx) => drawOverlay(overlayCtx, overlay),
       });
       // Plain data attributes let tests (and curious people) see the state without React.
       canvas.dataset.viewport = JSON.stringify(viewport);
-      if (scene.elements !== publishedElements) {
+      canvas.dataset.handles = JSON.stringify(summarizeHandles(overlay));
+      if (scene.elements !== publishedElements || ui.selectedIds !== publishedSelection) {
         publishedElements = scene.elements;
-        canvas.dataset.elements = JSON.stringify(summarize(scene.elements));
+        publishedSelection = ui.selectedIds;
+        canvas.dataset.elements = JSON.stringify(summarize(scene.elements, ui.selectedIds));
       }
     };
     const scheduler = createRenderScheduler(draw);
