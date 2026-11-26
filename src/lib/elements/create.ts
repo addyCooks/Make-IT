@@ -52,9 +52,21 @@ function createSeed(): number {
 function typeDefaults(type: ElementType): Record<string, unknown> {
   switch (type) {
     case "line":
-      return { points: [], startArrowhead: null, endArrowhead: null };
+      return {
+        points: [],
+        startArrowhead: null,
+        endArrowhead: null,
+        startBinding: null,
+        endBinding: null,
+      };
     case "arrow":
-      return { points: [], startArrowhead: null, endArrowhead: "arrow" };
+      return {
+        points: [],
+        startArrowhead: null,
+        endArrowhead: "arrow",
+        startBinding: null,
+        endBinding: null,
+      };
     case "pen":
       return { points: [] };
     case "text":

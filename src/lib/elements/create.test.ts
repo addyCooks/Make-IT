@@ -107,6 +107,14 @@ describe("createElement", () => {
     expect(arrow.endArrowhead).toBe("arrow");
   });
 
+  it("starts lines and arrows without being attached to any shape", () => {
+    for (const type of ["line", "arrow"] as const) {
+      const linear = createElement(type, { x: 0, y: 0 });
+      expect(linear.startBinding).toBeNull();
+      expect(linear.endBinding).toBeNull();
+    }
+  });
+
   it("gives pen strokes a list of points", () => {
     expect(createElement("pen", { x: 0, y: 0 }).points).toEqual([]);
   });

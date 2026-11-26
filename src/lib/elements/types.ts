@@ -58,12 +58,25 @@ export interface EllipseElement extends BaseElement {
   type: "ellipse";
 }
 
+/**
+ * An arrow end that sticks to a shape. Only the shape's id is stored: where the arrow meets the
+ * shape's outline is worked out from the shapes' positions every time (see lib/elements/binding),
+ * so the arrow keeps pointing at the shape however it is moved, resized or turned.
+ */
+export interface Binding {
+  elementId: string;
+}
+
 /** A line or arrow. `points` are relative to (x, y), the top-left of the element's box. */
 export interface LinearElement extends BaseElement {
   type: "line" | "arrow";
   points: Point[];
   startArrowhead: Arrowhead;
   endArrowhead: Arrowhead;
+  /** The shape the first point sticks to, or null. Only arrows use this. */
+  startBinding: Binding | null;
+  /** The shape the last point sticks to, or null. Only arrows use this. */
+  endBinding: Binding | null;
 }
 
 /** A freehand stroke. `points` are relative to (x, y), the top-left of the element's box. */
