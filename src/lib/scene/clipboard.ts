@@ -1,6 +1,7 @@
 import { getCommonBounds } from "@/lib/elements/bounds";
-import { createElement, createId, type NewElementProps } from "@/lib/elements/create";
-import type { ElementType, SceneElement } from "@/lib/elements/types";
+import { createId } from "@/lib/elements/create";
+import type { SceneElement } from "@/lib/elements/types";
+import { isRecord, validateElement } from "@/lib/elements/validate";
 import { boxCenter } from "@/lib/geometry/box";
 import type { Point } from "@/lib/geometry/viewport";
 
@@ -21,82 +22,11 @@ export function serializeElements(
   return JSON.stringify({ type: CLIPBOARD_TAG, version: 1, elements: picked });
 }
 
-type Json = Record<string, unknown>;
-
-const ELEMENT_TYPES = new Set<string>([
-  "rectangle",
-  "diamond",
-  "ellipse",
-  "line",
-  "arrow",
-  "pen",
-  "text",
-]);
-/** Fields that, when present, must be one of a few words. Anything else could break drawing. */
-const CHOICES: Record<string, readonly unknown[]> = {
-  fillStyle: ["hachure", "cross-hatch", "solid"],
-  strokeStyle: ["solid", "dashed", "dotted"],
-  edges: ["sharp", "round"],
-  fontFamily: ["hand", "sans", "mono"],
-  textAlign: ["left", "center", "right"],
-  startArrowhead: [null, "arrow"],
-  endArrowhead: [null, "arrow"],
-};
-const NUMBER_FIELDS = [
-  "angle",
-  "strokeWidth",
-  "roughness",
-  "opacity",
-  "seed",
-  "version",
-  "fontSize",
-  "lineHeight",
-];
-const STRING_FIELDS = ["strokeColor", "backgroundColor", "text"];
-
-const isRecord = (value: unknown): value is Json =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-const isNumber = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value);
-const isPoint = (value: unknown): boolean =>
-  isRecord(value) && isNumber(value.x) && isNumber(value.y);
-const isBinding = (value: unknown): boolean =>
-  value === null || (isRecord(value) && typeof value.elementId === "string");
-
 /** A checked copy of something read from the clipboard, or null if it is not a proper element. */
 function readElement(value: unknown): SceneElement | null {
-  if (!isRecord(value)) return null;
-  if (typeof value.id !== "string" || value.id === "") return null;
-  if (typeof value.type !== "string" || !ELEMENT_TYPES.has(value.type)) return null;
-  if (!["x", "y", "width", "height"].every((key) => isNumber(value[key]))) return null;
-
-  for (const key of NUMBER_FIELDS) {
-    if (key in value && !isNumber(value[key])) return null;
-  }
-  for (const key of STRING_FIELDS) {
-    if (key in value && typeof value[key] !== "string") return null;
-  }
-  for (const [key, allowed] of Object.entries(CHOICES)) {
-    if (key in value && !allowed.includes(value[key])) return null;
-  }
-  if ("groupIds" in value) {
-    if (!Array.isArray(value.groupIds) || !value.groupIds.every((g) => typeof g === "string")) {
-      return null;
-    }
-  }
-  if ("points" in value) {
-    if (!Array.isArray(value.points) || !value.points.every(isPoint)) return null;
-  }
-  for (const key of ["startBinding", "endBinding"]) {
-    if (key in value && !isBinding(value[key])) return null;
-  }
-
-  // createElement fills in whatever is missing; nothing pasted can come back as deleted
-  const element = createElement(
-    value.type as ElementType,
-    value as unknown as NewElementProps<ElementType>,
-  );
-  return { ...element, isDeleted: false } as SceneElement;
+  const result = validateElement(value);
+  // nothing pasted can come back as deleted
+  return result.ok ? { ...result.element, isDeleted: false } : null;
 }
 
 /**
