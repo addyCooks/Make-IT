@@ -6,7 +6,7 @@ what was built, and known issues.
 - [x] Phase 0 — Setup and study (project setup, Excalidraw behaviour notes, architecture doc)
 - [x] Phase 1 — Canvas engine (infinite canvas, pan/zoom, coordinate maths, render loop)
 - [x] Phase 2 — Shapes with the hand-drawn look (rough.js shapes, pen, text, toolbar, hit-testing)
-- [ ] Phase 3 — Selection and editing (select, move, resize, rotate, group, layers, copy/paste, bound arrows)
+- [x] Phase 3 — Selection and editing (select, move, resize, rotate, group, layers, copy/paste, bound arrows)
 - [ ] Phase 4 — Undo/redo and properties panel
 - [ ] Phase 5 — Saving, export, dark mode (IndexedDB, PNG/SVG/.rea, import, dark mode)
 - [ ] Phase 6 — Performance (culling, spatial index, FPS numbers in docs/performance.md)
@@ -63,3 +63,32 @@ what was built, and known issues.
 - Testing notes: e2e tests must wait for `data-elements` before pressing keys (the page ignores input until
   it has started up). Two bugs were found by looking at screenshots, not by tests: diamonds were rounded too
   much, and multi-line text jumped a few pixels when the editor closed. Both are fixed with tests.
+
+### Phase 3 - done
+
+- Built: selecting (click, Shift+click, Ctrl/Cmd+click inside a group, drag a box that takes what is completely
+  inside), moving (drag, arrow keys, Shift = 10), resize handles (corners and sides; Shift keeps proportions, Alt
+  resizes from the centre), a rotation handle (Shift snaps to 15 degrees), group / ungroup (Ctrl/Cmd+G, +Shift+G),
+  layers (Ctrl/Cmd+] and [, with Shift all the way), delete, duplicate (Ctrl/Cmd+D) and copy / cut / paste as JSON on
+  the clipboard (also into another tab, tested with two pages). New shapes are selected right after drawing.
+  Arrows stick to the shapes at their ends: a binding is just the shape's id, the end meets the outline on the line
+  towards the centre, and the arrow follows when the shape moves, resizes or turns (decision recorded in
+  `docs/architecture.md`). All the maths is pure code in `src/lib/scene` and `src/lib/elements/binding.ts`.
+  561 unit + 11 Playwright tests (select/move/box, resize/rotate, keyboard editing, clipboard, bound arrows).
+- Behaviour I chose without checking Excalidraw (its notes say "not re-checked"): arrow keys move 1 unit and Shift
+  10; a paste is centred on the screen and the next paste of the same copy lands 20 units further aside; a duplicate
+  is 10 units aside; a box selects only what is completely inside it; Escape clears the selection; Ctrl+D/G and
+  the layer keys are always swallowed so the browser does not show its bookmark or find bar.
+- Known issues: (1) Lines and arrows use the same box handles as shapes; dragging their end points, and attaching an
+  existing arrow to another shape, is not built (draw it again to attach it). A short flat arrow has crowded handles.
+  (2) Resizing several elements when some of them are rotated is approximate: each element keeps its angle and
+  its own width and height are scaled. (3) Rounded corners count as sharp when an arrow meets a shape, so the gap
+  can look a little off at a corner. (4) There is no undo yet (Phase 4), so a wrong drag cannot be undone, and no
+  Escape-to-cancel a drag or Alt+drag duplicate. (5) Layers, group and delete are keyboard-only until the properties
+  panel (Phase 4); labels on shapes (double-click) are still not built. (6) Handles are small for fingers and touch
+  selection was not tried on a real device; the hover cursor runs a hit test on every mouse move (the spatial index
+  in Phase 6 will make that cheap).
+- Testing notes: two real problems showed up in end-to-end runs, not unit tests: pressing the middle of a selected
+  shape's edge grabbed the nearby side handle (the frame now sits 8 px out with a 6 px handle reach), and a new
+  test step I added broke the step after it. I also found my own full-gate script ignored a failing command once;
+  it now stops on any failure, and the Playwright suite is part of it.

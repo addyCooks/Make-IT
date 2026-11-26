@@ -42,10 +42,13 @@ src/
   lib/
     geometry/        pure maths with unit tests: clamp, screen<->scene, zoom, grid, bounds, rotate,
                      snap to angle, distances, arrowheads, rounded corners
-    elements/        element types, creating and updating elements, hit-testing   (Phase 2)
+    elements/        element types, creating and updating elements, hit-testing,
+                     bounds of rotated elements, arrow binding                 (Phases 2-3)
     tools/           tool list and key shortcuts, drag-to-shape maths, what happens when
-                     the text editor closes                                       (Phase 2)
-    scene/           add / update / delete, groups, z-order helpers            (Phase 3)
+                     the text editor closes, the editing shortcut map          (Phases 2-3)
+    scene/           pure editing logic that returns patches: selection rules, move /
+                     resize / rotate maths, handles, groups, layers, clipboard JSON,
+                     "what did this press land on"                             (Phase 3)
     render/          draw functions: board frame, elements, rough.js drawings, pen outlines,
                      text layout, the cache and the render scheduler           (Phases 1-2)
     history/         undo / redo                                               (Phase 4)
@@ -60,7 +63,7 @@ server/              small y-websocket server for Render                       (
 docs/                notes, this file, progress, performance numbers, deploy steps
 ```
 
-Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render}`, `src/store` and `e2e`
+Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render,scene}`, `src/store` and `e2e`
 exist. The other folders are created when their phase needs them, not before.
 
 Unit tests sit next to the code (`clamp.ts` + `clamp.test.ts`). Browser tests live in `e2e/`.
@@ -97,8 +100,14 @@ interface BaseElement {
 
 Type-specific extras: `text` has `text` (lines separated by `\n`), `fontSize`, `fontFamily` (`hand`,
 `sans` or `mono`, mapped to CSS font stacks), `textAlign` and `lineHeight`; `line`/`arrow` have `points`,
-`startArrowhead` and `endArrowhead` (arrows bind to the ids of the shapes at their ends in Phase 3); `pen`
-has `points`. **For lines, arrows and pen strokes the element's box (x, y, width, height) is always the
+`startArrowhead`, `endArrowhead` and `startBinding` / `endBinding`; `pen` has `points`.
+
+**Arrow binding** (decided in Phase 3): a binding is only `{ elementId }`, the id of the shape (rectangle,
+diamond, ellipse or text) an arrow end sticks to. Where the arrow meets the shape is worked out every time
+from the positions: the end sits on the outline, on the line from the other end (or the other shape's
+centre) towards this shape's centre, 4 units short of it. So the arrow follows when the shape moves, is
+resized or turned, and Phase 10 can read "which shape connects to which" straight from the ids. Rounded
+corners are treated as sharp. Moving, resizing or turning an arrow without its shapes lets go of them. **For lines, arrows and pen strokes the element's box (x, y, width, height) is always the
 box around its points, and the points are stored relative to its top-left corner.** That keeps rotation
 (around the centre of the box) and hit-testing the same for every type. Elements are created with
 `createElement` and changed with `updateElement`, which returns a copy with `version + 1`, or the very
@@ -127,8 +136,12 @@ screen and scene coordinates.
   around the centre of its box.
 - The element being drawn is a **draft** in the scene store (not yet in `elements`). It joins the scene when
   the pointer is released, unless it is too small (a click without a drag) or empty.
-- The canvas publishes `data-viewport` and `data-elements` (a short summary) after each redraw. Playwright
-  tests read these instead of looking at pixels.
+- The selection frame, the handles and the box you drag to select are an **overlay** drawn after the scene, in
+  plain screen pixels, so they keep their size at any zoom. `buildOverlay` (pure, tested) works out where
+  everything goes and `drawOverlay` paints it.
+- The canvas publishes `data-viewport`, `data-elements` (a short summary, including `selected`, `angle` and
+  whether arrow ends are bound) and `data-handles` (where the handles are on screen) after each redraw.
+  Playwright tests read these instead of looking at pixels.
 - Text on the canvas is drawn on the alphabetic baseline at `(lineHeight - fontHeight) / 2 + ascent`, which
   is where a CSS line box puts it, so text does not move when the text editor (a real `<textarea>`) closes.
 
@@ -141,6 +154,15 @@ screen and scene coordinates.
 | Pan and zoom                                  | Viewport (local only)                  |
 | Undo / redo                                   | `lib/history`, later Yjs `UndoManager` |
 | Accounts, boards, roles, branches, interviews | Supabase                               |
+
+**How an edit travels (Phase 3).** Everything that changes elements (move, resize, rotate, group, delete,
+nudge, ...) is a pure function that returns a list of **patches** (`{ id, changes }`). The scene store's
+`updateElements` applies them in one update, bumps versions, and then makes arrows that are attached to a
+changed shape follow it. While you drag, every pointer move is recomputed from a snapshot of the elements
+taken when the button went down, so a drag never drifts. The selection is a list of element ids in the UI
+store, and a group is always selected as a whole (Ctrl/Cmd + click picks one member). Copy puts the
+selected elements on the clipboard as JSON text (tagged `rea/elements`), so a paste also works in another
+browser tab; pasted text is checked field by field before anything is added.
 
 ## 6. Collaboration (Phase 7 onwards)
 
@@ -183,7 +205,6 @@ All three read the scene as plain data:
 ## 10. Open decisions (answer in the phase that needs them)
 
 - How to store z-order once many people edit at once (array order vs a sortable index) - Phase 7.
-- Whether bound arrows store target ids only or also an attach point - Phase 3.
 - How to store pen strokes compactly for big boards - Phase 6.
 - Which handwriting font to bundle. Text uses system fonts for now, so it looks different on each
   computer; this matters most for image export - Phase 5.
