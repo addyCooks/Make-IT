@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, type RefObject } from "react";
+import { bindArrowEnds } from "@/lib/elements/binding";
 import { createElement, updateElement } from "@/lib/elements/create";
 import type { SceneElement } from "@/lib/elements/types";
 import { screenToScene, type Point } from "@/lib/geometry/viewport";
+import { CLICK_TOLERANCE_PX } from "@/lib/scene/pressTarget";
 import { dragChanges, penChanges, type DragTool } from "@/lib/tools/drawing";
 import { elementTypeForTool } from "@/lib/tools/tools";
 import { useSceneStore } from "@/store/sceneStore";
@@ -96,7 +98,8 @@ export function useDrawingInput(canvasRef: RefObject<HTMLCanvasElement | null>):
       lastPoint = null;
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
 
-      const committed = useSceneStore.getState().commitDraft();
+      const scene = useSceneStore.getState();
+      const committed = scene.commitDraft();
       // After one shape the tool goes back to Selection and the new shape is selected. A click
       // without a drag draws nothing and keeps the tool, and the pen stays picked (without selecting
       // anything) because strokes usually come in bunches.
@@ -104,6 +107,12 @@ export function useDrawingInput(canvasRef: RefObject<HTMLCanvasElement | null>):
         const ui = useUiStore.getState();
         ui.resetTool();
         ui.setSelection([committed.id]);
+        if (committed.type === "arrow") {
+          // an arrow let go on a shape sticks to it, and its end moves onto the shape's outline
+          const { zoom } = useViewportStore.getState().viewport;
+          const { elements } = useSceneStore.getState();
+          scene.updateElements(bindArrowEnds(elements, committed.id, CLICK_TOLERANCE_PX / zoom));
+        }
       }
     };
 
