@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createElement } from "@/lib/elements/create";
 import type { SceneElement } from "@/lib/elements/types";
 import { createSceneBinding } from "./binding";
-import { getSceneDoc, readScene, writeScene } from "./sceneDoc";
+import { LOCAL_ORIGIN, UNTRACKED_ORIGIN, getSceneDoc, readScene, writeScene } from "./sceneDoc";
 
 const rect = (id: string, x = 0, y = 0, props: Partial<SceneElement> = {}) =>
   createElement("rectangle", { id, x, y, width: 50, height: 40, ...props });
@@ -56,6 +56,36 @@ describe("createSceneBinding: what this browser does", () => {
     const a = rect("a");
     binding.write([a]);
     expect(ids(readScene(binding.scene))).toEqual(["a"]);
+    expect(h.state.changes).toBe(0);
+  });
+});
+
+describe("createSceneBinding: the origin of this browser's writes", () => {
+  it("writes with the local origin by default", () => {
+    const { binding } = setup();
+    const origins: unknown[] = [];
+    binding.doc.on("afterTransaction", (tr: Y.Transaction) => origins.push(tr.origin));
+    binding.write([rect("a")]);
+    expect(origins).toEqual([LOCAL_ORIGIN]);
+  });
+
+  it("asks the origin provider each time, so changes outside an undo step can be kept out of the history", () => {
+    const { binding } = setup();
+    let origin: unknown = UNTRACKED_ORIGIN;
+    binding.setOriginProvider(() => origin);
+    const origins: unknown[] = [];
+    binding.doc.on("afterTransaction", (tr: Y.Transaction) => origins.push(tr.origin));
+    const a = rect("a");
+    binding.write([a]);
+    origin = LOCAL_ORIGIN;
+    binding.write([a, rect("b")]);
+    expect(origins).toEqual([UNTRACKED_ORIGIN, LOCAL_ORIGIN]);
+  });
+
+  it("does not read back its own writes, whichever of the two origins they have", () => {
+    const { h, binding } = setup();
+    binding.setOriginProvider(() => UNTRACKED_ORIGIN);
+    binding.write([rect("a")]);
     expect(h.state.changes).toBe(0);
   });
 });

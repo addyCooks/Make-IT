@@ -1,22 +1,14 @@
 import { create } from "zustand";
-import {
-  canRedo,
-  canUndo,
-  emptyHistory,
-  recordChange,
-  redoStep,
-  undoStep,
-  type HistoryState,
-  type Snapshot,
-} from "@/lib/history/history";
-import { restoreElements } from "@/lib/history/restore";
-import { useSceneStore } from "./sceneStore";
+import { createDocHistory, type DocHistory } from "@/lib/collab/docHistory";
+import { LOCAL_ORIGIN, UNTRACKED_ORIGIN, type SceneDoc } from "@/lib/collab/sceneDoc";
+import type { SceneElement } from "@/lib/elements/types";
+import { sceneBinding, useSceneStore } from "./sceneStore";
 import { useUiStore } from "./uiStore";
 
 interface HistoryStoreState {
-  history: HistoryState;
-  /** A gesture or change that has begun and not finished: what the scene looked like before it. */
-  pending: { before: Snapshot; mergeKey: string | null } | null;
+  /** Is there a step of this browser's own to take back? (Kept here so the buttons can follow it.) */
+  canUndo: boolean;
+  canRedo: boolean;
 }
 
 interface HistoryActions {
@@ -30,87 +22,67 @@ interface HistoryActions {
   commit: () => void;
   /** Runs one change as one undo step. The step is recorded even if the change throws. */
   batch: <T>(change: () => T, mergeKey?: string) => T;
-  /** Goes back one step. False when there is nothing to undo. */
+  /** Goes back one of your own steps. False when there is nothing to undo. */
   undo: () => boolean;
   /** Goes forward again after an undo. False when there is nothing to redo. */
   redo: () => boolean;
   clear: () => void;
 }
 
-export const initialHistoryState: HistoryStoreState = { history: emptyHistory, pending: null };
+export const initialHistoryState: HistoryStoreState = { canUndo: false, canRedo: false };
 
-export const selectCanUndo = (state: HistoryStoreState) => canUndo(state.history);
-export const selectCanRedo = (state: HistoryStoreState) => canRedo(state.history);
+export const selectCanUndo = (state: HistoryStoreState) => state.canUndo;
+export const selectCanRedo = (state: HistoryStoreState) => state.canRedo;
 
-/** The scene and the selection as they are right now. */
-function snapshot(): Snapshot {
-  return {
-    elements: useSceneStore.getState().elements,
-    selectedIds: useUiStore.getState().selectedIds,
-  };
-}
+/** The history of the document that is on the board now. It is replaced when the document is. */
+let current: DocHistory;
 
-/** Puts the scene and the selection back to a snapshot. */
-function apply(target: Snapshot): void {
-  const scene = useSceneStore.getState();
-  const elements = restoreElements(scene.elements, target.elements);
-  scene.replaceElements(elements);
-  const visible = new Set(elements.filter((element) => !element.isDeleted).map((el) => el.id));
-  useUiStore.getState().setSelection(target.selectedIds.filter((id) => visible.has(id)));
-}
+let visibleFor: readonly SceneElement[] | null = null;
+let visibleIds = new Set<string>();
+
+const io = {
+  getSelection: () => useUiStore.getState().selectedIds,
+  setSelection: (ids: string[]) => useUiStore.getState().setSelection(ids),
+  isVisible: (id: string) => {
+    const { elements } = useSceneStore.getState();
+    if (elements !== visibleFor) {
+      visibleFor = elements;
+      visibleIds = new Set(elements.filter((el) => !el.isDeleted).map((el) => el.id));
+    }
+    return visibleIds.has(id);
+  },
+  onChange: () => useHistoryStore.setState({ canUndo: current.canUndo, canRedo: current.canRedo }),
+};
 
 /**
- * Undo and redo for the whole board. It remembers the scene (and what was selected) from before each
- * step; elements never change in place, so that costs almost nothing. (Phase 7 replaces this with
- * Yjs's own undo manager, so that everyone only undoes their own changes.)
+ * Undo and redo for the whole board, on top of Yjs's undo manager (see lib/collab/docHistory):
+ * you only ever undo your own steps, so what other people did in between stays. A step is opened
+ * with `begin` and closed with `commit` (a whole drag, resize, rotation or drawn shape is one step;
+ * a click that changes nothing records nothing), or run in one go with `batch` (delete, group,
+ * paste, a typed text, a style change). Changes made outside a step (loading a saved board) are
+ * shared but cannot be undone. The selection comes back with each step.
  */
-export const useHistoryStore = create<HistoryStoreState & HistoryActions>((set, get) => ({
+export const useHistoryStore = create<HistoryStoreState & HistoryActions>(() => ({
   ...initialHistoryState,
-
-  begin: (mergeKey) => {
-    get().commit(); // an earlier step that was never finished is finished now
-    set({ pending: { before: snapshot(), mergeKey: mergeKey ?? null } });
+  begin: (mergeKey) => current.begin(mergeKey),
+  commit: () => current.commit(),
+  batch: (change, mergeKey) => current.batch(change, mergeKey),
+  undo: () => current.undo(),
+  redo: () => current.redo(),
+  clear: () => {
+    current.clear();
+    useHistoryStore.setState(initialHistoryState);
   },
-
-  commit: () => {
-    const { pending, history } = get();
-    if (!pending) return;
-    set({ pending: null });
-    if (useSceneStore.getState().elements === pending.before.elements) return;
-    set({
-      history: recordChange(history, pending.before, {
-        now: Date.now(),
-        mergeKey: pending.mergeKey,
-      }),
-    });
-  },
-
-  batch: (change, mergeKey) => {
-    get().begin(mergeKey);
-    try {
-      return change();
-    } finally {
-      get().commit();
-    }
-  },
-
-  undo: () => {
-    get().commit();
-    const step = undoStep(get().history, snapshot());
-    if (!step) return false;
-    set({ history: step.history });
-    apply(step.target);
-    return true;
-  },
-
-  redo: () => {
-    get().commit();
-    const step = redoStep(get().history, snapshot());
-    if (!step) return false;
-    set({ history: step.history });
-    apply(step.target);
-    return true;
-  },
-
-  clear: () => set(initialHistoryState),
 }));
+
+function connect(scene: SceneDoc): void {
+  current?.destroy();
+  current = createDocHistory(scene, io);
+  useHistoryStore.setState(initialHistoryState);
+}
+
+connect(sceneBinding.scene);
+// a history belongs to one document: a new board (a room, say) starts with an empty one
+sceneBinding.onAttach(connect);
+// only changes made inside a step are undoable
+sceneBinding.setOriginProvider(() => (current.stepOpen ? LOCAL_ORIGIN : UNTRACKED_ORIGIN));

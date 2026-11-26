@@ -1,8 +1,9 @@
+import * as Y from "yjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MERGE_WINDOW_MS } from "@/lib/collab/docHistory";
 import { createElement } from "@/lib/elements/create";
-import { MERGE_WINDOW_MS } from "@/lib/history/history";
 import { initialHistoryState, selectCanRedo, selectCanUndo, useHistoryStore } from "./historyStore";
-import { initialSceneState, useSceneStore } from "./sceneStore";
+import { initialSceneState, sceneBinding, useSceneStore } from "./sceneStore";
 import { initialUiState, useUiStore } from "./uiStore";
 
 const history = () => useHistoryStore.getState();
@@ -15,6 +16,7 @@ const xOf = (id: string) => scene().elements.find((e) => e.id === id)?.x;
 
 describe("historyStore", () => {
   beforeEach(() => {
+    sceneBinding.attach(new Y.Doc()); // a new document, so a new, empty history
     useSceneStore.setState(initialSceneState);
     useUiStore.setState(initialUiState);
     useHistoryStore.setState(initialHistoryState);
@@ -37,8 +39,7 @@ describe("historyStore", () => {
       expect(live().map((e) => e.id)).toEqual(["a", "b"]);
 
       expect(history().undo()).toBe(true);
-      expect(live()).toHaveLength(0); // both are hidden by one undo
-      expect(scene().elements).toHaveLength(2); // but still in the scene
+      expect(live()).toHaveLength(0); // both are taken away by one undo
 
       expect(history().redo()).toBe(true);
       expect(live().map((e) => e.id)).toEqual(["a", "b"]);
@@ -216,6 +217,40 @@ describe("historyStore", () => {
       history().undo();
       expect(xOf("a")).toBe(1);
     });
+  });
+
+  describe("changes outside a step", () => {
+    it("cannot be undone (loading a saved board is not an undo step)", () => {
+      scene().addElement(rect("loaded"));
+      expect(selectCanUndo(history())).toBe(false);
+      expect(history().undo()).toBe(false);
+      expect(live().map((e) => e.id)).toEqual(["loaded"]);
+    });
+
+    it("are not taken back by undoing the step after them", () => {
+      scene().addElement(rect("loaded"));
+      history().batch(() => scene().addElement(rect("drawn")));
+      history().undo();
+      expect(live().map((e) => e.id)).toEqual(["loaded"]);
+    });
+  });
+
+  it("starts again with an empty history when the board is replaced by another document", () => {
+    history().batch(() => scene().addElement(rect("a")));
+    expect(selectCanUndo(history())).toBe(true);
+    sceneBinding.attach(new Y.Doc());
+    expect(selectCanUndo(history())).toBe(false);
+    expect(selectCanRedo(history())).toBe(false);
+  });
+
+  it("tells the screen when undo or redo become possible", () => {
+    const seen: boolean[] = [];
+    const stop = useHistoryStore.subscribe((state) => seen.push(state.canUndo));
+    history().batch(() => scene().addElement(rect("a")));
+    history().undo();
+    stop();
+    expect(seen).toContain(true);
+    expect(seen.at(-1)).toBe(false);
   });
 
   it("clear forgets everything", () => {

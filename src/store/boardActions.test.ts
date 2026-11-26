@@ -1,9 +1,10 @@
+import * as Y from "yjs";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createElement } from "@/lib/elements/create";
 import type { SceneElement } from "@/lib/elements/types";
 import { clearBoard, openBoard } from "./boardActions";
 import { initialHistoryState, selectCanUndo, useHistoryStore } from "./historyStore";
-import { initialSceneState, useSceneStore } from "./sceneStore";
+import { initialSceneState, sceneBinding, useSceneStore } from "./sceneStore";
 import { initialUiState, useUiStore } from "./uiStore";
 import { initialViewportState, useViewportStore } from "./viewportStore";
 
@@ -19,6 +20,7 @@ const liveIds = () =>
 
 describe("boardActions", () => {
   beforeEach(() => {
+    sceneBinding.attach(new Y.Doc()); // a new document, so a new, empty history
     useSceneStore.setState(initialSceneState);
     useUiStore.setState(initialUiState);
     useHistoryStore.setState(initialHistoryState);

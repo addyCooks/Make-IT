@@ -1,8 +1,9 @@
+import * as Y from "yjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createElement } from "@/lib/elements/create";
 import { DEFAULT_STYLE } from "@/lib/style/properties";
 import { initialHistoryState, selectCanUndo, useHistoryStore } from "./historyStore";
-import { initialSceneState, useSceneStore } from "./sceneStore";
+import { initialSceneState, sceneBinding, useSceneStore } from "./sceneStore";
 import { applyStyle } from "./styleActions";
 import { initialUiState, useUiStore } from "./uiStore";
 
@@ -15,6 +16,7 @@ const rect = (id: string) => createElement("rectangle", { id, x: 0, y: 0, width:
 
 describe("applyStyle", () => {
   beforeEach(() => {
+    sceneBinding.attach(new Y.Doc()); // a new document, so a new, empty history
     useSceneStore.setState(initialSceneState);
     useUiStore.setState(initialUiState);
     useHistoryStore.setState(initialHistoryState);

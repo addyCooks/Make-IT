@@ -22,6 +22,15 @@ export interface SceneDoc {
 
 /** The origin of changes made by this browser's own editing (see Y.UndoManager's trackedOrigins). */
 export const LOCAL_ORIGIN = "rea-local";
+/**
+ * The origin of changes this browser makes that are not an undo step of their own: they are shared
+ * like any other, but undo does not take them back (loading a saved board, for example).
+ */
+export const UNTRACKED_ORIGIN = "rea-untracked";
+
+/** Did this browser itself make the change (as opposed to other people, the saved copy or undo)? */
+export const isOwnOrigin = (origin: unknown): boolean =>
+  origin === LOCAL_ORIGIN || origin === UNTRACKED_ORIGIN;
 
 export function getSceneDoc(doc: Y.Doc): SceneDoc {
   return {

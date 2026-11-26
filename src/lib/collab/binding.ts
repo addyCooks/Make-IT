@@ -3,6 +3,7 @@ import type { SceneElement } from "@/lib/elements/types";
 import {
   LOCAL_ORIGIN,
   getSceneDoc,
+  isOwnOrigin,
   orderedIds,
   readElement,
   readScene,
@@ -27,6 +28,11 @@ export interface SceneBinding {
    * swapped without telling it.
    */
   write: (next: readonly SceneElement[]) => void;
+  /**
+   * Says which origin the writes get (LOCAL_ORIGIN unless told otherwise). The undo history uses
+   * this to keep changes made outside an undo step out of the history.
+   */
+  setOriginProvider: (provider: () => unknown) => void;
   /** Makes another document the source of truth. The host shows what it holds. */
   attach: (doc: Y.Doc) => void;
   /** Called after every `attach` (for example by the undo manager, which belongs to one document). */
@@ -46,6 +52,7 @@ export function createSceneBinding(host: SceneHost, initialDoc: Y.Doc = new Y.Do
   let synced: readonly SceneElement[] = [];
   let stopListening: () => void = () => {};
   const attachListeners = new Set<(scene: SceneDoc) => void>();
+  let originProvider: () => unknown = () => LOCAL_ORIGIN;
 
   /** Brings the host up to date with the document, reading only the elements named in `touched`. */
   function pull(target: SceneDoc, touched: ReadonlySet<string>): void {
@@ -68,7 +75,7 @@ export function createSceneBinding(host: SceneHost, initialDoc: Y.Doc = new Y.Do
     let dirty = false;
 
     const onElements = (events: Array<Y.YEvent<Y.AbstractType<unknown>>>, tr: Y.Transaction) => {
-      if (tr.origin === LOCAL_ORIGIN) return;
+      if (isOwnOrigin(tr.origin)) return;
       dirty = true;
       for (const event of events) {
         if (event.path.length === 0) {
@@ -79,7 +86,7 @@ export function createSceneBinding(host: SceneHost, initialDoc: Y.Doc = new Y.Do
       }
     };
     const onOrder = (_event: Y.YArrayEvent<string>, tr: Y.Transaction) => {
-      if (tr.origin !== LOCAL_ORIGIN) dirty = true;
+      if (!isOwnOrigin(tr.origin)) dirty = true;
     };
     // all observers of a change have run by now, so a change that touches many elements is one update
     const onAfterTransaction = () => {
@@ -110,8 +117,11 @@ export function createSceneBinding(host: SceneHost, initialDoc: Y.Doc = new Y.Do
       return scene;
     },
     write(next) {
-      writeScene(scene, synced, next);
+      writeScene(scene, synced, next, originProvider());
       synced = next;
+    },
+    setOriginProvider(provider) {
+      originProvider = provider;
     },
     attach(doc) {
       stopListening();
