@@ -6,6 +6,7 @@ import type { SceneElement } from "@/lib/elements/types";
 import { boxCenter, boxFromDrag } from "@/lib/geometry/box";
 import { distance } from "@/lib/geometry/points";
 import { screenToScene, type Point } from "@/lib/geometry/viewport";
+import { createFrameThrottle } from "@/lib/perf/frameThrottle";
 import { resizeCursor, type ResizeHandle } from "@/lib/scene/handles";
 import { moveElements } from "@/lib/scene/move";
 import { pressTarget } from "@/lib/scene/pressTarget";
@@ -69,7 +70,9 @@ export function useSelectionInput(canvasRef: RefObject<HTMLCanvasElement | null>
     const onPointerDown = (event: PointerEvent) => {
       if (event.defaultPrevented || event.button !== 0) return;
       if (useUiStore.getState().activeTool !== "select") return;
+      hoverThrottle.cancel();
       if (session) {
+        dragThrottle.flush();
         session = null; // a second finger: this is a gesture, not an edit
         useHistoryStore.getState().commit();
         useUiStore.getState().setSelectionBox(null);
@@ -168,19 +171,8 @@ export function useSelectionInput(canvasRef: RefObject<HTMLCanvasElement | null>
       }
     };
 
-    const onPointerMove = (event: PointerEvent) => {
-      const current = session;
-      if (!current || event.pointerId !== current.pointerId) {
-        if (!current) showCursor(event);
-        return;
-      }
-      if (!current.dragging) {
-        const moved = distance(current.startScreen, { x: event.clientX, y: event.clientY });
-        if (moved < DRAG_START_PX) return;
-        beginDrag(current);
-      }
-
-      const point = toScene(event);
+    /** Changes the scene to follow the pointer. The work for one pointer position, worked out from the snapshot. */
+    const applyDrag = (current: Session, point: Point, keys: { shift: boolean; alt: boolean }) => {
       const scene = useSceneStore.getState();
       switch (current.kind) {
         case "move":
@@ -194,13 +186,13 @@ export function useSelectionInput(canvasRef: RefObject<HTMLCanvasElement | null>
               current.snapshot,
               current.handle,
               { x: point.x - current.grab.x, y: point.y - current.grab.y },
-              { keepRatio: event.shiftKey, fromCenter: event.altKey, pad: current.pad },
+              { keepRatio: keys.shift, fromCenter: keys.alt, pad: current.pad },
             ),
           );
           break;
         case "rotate": {
           const delta = rotationDelta(current.center, current.start, point, {
-            snap: event.shiftKey,
+            snap: keys.shift,
             startAngle: current.startAngle,
           });
           scene.updateElements(rotateElements(current.snapshot, delta));
@@ -220,9 +212,30 @@ export function useSelectionInput(canvasRef: RefObject<HTMLCanvasElement | null>
       }
     };
 
+    // A mouse can report many positions per frame, but only the latest one can be seen. The first
+    // move of a frame is applied at once; the rest wait for the next frame, and letting go of the
+    // button applies the last one, so the drag always ends exactly where the pointer did.
+    const dragThrottle = createFrameThrottle(applyDrag);
+    const hoverThrottle = createFrameThrottle(showCursor);
+
+    const onPointerMove = (event: PointerEvent) => {
+      const current = session;
+      if (!current || event.pointerId !== current.pointerId) {
+        if (!current) hoverThrottle.call(event);
+        return;
+      }
+      if (!current.dragging) {
+        const moved = distance(current.startScreen, { x: event.clientX, y: event.clientY });
+        if (moved < DRAG_START_PX) return;
+        beginDrag(current);
+      }
+      dragThrottle.call(current, toScene(event), { shift: event.shiftKey, alt: event.altKey });
+    };
+
     const end = (event: PointerEvent) => {
       const current = session;
       if (!current || event.pointerId !== current.pointerId) return;
+      dragThrottle.flush(); // the last position first, so it is part of the undo step
       session = null;
       useHistoryStore.getState().commit();
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
@@ -251,6 +264,8 @@ export function useSelectionInput(canvasRef: RefObject<HTMLCanvasElement | null>
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", end);
       canvas.removeEventListener("pointercancel", end);
+      dragThrottle.cancel();
+      hoverThrottle.cancel();
       canvas.style.cursor = "";
     };
   }, [canvasRef]);
