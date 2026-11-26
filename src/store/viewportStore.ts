@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { panBy, defaultViewport, type Point, type Viewport } from "@/lib/geometry/viewport";
-import { resetZoomAt, zoomByAt } from "@/lib/geometry/zoom";
+import { clampZoom, resetZoomAt, zoomByAt } from "@/lib/geometry/zoom";
 
 interface ViewportState {
   /** Which part of the infinite scene is on screen. Local to this browser tab, not part of the scene. */
@@ -17,6 +17,9 @@ interface ViewportActions {
   /** Back to 100%, keeping the scene point under `screenPoint` where it is. */
   resetZoom: (screenPoint: Point) => void;
   toggleGrid: () => void;
+  /** Sets the whole view (a saved one, or the result of "zoom to fit"). The zoom is kept within its limits. */
+  setViewport: (viewport: Viewport) => void;
+  setGridEnabled: (enabled: boolean) => void;
 }
 
 export const initialViewportState: ViewportState = {
@@ -35,4 +38,6 @@ export const useViewportStore = create<ViewportState & ViewportActions>((set) =>
     set((s) => ({ viewport: zoomByAt(s.viewport, screenPoint, factor) })),
   resetZoom: (screenPoint) => set((s) => ({ viewport: resetZoomAt(s.viewport, screenPoint) })),
   toggleGrid: () => set((s) => ({ gridEnabled: !s.gridEnabled })),
+  setViewport: (viewport) => set({ viewport: { ...viewport, zoom: clampZoom(viewport.zoom) } }),
+  setGridEnabled: (gridEnabled) => set({ gridEnabled }),
 }));

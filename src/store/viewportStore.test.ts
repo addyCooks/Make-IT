@@ -68,4 +68,25 @@ describe("viewportStore", () => {
     state().zoomBy(1.5, { x: 0, y: 0 });
     expect(state().gridEnabled).toBe(false);
   });
+
+  describe("setViewport and setGridEnabled (putting a saved view back)", () => {
+    it("sets the whole view at once", () => {
+      state().setViewport({ x: 120, y: -40, zoom: 2.5 });
+      expect(state().viewport).toEqual({ x: 120, y: -40, zoom: 2.5 });
+    });
+
+    it("keeps the zoom inside its limits", () => {
+      state().setViewport({ x: 0, y: 0, zoom: 1000 });
+      expect(state().viewport.zoom).toBe(MAX_ZOOM);
+      state().setViewport({ x: 0, y: 0, zoom: 0.0001 });
+      expect(state().viewport.zoom).toBe(MIN_ZOOM);
+    });
+
+    it("sets the grid on or off", () => {
+      state().setGridEnabled(false);
+      expect(state().gridEnabled).toBe(false);
+      state().setGridEnabled(true);
+      expect(state().gridEnabled).toBe(true);
+    });
+  });
 });
