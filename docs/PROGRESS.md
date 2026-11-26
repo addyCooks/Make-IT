@@ -9,7 +9,7 @@ what was built, and known issues.
 - [x] Phase 3 — Selection and editing (select, move, resize, rotate, group, layers, copy/paste, bound arrows)
 - [x] Phase 4 — Undo/redo and properties panel
 - [x] Phase 5 — Saving, export, dark mode (IndexedDB, PNG/SVG/.rea, import, dark mode)
-- [ ] Phase 6 — Performance (culling, spatial index, FPS numbers in docs/performance.md)
+- [x] Phase 6 — Performance (culling, spatial index, FPS numbers in docs/performance.md)
 - [ ] Phase 7 — Real-time collaboration (Yjs, y-websocket server, cursors, offline)
 - [ ] Phase 8 — Accounts, saved boards, roles (Supabase auth, dashboard, owner/editor/viewer)
 - [ ] Phase 9 — Git-style branching (fork, compare, merge, snapshots)
@@ -155,3 +155,30 @@ what was built, and known issues.
 - Testing notes: two real problems showed up only in browser runs: a second tab now opens the saved board (the
   clipboard test had assumed an empty one), and a theme test reloaded before autosave had finished writing, which
   is the same race a person closing a tab quickly could hit.
+
+### Phase 6 - done
+
+- Built: viewport culling (only shapes that can touch the screen are drawn; a 600-shape board looks pixel for
+  pixel the same before and after), a uniform-grid spatial index used for hit-testing, box select, arrow
+  binding and finding what is on screen, a once-per-frame throttle for drags and hover, a canvas that publishes a
+  shape count instead of describing thousands of shapes, and a dev-only panel (FPS, shapes drawn / total, buttons
+  that add 1,000 or 5,000 shapes or remove them). 931 unit + 41 Playwright tests.
+- Measured before and after with the same benchmark (`npm run bench`, production build, 5 runs each); the raw
+  data is in `docs/benchmarks/` and the tables and caveats are in `docs/performance.md`. With 5,000 shapes,
+  panning went from 39.5 to 60 FPS (the 60 FPS limit of the test browser) and zooming from 38.3 to 60 FPS; the
+  page's JavaScript work per frame fell from about 17.5 ms to 1.7 ms (about 10 times less). With 1,000 shapes it
+  was already about 60 FPS; work per frame fell from 5.9 to 1.8 ms.
+- Known issues: (1) With every shape in view nothing can be skipped: 1,000 shapes stay at about 50 FPS and 5,000
+  rise only from 15.0 to 20.9 FPS. Ideas for later (not done): cache each drawing as a Path2D, or a cheaper
+  look while panning a zoomed-out board. (2) The numbers come from headless Chromium with a software renderer on
+  one laptop, so the absolute FPS is not what users would see; only the before / after comparison is fair. (3)
+  Memory went up a little (JS heap 40.1 to 51.0 MB at 5,000 shapes, one rough reading). (4) Dragging on a big
+  board and the one-time cost of building the grid were not timed. (5) Autosave still writes the whole board.
+- Behaviour I chose without asking: boards with fewer than 128 shapes skip the grid; the first mouse move of
+  each frame is applied at once and the rest of that frame is replaced by the latest one; above 500 shapes
+  `data-elements` lists only the selected shapes (`data-element-count` has the total); the dev panel shows in
+  development builds unless the address has `?devtools=off`.
+- Testing notes: two honest misses. A first check that was meant to prove the drag-release flush was
+  not detecting a removal of it (the final state is the same either way, only the undo step differs), so that
+  case rests on the throttle's unit tests. And one full end-to-end run failed once on the font-import test and
+  passed 20 times afterwards (it waits for a font on a busy dev server); I treated it as a flake and did not change it.

@@ -53,7 +53,12 @@ src/
                      resize / rotate maths, handles, groups, layers, clipboard JSON,
                      "what did this press land on"                             (Phase 3)
     render/          draw functions: board frame, elements, rough.js drawings, pen outlines,
-                     text layout, the cache and the render scheduler           (Phases 1-2)
+                     text layout, the cache, the render scheduler, culling     (Phases 1-2, 6)
+    spatial/         the grid index for fast "what is here?" questions         (Phase 6)
+    perf/            frame statistics, FPS meter, frame throttle, benchmark
+                     report tables                                             (Phase 6)
+    dev/             seeded stress-test shapes (used by the dev panel and the
+                     benchmark)                                                (Phase 6)
     history/         undo / redo stacks, restoring an earlier scene state       (Phase 4)
     style/           which settings apply to which elements, changing many at once,
                      the common style of a selection, colour codes, the panel's
@@ -70,8 +75,8 @@ server/              small y-websocket server for Render                       (
 docs/                notes, this file, progress, performance numbers, deploy steps
 ```
 
-Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render,scene}`, `src/store` and `e2e`
-exist. The other folders are created when their phase needs them, not before.
+Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render,scene,history,style,export,storage,spatial,perf,dev}`,
+`src/store`, `e2e` and `bench` exist. The other folders are created when their phase needs them, not before.
 
 Unit tests sit next to the code (`clamp.ts` + `clamp.test.ts`). Browser tests live in `e2e/`.
 
@@ -130,8 +135,8 @@ screen and scene coordinates.
 ## 4. Rendering
 
 - One full-screen `<canvas>`, sharp on high-DPI screens.
-- `render()` draws only what is visible (culling, Phase 6) and only when something changed (a
-  "dirty" flag; no drawing in an idle loop).
+- `render()` draws only what is visible (culling) and only when something changed (a "dirty" flag; no
+  drawing in an idle loop).
 - Hand-drawn shapes come from rough.js and pen strokes from perfect-freehand. Generating those is
   slow, so each element's drawing is **cached by `id + version`** and rebuilt only when it changes.
 - Hit-testing ("is this point on this shape?") is a separate set of pure functions with their own
@@ -147,10 +152,35 @@ screen and scene coordinates.
   plain screen pixels, so they keep their size at any zoom. `buildOverlay` (pure, tested) works out where
   everything goes and `drawOverlay` paints it.
 - The canvas publishes `data-viewport`, `data-elements` (a short summary, including `selected`, `angle` and
-  whether arrow ends are bound) and `data-handles` (where the handles are on screen) after each redraw.
-  Playwright tests read these instead of looking at pixels.
+  whether arrow ends are bound), `data-element-count`, `data-drawn` (how many shapes the last frame drew) and
+  `data-handles` (where the handles are on screen) after each redraw. Playwright tests read these instead of
+  looking at pixels. Above 500 shapes `data-elements` lists only the selected ones (writing out thousands every
+  frame is slow); use `data-element-count` for the total.
 - Text on the canvas is drawn on the alphabetic baseline at `(lineHeight - fontHeight) / 2 + ascent`, which
   is where a CSS line box puts it, so text does not move when the text editor (a real `<textarea>`) closes.
+
+**Performance (Phase 6).** Measured numbers are in `docs/performance.md`.
+
+- **Culling.** `visibleSceneBox` turns the viewport and the canvas size into a scene box, and
+  `renderElements(ctx, elements, hidden, { visible, extra })` draws only the elements that can touch it.
+  "Can touch" uses `paddedBounds` (the turned box of an element grown by its line width, the hand-drawn wobble
+  and arrowheads), so nothing is cut off at the screen edge. The draft being drawn is passed as `extra`, not
+  appended to a copy of the whole list each frame. Drawings of off-screen elements stay cached, and the cache
+  is only pruned when it holds more entries than there are live elements.
+- **Spatial index.** `GridIndex` (`src/lib/spatial/grid.ts`) is a uniform grid (256-unit cells). `sync(list)`
+  looks only at elements that are not the very same object as before, because the scene never changes an
+  element in place. Queries return elements back to front. Elements that cover more than 64 cells go in a
+  "big" list that every query checks, and a query box that covers more cells than there are elements just
+  looks at all of them. `getSceneIndex` keeps one shared grid; `candidatesNearPoint` and `candidatesInBox`
+  return the whole list for fewer than 128 elements, so small boards behave exactly as before. The exact
+  tests (`hitTestElement`, `boxContainsBox`) still decide; the grid only picks which elements to test, so the
+  answers cannot differ from looking at every element (a property test checks this).
+- **Throttling.** `createFrameThrottle` runs the first call of a frame at once and replaces later calls in the
+  same frame with the latest one. Selection drags and the hover cursor use it; letting go flushes it before
+  the undo step is saved. Redraws are separately coalesced to one per frame by `createRenderScheduler`.
+- **Dev tools.** `DevTools` (FPS meter, shapes drawn / total, stress buttons) is loaded by `Board` through
+  `next/dynamic` only when `NODE_ENV` is not `production`; the stress shapes come from `makeStressBatch` and
+  their ids start with `stress-`.
 
 ## 5. State
 
@@ -261,7 +291,8 @@ the system handwriting fonts behind it in the stack are used.
 ## 10. Open decisions (answer in the phase that needs them)
 
 - How to store z-order once many people edit at once (array order vs a sortable index) - Phase 7.
-- How to store pen strokes compactly for big boards - Phase 6.
+- How to store pen strokes compactly for big boards - not needed in Phase 6 (culling and the grid were
+  enough for 5,000 mixed shapes); revisit if a board with very long strokes is slow to save or send.
 - Whether to also bundle a sans and a mono font. The handwriting font is bundled (see Fonts, section 9);
   the "Sans" and "Mono" choices still use the computer's own fonts, so text in them can look different
   on another computer and an exported SVG only names them.
