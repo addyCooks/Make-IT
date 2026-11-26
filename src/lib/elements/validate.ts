@@ -16,7 +16,7 @@ const ELEMENT_TYPES = new Set<string>([
 ]);
 
 /** Fields that, when present, must be one of a few words. Anything else could break drawing. */
-const CHOICES: Record<string, readonly unknown[]> = {
+export const CHOICES: Record<string, readonly unknown[]> = {
   fillStyle: ["hachure", "cross-hatch", "solid"],
   strokeStyle: ["solid", "dashed", "dotted"],
   edges: ["sharp", "round"],
