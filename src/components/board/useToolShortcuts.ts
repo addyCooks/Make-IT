@@ -10,6 +10,7 @@ export function useToolShortcuts(): void {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isTextEntry(event.target)) return; // typing a label: letters are just letters
+      if (useUiStore.getState().dialog) return; // a dialog is open: the board is not being edited
       const tool = toolForKey(event);
       if (tool) useUiStore.getState().setActiveTool(tool);
     };

@@ -28,7 +28,10 @@ export function useClipboard(getViewCenter: () => Point): void {
     let lastPasted: string | null = null;
     let repeats = 0;
 
-    const skip = (event: Event) => isTextEntry(event.target) || !!useUiStore.getState().textEditing;
+    const skip = (event: Event) =>
+      isTextEntry(event.target) ||
+      !!useUiStore.getState().textEditing ||
+      useUiStore.getState().dialog !== null;
 
     const writeSelection = (event: ClipboardEvent): boolean => {
       const { elements } = useSceneStore.getState();

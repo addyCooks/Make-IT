@@ -3,8 +3,12 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { Point } from "@/lib/geometry/viewport";
 import { useThemeStore } from "@/store/themeStore";
+import { useUiStore } from "@/store/uiStore";
 import { Canvas } from "./Canvas";
 import { HistoryControls } from "./HistoryControls";
+import { ClearDialog } from "./menu/ClearDialog";
+import { ExportDialog } from "./menu/ExportDialog";
+import { Menu } from "./menu/Menu";
 import { PropertiesPanel } from "./panel/PropertiesPanel";
 import { SaveStatus } from "./SaveStatus";
 import { TextEditor } from "./TextEditor";
@@ -32,16 +36,25 @@ export function Board() {
   }, []);
   useClipboard(getViewCenter);
 
+  const getScreenSize = useCallback(() => {
+    const rect = containerRef.current?.getBoundingClientRect();
+    return { width: rect?.width ?? window.innerWidth, height: rect?.height ?? window.innerHeight };
+  }, []);
+  const dialog = useUiStore((state) => state.dialog);
+
   return (
     <div ref={containerRef} className="fixed inset-0 overflow-hidden">
       <Canvas />
       <TextEditor />
       <div className="absolute top-4 left-4 flex items-center gap-2">
+        <Menu getScreenSize={getScreenSize} />
         <ThemeToggle />
       </div>
       <Toolbar />
       <PropertiesPanel />
       <Toast />
+      {dialog === "export" && <ExportDialog />}
+      {dialog === "clear" && <ClearDialog />}
       <SaveStatus status={saveStatus} />
       <div className="absolute bottom-4 left-4 flex items-stretch gap-2">
         <HistoryControls />
