@@ -21,7 +21,7 @@ export function ZoomControls({ getViewCenter }: ZoomControlsProps) {
   const toggleGrid = useViewportStore((state) => state.toggleGrid);
 
   return (
-    <div className="absolute bottom-4 left-4 flex items-center gap-1 rounded-lg border border-zinc-300 bg-white/90 p-1 shadow-sm backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/90">
+    <div className="flex items-center gap-1 rounded-lg border border-zinc-300 bg-white/90 p-1 shadow-sm backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/90">
       <button
         type="button"
         data-testid="zoom-indicator"

@@ -12,6 +12,7 @@ import { pressTarget } from "@/lib/scene/pressTarget";
 import { resizeElements } from "@/lib/scene/resize";
 import { rotateElements, rotationDelta } from "@/lib/scene/rotate";
 import { idsInBox, selectOnClick, selectOnPress, type ClickModifiers } from "@/lib/scene/selection";
+import { useHistoryStore } from "@/store/historyStore";
 import { useSceneStore } from "@/store/sceneStore";
 import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
@@ -70,6 +71,7 @@ export function useSelectionInput(canvasRef: RefObject<HTMLCanvasElement | null>
       if (useUiStore.getState().activeTool !== "select") return;
       if (session) {
         session = null; // a second finger: this is a gesture, not an edit
+        useHistoryStore.getState().commit();
         useUiStore.getState().setSelectionBox(null);
         return;
       }
@@ -133,6 +135,8 @@ export function useSelectionInput(canvasRef: RefObject<HTMLCanvasElement | null>
         ui.setSelection(ids);
         session = { ...common, kind: "marquee", snapshot: [], baseIds: ids };
       }
+      // moving, resizing and rotating are each one undo step, however long the drag is
+      if (target.type !== "empty") useHistoryStore.getState().begin();
       canvas.setPointerCapture(event.pointerId);
     };
 
@@ -220,6 +224,7 @@ export function useSelectionInput(canvasRef: RefObject<HTMLCanvasElement | null>
       const current = session;
       if (!current || event.pointerId !== current.pointerId) return;
       session = null;
+      useHistoryStore.getState().commit();
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
       const ui = useUiStore.getState();
       ui.setSelectionBox(null);

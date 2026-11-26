@@ -8,6 +8,7 @@ import {
   shiftToCenter,
 } from "@/lib/scene/clipboard";
 import { screenToScene, type Point } from "@/lib/geometry/viewport";
+import { useHistoryStore } from "@/store/historyStore";
 import { useSceneStore } from "@/store/sceneStore";
 import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
@@ -46,8 +47,10 @@ export function useClipboard(getViewCenter: () => Point): void {
     const onCut = (event: ClipboardEvent) => {
       if (skip(event) || !writeSelection(event)) return;
       const ui = useUiStore.getState();
-      useSceneStore.getState().deleteElements(ui.selectedIds);
-      ui.clearSelection();
+      useHistoryStore.getState().batch(() => {
+        useSceneStore.getState().deleteElements(ui.selectedIds);
+        ui.clearSelection();
+      });
     };
 
     const onPaste = (event: ClipboardEvent) => {
@@ -67,7 +70,7 @@ export function useClipboard(getViewCenter: () => Point): void {
         x: shift.x + repeats * PASTE_CASCADE,
         y: shift.y + repeats * PASTE_CASCADE,
       });
-      useSceneStore.getState().addElements(copies);
+      useHistoryStore.getState().batch(() => useSceneStore.getState().addElements(copies));
       const ui = useUiStore.getState();
       ui.resetTool();
       ui.setSelection(copies.map((copy) => copy.id));

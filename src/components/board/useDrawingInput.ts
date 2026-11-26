@@ -8,6 +8,7 @@ import { screenToScene, type Point } from "@/lib/geometry/viewport";
 import { CLICK_TOLERANCE_PX } from "@/lib/scene/pressTarget";
 import { dragChanges, penChanges, type DragTool } from "@/lib/tools/drawing";
 import { elementTypeForTool } from "@/lib/tools/tools";
+import { useHistoryStore } from "@/store/historyStore";
 import { useSceneStore } from "@/store/sceneStore";
 import { useUiStore } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
@@ -60,6 +61,7 @@ export function useDrawingInput(canvasRef: RefObject<HTMLCanvasElement | null>):
       active = null;
       lastPoint = null;
       useSceneStore.getState().cancelDraft();
+      useHistoryStore.getState().commit(); // nothing was added, so no step is recorded
     };
 
     const onPointerDown = (event: PointerEvent) => {
@@ -75,6 +77,7 @@ export function useDrawingInput(canvasRef: RefObject<HTMLCanvasElement | null>):
       active = { pointerId: event.pointerId, type, start, penPoints: [start] };
       lastPoint = start;
       useSceneStore.getState().setDraft(startDraft(type, start));
+      useHistoryStore.getState().begin(); // the whole shape or stroke will be one undo step
       canvas.setPointerCapture(event.pointerId);
     };
 
@@ -114,6 +117,7 @@ export function useDrawingInput(canvasRef: RefObject<HTMLCanvasElement | null>):
           scene.updateElements(bindArrowEnds(elements, committed.id, CLICK_TOLERANCE_PX / zoom));
         }
       }
+      useHistoryStore.getState().commit();
     };
 
     const onKeyChange = (event: KeyboardEvent) => {

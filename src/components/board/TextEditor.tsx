@@ -8,6 +8,7 @@ import { fontStack, fontString } from "@/lib/render/fonts";
 import { layoutText } from "@/lib/render/textLayout";
 import { createFontMetricsReader, createTextMeasurer } from "@/lib/render/textMeasure";
 import { finishTextEdit } from "@/lib/tools/text";
+import { useHistoryStore } from "@/store/historyStore";
 import { useSceneStore } from "@/store/sceneStore";
 import { useUiStore, type TextEditing } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
@@ -74,9 +75,11 @@ function TextField({ editing }: { editing: TextEditing }) {
       text: fieldRef.current?.value ?? value,
       measureLine,
     });
-    if (result.type === "create") scene.addElement(result.element);
-    else if (result.type === "update") scene.updateElement(result.id, result.changes);
-    else if (result.type === "delete") scene.deleteElement(result.id);
+    useHistoryStore.getState().batch(() => {
+      if (result.type === "create") scene.addElement(result.element);
+      else if (result.type === "update") scene.updateElement(result.id, result.changes);
+      else if (result.type === "delete") scene.deleteElement(result.id);
+    });
 
     const ui = useUiStore.getState();
     ui.stopTextEditing();

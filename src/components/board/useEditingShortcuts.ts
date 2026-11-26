@@ -9,6 +9,7 @@ import { groupElements, ungroupElements } from "@/lib/scene/groups";
 import { moveElements } from "@/lib/scene/move";
 import { selectAll } from "@/lib/scene/selection";
 import { shortcutFor, type ShortcutAction } from "@/lib/tools/shortcuts";
+import { useHistoryStore } from "@/store/historyStore";
 import { useSceneStore } from "@/store/sceneStore";
 import { useUiStore } from "@/store/uiStore";
 import { isTextEntry } from "./dom";
@@ -23,7 +24,18 @@ export const DUPLICATE_OFFSET = 10;
 function run(action: ShortcutAction): boolean {
   const scene = useSceneStore.getState();
   const ui = useUiStore.getState();
+  const history = useHistoryStore.getState();
   const { elements } = scene;
+
+  // undo and redo are always swallowed, so the browser never undoes something of its own instead
+  if (action.type === "undo") {
+    history.undo();
+    return true;
+  }
+  if (action.type === "redo") {
+    history.redo();
+    return true;
+  }
 
   if (action.type === "selectAll") {
     ui.resetTool();
@@ -40,35 +52,43 @@ function run(action: ShortcutAction): boolean {
   }
   const ids = selected.map((el) => el.id);
 
+  // every change is one undo step (and holding an arrow key is one step, not dozens)
   switch (action.type) {
     case "clear":
       ui.clearSelection();
       break;
     case "delete":
-      scene.deleteElements(ids);
-      ui.clearSelection();
+      history.batch(() => {
+        scene.deleteElements(ids);
+        ui.clearSelection();
+      });
       break;
     case "nudge":
       // an arrow nudged without its shapes lets go of them, like when it is dragged
-      scene.updateElements([
-        ...detachArrows(elements, new Set(ids)),
-        ...moveElements(selected, action.dx, action.dy),
-      ]);
+      history.batch(
+        () =>
+          scene.updateElements([
+            ...detachArrows(elements, new Set(ids)),
+            ...moveElements(selected, action.dx, action.dy),
+          ]),
+        "nudge",
+      );
       break;
     case "group":
-      scene.updateElements(groupElements(elements, ids, createId()));
+      history.batch(() => scene.updateElements(groupElements(elements, ids, createId())));
       break;
     case "ungroup":
-      scene.updateElements(ungroupElements(elements, ids));
+      history.batch(() => scene.updateElements(ungroupElements(elements, ids)));
       break;
-    case "duplicate": {
-      const copies = cloneElements(selected, { x: DUPLICATE_OFFSET, y: DUPLICATE_OFFSET });
-      scene.addElements(copies);
-      ui.setSelection(copies.map((copy) => copy.id));
+    case "duplicate":
+      history.batch(() => {
+        const copies = cloneElements(selected, { x: DUPLICATE_OFFSET, y: DUPLICATE_OFFSET });
+        scene.addElements(copies);
+        ui.setSelection(copies.map((copy) => copy.id));
+      });
       break;
-    }
     case "reorder":
-      scene.reorderElements(ids, action.move);
+      history.batch(() => scene.reorderElements(ids, action.move));
       break;
   }
   return true;
