@@ -41,6 +41,7 @@ src/
                      the hooks that turn pointer / keyboard input into pan, zoom, drawing, text,
                      selecting and editing
       panel/         the properties panel (colours, fill, line, font, opacity)
+      menu/          the menu, the export and clear dialogs, and the download / open actions
   lib/
     geometry/        pure maths with unit tests: clamp, screen<->scene, zoom, grid, bounds, rotate,
                      snap to angle, distances, arrowheads, rounded corners
@@ -56,8 +57,9 @@ src/
     history/         undo / redo stacks, restoring an earlier scene state       (Phase 4)
     style/           which settings apply to which elements, changing many at once,
                      the common style of a selection, colour codes, the panel's
-                     choices                                                   (Phase 4)
-    export/          PNG, SVG and .rea save/load + validation                  (Phase 5)
+                     choices, dark theme colours                               (Phases 4-5)
+    export/          .rea file format and validation, SVG and PNG export, file names (Phase 5)
+    storage/         autosave scheduler, saved-board loading, IndexedDB storage (Phase 5)
     collab/          scene <-> Yjs mapping                                     (Phase 7)
     branching/       diff and merge of two scenes                              (Phase 9)
     codegen/         diagram -> SQL / Prisma / folder structure                (Phase 10)
@@ -156,7 +158,8 @@ screen and scene coordinates.
 | --------------------------------------------- | -------------------------------------- |
 | Drawing (elements)                            | Scene. Later inside a Yjs document.    |
 | Active tool, selected ids, last used style    | Zustand (`src/store`)                  |
-| Open panels, theme                            | Zustand (`src/store`)                  |
+| Open dialog, theme, messages                  | Zustand (`src/store`)                  |
+| The board between visits                      | IndexedDB, via autosave                |
 | Pan and zoom                                  | Viewport (local only)                  |
 | Undo / redo                                   | `lib/history`, later Yjs `UndoManager` |
 | Accounts, boards, roles, branches, interviews | Supabase                               |
@@ -186,6 +189,25 @@ everyone only undoes their own changes.
 (a text box is measured again when its font changes) and works out what the panel shows for a selection
 (the shared value, or MIXED). The UI store keeps the **last used style**: every change in the panel is
 remembered, and new shapes and texts start from it, using only the settings their kind has.
+
+**Saving and files (Phase 5).** A board is saved as plain JSON text (the `.rea` format: `type`, `version`,
+the live elements, and, for autosave only, the view, the grid and the last used style). `parseScene` checks
+a file field by field and either gives the elements or a plain sentence saying what is wrong ("Element 3
+(rectangle) is broken: x must be a number"); a damaged view or style is dropped piece by piece, never the
+whole file. **Autosave** waits for things to go quiet (0.6 s), saves at least every 5 s during a long drag,
+never runs two saves at once, and also saves when the page is hidden. It writes to IndexedDB through a tiny
+storage interface (a memory version is used in tests). On load the saved board is put back (and the undo
+history starts empty); a saved board that cannot be read is copied to a `backup` key and the person is told,
+so it is not overwritten. Opening a file or clearing the board is one undoable step. **Export:** SVG is
+built from rough.js's own path output (no browser needed, so it is unit-tested), PNG is drawn onto an
+offscreen canvas at 1x-3x, both can leave out the background, use the dark theme, or take only the
+selected elements. Text is real text in SVG with no font file embedded.
+
+**Themes (Phase 5).** The stored drawing never changes with the theme. In the dark theme every colour is
+mapped when it is drawn (`themeColor`: flip the lightness, keep hue and saturation, so black ink becomes
+light and a red stays red), by the renderer, the text editor, the colour swatches and the export. The
+`dark` class on `<html>` is set by a small script in the page head before anything is painted (so there is
+no flash), from the saved choice or else the system setting, and the toggle changes both.
 
 ## 6. Collaboration (Phase 7 onwards)
 
@@ -229,5 +251,6 @@ All three read the scene as plain data:
 
 - How to store z-order once many people edit at once (array order vs a sortable index) - Phase 7.
 - How to store pen strokes compactly for big boards - Phase 6.
-- Which handwriting font to bundle. Text uses system fonts for now, so it looks different on each
-  computer; this matters most for image export - Phase 5.
+- Which handwriting font to bundle. Text uses system fonts, so it looks different on each computer
+  and an exported SVG only names its font. Phase 5 did not bundle one, because it means adding a font
+  package (and its licence) to the project: decide with the owner before Phase 12 at the latest.

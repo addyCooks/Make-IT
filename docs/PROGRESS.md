@@ -8,7 +8,7 @@ what was built, and known issues.
 - [x] Phase 2 — Shapes with the hand-drawn look (rough.js shapes, pen, text, toolbar, hit-testing)
 - [x] Phase 3 — Selection and editing (select, move, resize, rotate, group, layers, copy/paste, bound arrows)
 - [x] Phase 4 — Undo/redo and properties panel
-- [ ] Phase 5 — Saving, export, dark mode (IndexedDB, PNG/SVG/.rea, import, dark mode)
+- [x] Phase 5 — Saving, export, dark mode (IndexedDB, PNG/SVG/.rea, import, dark mode)
 - [ ] Phase 6 — Performance (culling, spatial index, FPS numbers in docs/performance.md)
 - [ ] Phase 7 — Real-time collaboration (Yjs, y-websocket server, cursors, offline)
 - [ ] Phase 8 — Accounts, saved boards, roles (Supabase auth, dashboard, owner/editor/viewer)
@@ -119,3 +119,34 @@ what was built, and known issues.
   covered the place where shapes are drawn (moved to the right), and undo and Escape did nothing while the
   opacity slider had focus (fixed with a test). The rest were mistakes in my own tests (an identity check that
   was too strict, one wrong expected width, a step that cleared a selection the next one needed).
+
+### Phase 5 - done
+
+- Built: the board is saved in the browser (IndexedDB) a moment after changes stop and comes back after a reload,
+  with the view, the grid and the style used last; a saved board that cannot be read is copied to a backup and
+  explained instead of being overwritten. Export (menu > Export image): PNG at 1x / 2x / 3x, SVG and a `.rea`
+  file, each with or without the background, in the light or dark theme, and optionally only the selected
+  elements, with a live preview; "Save to file" saves a `.rea`. "Open file" checks the file and either shows it
+  (one undoable step, the view fits it) or says plainly what is wrong ("Element 3 (rectangle) is broken: x must
+  be a number", a newer version, not JSON...). Dark mode (button at the top left) follows the system until you
+  choose, starts without a light flash, and flips the canvas colours (black ink becomes light, a red stays red)
+  without changing what is stored. Clear canvas asks first and can be undone. 787 unit + 27 Playwright tests,
+  including real PNG pixels (size at each scale, white / see-through / dark corner) and an export, clear and
+  open round trip; I also looked at an exported PNG, an exported SVG and the dark theme.
+- Behaviour I chose without checking Excalidraw: autosave after 0.6 s of quiet (at least every 5 s while
+  dragging); the export dialog starts with the background on, the current theme, "only selected" off and 1x;
+  the margin round an export is 16 units; exports are named rea-board-YYYY-MM-DD; files over 25 MB are refused;
+  opening a file replaces the board (undo brings the old one back) rather than asking first.
+- Known issues: (1) Fonts: text uses system fonts, the exported SVG only names its font and a PNG uses the fonts of
+  the computer that exports it, so exports can look different elsewhere. Bundling a font means adding a font
+  package; I did not do it without asking (see `docs/architecture.md`, open decisions). (2) There is one saved
+  board per browser, and two tabs share it: the last tab to save wins (boards per account come in Phase 8,
+  real-time sharing in Phase 7). (3) A change made in the last fraction of a second before closing the tab may
+  be lost if the browser does not finish the write. (4) Autosave writes the whole board each time; Phase 6 will
+  look at big boards. (5) PNG export stops at 16384 pixels a side (100 million pixels) and says so; an SVG
+  has no such limit. (6) The undo history and the selection are not saved. (7) No Ctrl+S / Ctrl+O shortcuts, no
+  drag-and-drop of a file onto the board, no copy-image-to-clipboard, and an exported SVG does not carry the board
+  inside it, so only `.rea` files can be opened again.
+- Testing notes: two real problems showed up only in browser runs: a second tab now opens the saved board (the
+  clipboard test had assumed an empty one), and a theme test reloaded before autosave had finished writing, which
+  is the same race a person closing a tab quickly could hit.
