@@ -1,6 +1,6 @@
 import type { RoughGenerator } from "roughjs/bin/generator";
 import { boxCenter } from "@/lib/geometry/box";
-import type { SceneElement, TextElement } from "@/lib/elements/types";
+import type { FontFamily, SceneElement, TextElement } from "@/lib/elements/types";
 import { fontStack, fontString } from "@/lib/render/fonts";
 import { getPenOutline, outlineToPath } from "@/lib/render/penPath";
 import { createDrawables, type ShapeGenerator } from "@/lib/render/shapeDrawables";
@@ -16,6 +16,11 @@ export interface SvgDeps {
   measureText: (text: string, font: string) => number;
   /** How far a CSS font reaches above and below its baseline. */
   fontMetrics: (font: string) => { ascent: number; descent: number };
+  /**
+   * The @font-face text that carries a font choice's file inside it (see fontEmbed). It is put in the
+   * SVG when some text uses that font, so the picture looks the same on a computer without the font.
+   */
+  fontCss?: Partial<Record<FontFamily, string>>;
 }
 
 export interface SvgOptions {
@@ -132,6 +137,15 @@ export function elementsToSvg(
       `<rect x="${fmt(bounds.x)}" y="${fmt(bounds.y)}" width="${fmt(bounds.width)}" height="${fmt(bounds.height)}" fill="${paper}"/>`,
     );
   }
+
+  // fonts that some text in the picture uses, carried inside the file
+  const used = new Set<FontFamily>();
+  for (const element of elements) {
+    if (!element.isDeleted && element.type === "text") used.add(element.fontFamily);
+  }
+  const fontCss = [...used].map((family) => deps.fontCss?.[family]).filter(Boolean);
+  if (fontCss.length > 0)
+    lines.push(`<defs><style><![CDATA[${fontCss.join(" ")}]]></style></defs>`);
 
   for (const element of elements) {
     if (element.isDeleted) continue;

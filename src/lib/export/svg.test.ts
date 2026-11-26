@@ -231,4 +231,52 @@ describe("elementsToSvg", () => {
       );
     });
   });
+
+  describe("embedded fonts", () => {
+    const css =
+      '@font-face{font-family:"Kalam";src:url(data:font/woff2;base64,AAAA) format("woff2");}';
+    const withFont: SvgDeps = { ...deps, fontCss: { hand: css } };
+    const label = (props: Partial<SceneElement> = {}) =>
+      createElement("text", {
+        id: "t",
+        x: 0,
+        y: 0,
+        width: 50,
+        height: 25,
+        text: "hi",
+        fontFamily: "hand",
+        ...props,
+      } as never);
+    const render = (elements: SceneElement[], d: SvgDeps) =>
+      elementsToSvg(elements, { background: true, theme: "light", scale: 1 }, d)!;
+
+    it("carries the font inside the file when the text uses it", () => {
+      const svg = render([label()], withFont);
+      expect(svg).toContain("<defs>");
+      expect(svg).toContain("<style>");
+      expect(svg).toContain(css);
+      // before the drawing, so the text can use it
+      expect(svg.indexOf(css)).toBeLessThan(svg.indexOf("<text"));
+    });
+
+    it("includes it once, however many texts use it", () => {
+      const svg = render([label({ id: "a" }), label({ id: "b" }), label({ id: "c" })], withFont);
+      expect(svg.split(css)).toHaveLength(2);
+    });
+
+    it("leaves it out when there is no text, or the text uses another font", () => {
+      expect(render([rect()], withFont)).not.toContain("<style>");
+      expect(render([label({ fontFamily: "sans" })], withFont)).not.toContain("<style>");
+      expect(render([label({ isDeleted: true }), rect()], withFont)).not.toContain("<style>");
+    });
+
+    it("leaves it out when it was not given any font", () => {
+      expect(render([label()], deps)).not.toContain("<style>");
+    });
+
+    it("keeps the style safe inside the XML", () => {
+      const svg = render([label()], withFont);
+      expect(svg).toContain("<![CDATA[");
+    });
+  });
 });
