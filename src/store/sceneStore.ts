@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { AnyElementChanges } from "@/lib/elements/create";
+import { createSceneBinding } from "@/lib/collab/binding";
 import { updateBoundArrows } from "@/lib/elements/binding";
 import type { SceneElement } from "@/lib/elements/types";
 import { isDegenerate } from "@/lib/elements/validity";
@@ -41,58 +42,75 @@ interface SceneActions {
 export const initialSceneState: SceneState = { elements: [], draft: null };
 
 /**
- * The drawing itself, as plain data. (Phase 7 moves the source of truth into a Yjs document; the
- * rest of the app only talks to this store, so that change stays in one place.)
+ * The drawing, as plain data, for everything that draws or edits it. The shared Yjs document (see
+ * `sceneBinding` below) is the source of truth: every change made here is written into it, and
+ * changes that arrive in it from elsewhere (other people, undo) are read back into `elements`.
+ * Element objects never change in place, which keeps this cheap.
  */
-export const useSceneStore = create<SceneState & SceneActions>((set, get) => ({
-  ...initialSceneState,
+export const useSceneStore = create<SceneState & SceneActions>((set, get) => {
+  /** Shows `next` and writes it into the shared document. */
+  const commit = (next: readonly SceneElement[]) => {
+    if (next === get().elements) return;
+    sceneBinding.write(next);
+    set({ elements: next });
+  };
 
-  addElement: (element) => set((state) => ({ elements: [...state.elements, element] })),
+  return {
+    ...initialSceneState,
 
-  updateElement: (id, changes) => get().updateElements([{ id, changes }]),
+    addElement: (element) => commit([...get().elements, element]),
 
-  addElements: (elements) => {
-    if (elements.length > 0) set((state) => ({ elements: [...state.elements, ...elements] }));
-  },
+    updateElement: (id, changes) => get().updateElements([{ id, changes }]),
 
-  updateElements: (patches) =>
-    set((state) => {
-      const patched = applyPatches(state.elements, patches);
-      if (patched === state.elements) return state;
+    addElements: (elements) => {
+      if (elements.length > 0) commit([...get().elements, ...elements]);
+    },
+
+    updateElements: (patches) => {
+      const current = get().elements;
+      const patched = applyPatches(current, patches);
+      if (patched === current) return;
       // arrows attached to a shape that changed follow it
       const changed = new Set(patches.map((patch) => patch.id));
-      const elements = applyPatches(patched, updateBoundArrows(patched, changed));
-      return { elements };
-    }),
+      commit(applyPatches(patched, updateBoundArrows(patched, changed)));
+    },
 
-  deleteElement: (id) => get().updateElement(id, { isDeleted: true }),
+    deleteElement: (id) => get().updateElement(id, { isDeleted: true }),
 
-  deleteElements: (ids) =>
-    get().updateElements(ids.map((id) => ({ id, changes: { isDeleted: true } }))),
+    deleteElements: (ids) =>
+      get().updateElements(ids.map((id) => ({ id, changes: { isDeleted: true } }))),
 
-  replaceElements: (elements) => set({ elements }),
+    replaceElements: (elements) => commit(elements),
 
-  reorderElements: (ids, move) =>
-    set((state) => {
-      const elements = reorder(state.elements, ids, move);
-      return elements === state.elements ? state : { elements };
-    }),
+    reorderElements: (ids, move) => commit(reorder(get().elements, ids, move)),
 
-  setDraft: (draft) => set({ draft }),
+    setDraft: (draft) => set({ draft }),
 
-  commitDraft: () => {
-    const { draft } = get();
-    if (!draft) return null;
-    if (isDegenerate(draft)) {
-      set({ draft: null });
-      return null;
-    }
-    set((state) => ({ elements: [...state.elements, draft], draft: null }));
-    return draft;
-  },
+    commitDraft: () => {
+      const { draft, elements } = get();
+      if (!draft) return null;
+      if (isDegenerate(draft)) {
+        set({ draft: null });
+        return null;
+      }
+      const next = [...elements, draft];
+      sceneBinding.write(next);
+      set({ elements: next, draft: null });
+      return draft;
+    },
 
-  cancelDraft: () => set({ draft: null }),
-}));
+    cancelDraft: () => set({ draft: null }),
+  };
+});
+
+/**
+ * Connects the store to the shared Yjs document. It starts with a private document of its own (a
+ * board on its own); joining a room attaches the room's document instead (see lib/collab/session).
+ */
+export const sceneBinding = createSceneBinding({
+  getElements: () => useSceneStore.getState().elements,
+  setElements: (elements) => useSceneStore.setState({ elements }),
+});
 
 /** Everything that should be drawn, back to front: the scene, then the element being drawn. */
 export function selectDrawOrder(state: SceneState): readonly SceneElement[] {
