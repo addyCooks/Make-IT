@@ -21,6 +21,48 @@ describe("uiStore", () => {
     expect(useUiStore.getState().activeTool).toBe("select");
   });
 
+  describe("selection", () => {
+    it("starts with nothing selected and no selection box", () => {
+      expect(useUiStore.getState().selectedIds).toEqual([]);
+      expect(useUiStore.getState().selectionBox).toBeNull();
+    });
+
+    it("remembers which elements are selected", () => {
+      useUiStore.getState().setSelection(["a", "b"]);
+      expect(useUiStore.getState().selectedIds).toEqual(["a", "b"]);
+    });
+
+    it("replaces the earlier selection", () => {
+      useUiStore.getState().setSelection(["a", "b"]);
+      useUiStore.getState().setSelection(["c"]);
+      expect(useUiStore.getState().selectedIds).toEqual(["c"]);
+    });
+
+    it("clears the selection", () => {
+      useUiStore.getState().setSelection(["a"]);
+      useUiStore.getState().clearSelection();
+      expect(useUiStore.getState().selectedIds).toEqual([]);
+    });
+
+    it("does not wake anything up when the selection is set to what it already is", () => {
+      useUiStore.getState().setSelection(["a", "b"]);
+      const before = useUiStore.getState().selectedIds;
+      useUiStore.getState().setSelection(["a", "b"]);
+      expect(useUiStore.getState().selectedIds).toBe(before);
+      useUiStore.getState().clearSelection();
+      const empty = useUiStore.getState().selectedIds;
+      useUiStore.getState().clearSelection();
+      expect(useUiStore.getState().selectedIds).toBe(empty);
+    });
+
+    it("remembers the box being dragged to select, and forgets it again", () => {
+      useUiStore.getState().setSelectionBox({ x: 1, y: 2, width: 30, height: 40 });
+      expect(useUiStore.getState().selectionBox).toEqual({ x: 1, y: 2, width: 30, height: 40 });
+      useUiStore.getState().setSelectionBox(null);
+      expect(useUiStore.getState().selectionBox).toBeNull();
+    });
+  });
+
   describe("text editing", () => {
     it("starts with no text being edited", () => {
       expect(useUiStore.getState().textEditing).toBeNull();
