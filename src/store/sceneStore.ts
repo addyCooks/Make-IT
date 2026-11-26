@@ -28,6 +28,8 @@ interface SceneActions {
   deleteElement: (id: string) => void;
   /** Hides several elements at once (see deleteElement). */
   deleteElements: (ids: readonly string[]) => void;
+  /** Swaps the whole list of elements (used by undo and redo). */
+  replaceElements: (elements: readonly SceneElement[]) => void;
   /** Moves the elements in the stacking order: to the front or back, or one step. */
   reorderElements: (ids: readonly string[], move: ZMove) => void;
   setDraft: (draft: SceneElement | null) => void;
@@ -67,6 +69,8 @@ export const useSceneStore = create<SceneState & SceneActions>((set, get) => ({
 
   deleteElements: (ids) =>
     get().updateElements(ids.map((id) => ({ id, changes: { isDeleted: true } }))),
+
+  replaceElements: (elements) => set({ elements }),
 
   reorderElements: (ids, move) =>
     set((state) => {

@@ -177,6 +177,15 @@ describe("sceneStore", () => {
     });
   });
 
+  describe("replaceElements", () => {
+    it("swaps the whole list for another one", () => {
+      state().addElement(rect("a"));
+      const next = [rect("x"), rect("y")];
+      state().replaceElements(next);
+      expect(state().elements).toBe(next);
+    });
+  });
+
   describe("reorderElements", () => {
     it("moves the picked elements in the stack", () => {
       state().addElements([rect("a"), rect("b"), rect("c")]);
