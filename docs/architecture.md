@@ -37,8 +37,10 @@ Three rules keep it simple:
 src/
   app/               Next.js routes (App Router). Pages stay thin.
   components/        UI chrome: toolbar, properties panel, dialogs. Max ~250 lines per file.
-    board/           the board screen: canvas, toolbar, zoom controls, text editor, and the
-                     hooks that turn pointer / keyboard input into pan, zoom, drawing and text
+    board/           the board screen: canvas, toolbar, zoom and undo controls, text editor, and
+                     the hooks that turn pointer / keyboard input into pan, zoom, drawing, text,
+                     selecting and editing
+      panel/         the properties panel (colours, fill, line, font, opacity)
   lib/
     geometry/        pure maths with unit tests: clamp, screen<->scene, zoom, grid, bounds, rotate,
                      snap to angle, distances, arrowheads, rounded corners
@@ -51,7 +53,10 @@ src/
                      "what did this press land on"                             (Phase 3)
     render/          draw functions: board frame, elements, rough.js drawings, pen outlines,
                      text layout, the cache and the render scheduler           (Phases 1-2)
-    history/         undo / redo                                               (Phase 4)
+    history/         undo / redo stacks, restoring an earlier scene state       (Phase 4)
+    style/           which settings apply to which elements, changing many at once,
+                     the common style of a selection, colour codes, the panel's
+                     choices                                                   (Phase 4)
     export/          PNG, SVG and .rea save/load + validation                  (Phase 5)
     collab/          scene <-> Yjs mapping                                     (Phase 7)
     branching/       diff and merge of two scenes                              (Phase 9)
@@ -150,7 +155,8 @@ screen and scene coordinates.
 | What                                          | Where                                  |
 | --------------------------------------------- | -------------------------------------- |
 | Drawing (elements)                            | Scene. Later inside a Yjs document.    |
-| Active tool, selected ids, open panels, theme | Zustand (`src/store`)                  |
+| Active tool, selected ids, last used style    | Zustand (`src/store`)                  |
+| Open panels, theme                            | Zustand (`src/store`)                  |
 | Pan and zoom                                  | Viewport (local only)                  |
 | Undo / redo                                   | `lib/history`, later Yjs `UndoManager` |
 | Accounts, boards, roles, branches, interviews | Supabase                               |
@@ -163,6 +169,23 @@ taken when the button went down, so a drag never drifts. The selection is a list
 store, and a group is always selected as a whole (Ctrl/Cmd + click picks one member). Copy puts the
 selected elements on the clipboard as JSON text (tagged `rea/elements`), so a paste also works in another
 browser tab; pasted text is checked field by field before anything is added.
+
+**How undo works (Phase 4).** The history store remembers the scene (a list of references to elements,
+which never change in place, so this costs almost nothing) and the selection from _before_ each step.
+A step is opened with `begin` and closed with `commit` (a whole drag, resize, rotation or drawn shape is
+one step; a click that changes nothing records nothing), or run in one go with `batch` (delete, group,
+paste, a typed text, a style change). Quick changes with the same key become one step, so holding an
+arrow key or dragging the opacity slider is one undo. Undo puts the old elements back **with a version
+higher than any they had**, because the drawing caches and, later, merging and collaboration rely on
+versions only going up; elements added after the step are hidden (deleted elements always stay in the
+scene), and the selection comes back with it. Phase 7 replaces this with Yjs's undo manager so that
+everyone only undoes their own changes.
+
+**Style (Phase 4).** `lib/style/properties.ts` says which setting means something for which kind of element
+(a line has no fill, only text has a font), applies a change to every selected element it fits as patches
+(a text box is measured again when its font changes) and works out what the panel shows for a selection
+(the shared value, or MIXED). The UI store keeps the **last used style**: every change in the panel is
+remembered, and new shapes and texts start from it, using only the settings their kind has.
 
 ## 6. Collaboration (Phase 7 onwards)
 

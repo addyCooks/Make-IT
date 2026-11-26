@@ -7,7 +7,7 @@ what was built, and known issues.
 - [x] Phase 1 — Canvas engine (infinite canvas, pan/zoom, coordinate maths, render loop)
 - [x] Phase 2 — Shapes with the hand-drawn look (rough.js shapes, pen, text, toolbar, hit-testing)
 - [x] Phase 3 — Selection and editing (select, move, resize, rotate, group, layers, copy/paste, bound arrows)
-- [ ] Phase 4 — Undo/redo and properties panel
+- [x] Phase 4 — Undo/redo and properties panel
 - [ ] Phase 5 — Saving, export, dark mode (IndexedDB, PNG/SVG/.rea, import, dark mode)
 - [ ] Phase 6 — Performance (culling, spatial index, FPS numbers in docs/performance.md)
 - [ ] Phase 7 — Real-time collaboration (Yjs, y-websocket server, cursors, offline)
@@ -92,3 +92,30 @@ what was built, and known issues.
   shape's edge grabbed the nearby side handle (the frame now sits 8 px out with a 6 px handle reach), and a new
   test step I added broke the step after it. I also found my own full-gate script ignored a failing command once;
   it now stops on any failure, and the Playwright suite is part of it.
+
+### Phase 4 - done
+
+- Built: undo and redo (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y, and two buttons bottom-left). A whole drag, resize,
+  rotation, drawn shape or pen stroke is one step, and so are a delete, group, duplicate, layer change, cut, paste,
+  typed text and style change; holding an arrow key or dragging the opacity slider is one step too. Undo brings
+  back deleted shapes and the selection, and versions only ever go up (the drawing caches and later merging need
+  that). The properties panel (on the right) changes stroke colour, background colour, fill style, stroke width,
+  stroke style, sloppiness, edges, opacity and, for text, font and size, for all selected elements at once. It
+  shows only the settings that fit what is selected, and shows nothing as chosen where the selection disagrees.
+  New shapes and texts start with the style used last (also when you pick it with a tool and nothing selected).
+  651 unit + 17 Playwright tests; the maths is in `src/lib/history` and `src/lib/style`.
+- Behaviour I chose without checking Excalidraw: the history keeps 100 steps; quick changes of the same kind
+  within 0.7 s become one step; stroke widths are Thin 1 / Medium 2 / Bold 4 and font sizes S 16 / M 20 / L 28 /
+  XL 36; the fill style row only appears once a background colour is set; the panel appears when a drawing tool
+  is picked (it then sets the style of the next shape); the panel is on the right so it does not cover where
+  you draw; colours are 10 swatches plus a hex box.
+- Known issues: (1) The history is a list of whole-board snapshots, per browser tab, and is empty after a reload;
+  Phase 7 replaces it with Yjs's undo manager so people only undo their own changes. (2) The last used style is
+  not saved across reloads (Phase 5 saves the board). (3) No eyedropper, no copy / paste style, no text alignment
+  setting, and a text box keeps its top-left corner when its font size changes. (4) Pen strokes have no stroke
+  style or sloppiness setting (they would not change anything). (5) The panel scrolls in very short windows, and
+  nothing is designed for phones yet. (6) The white swatches are there for dark mode, which comes in Phase 5.
+- Testing notes: end-to-end runs found two real problems that unit tests could not: the panel at the left
+  covered the place where shapes are drawn (moved to the right), and undo and Escape did nothing while the
+  opacity slider had focus (fixed with a test). The rest were mistakes in my own tests (an identity check that
+  was too strict, one wrong expected width, a step that cleared a selection the next one needed).
