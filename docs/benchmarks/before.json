@@ -1,0 +1,391 @@
+{
+  "label": "before",
+  "commit": "bb082a6",
+  "dirty": false,
+  "date": "2026-11-26T11:39:22.654Z",
+  "environment": {
+    "os": "Windows_NT 10.0.26300 (x64)",
+    "cpu": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz x 8",
+    "memoryGB": 8,
+    "node": "v22.22.3",
+    "browser": "Chromium 159.0.8154.6 (headless, Playwright)",
+    "webglRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "build": "production (next build, next start)"
+  },
+  "settings": {
+    "viewport": "1280x720, device pixel ratio 1",
+    "runsPerScenario": 5,
+    "measuredSeconds": 6,
+    "warmupSeconds": 1,
+    "seed": 20260126,
+    "shapeMix": "rectangles 34%, ellipses 18%, diamonds 8%, arrows 14%, texts 12%, pen strokes 14%"
+  },
+  "results": [
+    {
+      "scenario": "pan",
+      "shapes": 1000,
+      "runs": [
+        {
+          "fps": 59.33531117703924,
+          "p95FrameMs": 16.799999999999727,
+          "p99FrameMs": 24.22500000000029,
+          "maxFrameMs": 33.40000000000009,
+          "slowFrames": 1,
+          "frames": 357,
+          "workMeanMs": 6.074229691928926,
+          "workP95Ms": 8.7,
+          "heapMB": 13.6
+        },
+        {
+          "fps": 57.00285014250712,
+          "p95FrameMs": 32.37999999999965,
+          "p99FrameMs": 33.400000000000546,
+          "maxFrameMs": 33.5,
+          "slowFrames": 7,
+          "frames": 343,
+          "workMeanMs": 7.450437317968892,
+          "workP95Ms": 10.390000002086161,
+          "heapMB": 14.5
+        },
+        {
+          "fps": 60.00200006666889,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.800000000000182,
+          "maxFrameMs": 16.800000000000182,
+          "slowFrames": 0,
+          "frames": 361,
+          "workMeanMs": 3.7141274236183914,
+          "workP95Ms": 4.300000000745058,
+          "heapMB": 12.1
+        },
+        {
+          "fps": 56.66855561852061,
+          "p95FrameMs": 33.299999999999315,
+          "p99FrameMs": 33.400000000000546,
+          "maxFrameMs": 33.5,
+          "slowFrames": 10,
+          "frames": 341,
+          "workMeanMs": 5.853665689066533,
+          "workP95Ms": 11.600000001490116,
+          "heapMB": 13.6
+        },
+        {
+          "fps": 60.00300015000751,
+          "p95FrameMs": 16.799999999999294,
+          "p99FrameMs": 16.800000000000182,
+          "maxFrameMs": 16.800000000000182,
+          "slowFrames": 0,
+          "frames": 361,
+          "workMeanMs": 3.5058171744677664,
+          "workP95Ms": 4,
+          "heapMB": 12.1
+        }
+      ]
+    },
+    {
+      "scenario": "pan-zoomed-out",
+      "shapes": 1000,
+      "runs": [
+        {
+          "fps": 50.00166672222408,
+          "p95FrameMs": 33.399999999999636,
+          "p99FrameMs": 33.400000000000546,
+          "maxFrameMs": 33.400000000000546,
+          "slowFrames": 17,
+          "frames": 301,
+          "workMeanMs": 5.756146179444073,
+          "workP95Ms": 7.299999997019768,
+          "heapMB": 12.1
+        },
+        {
+          "fps": 52.00260013000649,
+          "p95FrameMs": 33.399999999999636,
+          "p99FrameMs": 33.400000000000546,
+          "maxFrameMs": 33.400000000000546,
+          "slowFrames": 18,
+          "frames": 313,
+          "workMeanMs": 5.5194888178247234,
+          "workP95Ms": 6.88000000044703,
+          "heapMB": 13.6
+        },
+        {
+          "fps": 49.53045790742126,
+          "p95FrameMs": 33.40000000000009,
+          "p99FrameMs": 33.400000000000574,
+          "maxFrameMs": 33.5,
+          "slowFrames": 26,
+          "frames": 299,
+          "workMeanMs": 5.822408026863002,
+          "workP95Ms": 7.7099999994039505,
+          "heapMB": 14.5
+        },
+        {
+          "fps": 47.001566718890636,
+          "p95FrameMs": 33.40000000000009,
+          "p99FrameMs": 33.400000000000546,
+          "maxFrameMs": 33.400000000000546,
+          "slowFrames": 26,
+          "frames": 283,
+          "workMeanMs": 6.064664311062005,
+          "workP95Ms": 8.689999999478458,
+          "heapMB": 14.5
+        },
+        {
+          "fps": 52.16840561352045,
+          "p95FrameMs": 33.399999999999636,
+          "p99FrameMs": 33.400000000000546,
+          "maxFrameMs": 33.400000000001455,
+          "slowFrames": 19,
+          "frames": 314,
+          "workMeanMs": 5.427707006265024,
+          "workP95Ms": 7.199999999254942,
+          "heapMB": 13.6
+        }
+      ]
+    },
+    {
+      "scenario": "zoom",
+      "shapes": 1000,
+      "runs": [
+        {
+          "fps": 59.66865562185406,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.800000000000182,
+          "maxFrameMs": 33.399999999999636,
+          "slowFrames": 1,
+          "frames": 359,
+          "workMeanMs": 4.177715877325256,
+          "workP95Ms": 5.800000000745058,
+          "heapMB": 13.6
+        },
+        {
+          "fps": 60.002000066668884,
+          "p95FrameMs": 16.799999999999272,
+          "p99FrameMs": 16.800000000000182,
+          "maxFrameMs": 16.800000000000182,
+          "slowFrames": 0,
+          "frames": 361,
+          "workMeanMs": 3.8955678672238236,
+          "workP95Ms": 5.5,
+          "heapMB": 12.8
+        },
+        {
+          "fps": 60.003000150007495,
+          "p95FrameMs": 16.800000000000182,
+          "p99FrameMs": 16.800000000000182,
+          "maxFrameMs": 16.800000000000182,
+          "slowFrames": 0,
+          "frames": 361,
+          "workMeanMs": 3.7803324098876803,
+          "workP95Ms": 5.099999997764826,
+          "heapMB": 12.8
+        },
+        {
+          "fps": 60.0030001500075,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.800000000000182,
+          "maxFrameMs": 16.800000000000182,
+          "slowFrames": 0,
+          "frames": 361,
+          "workMeanMs": 3.9421052632445774,
+          "workP95Ms": 5.399999998509884,
+          "heapMB": 12.8
+        },
+        {
+          "fps": 60.00200006666889,
+          "p95FrameMs": 16.700000000000728,
+          "p99FrameMs": 16.800000000000182,
+          "maxFrameMs": 16.80000000000109,
+          "slowFrames": 0,
+          "frames": 361,
+          "workMeanMs": 4.019390581892881,
+          "workP95Ms": 5.300000000745058,
+          "heapMB": 13.6
+        }
+      ]
+    },
+    {
+      "scenario": "pan",
+      "shapes": 5000,
+      "runs": [
+        {
+          "fps": 41.221348669448,
+          "p95FrameMs": 33.400000000000546,
+          "p99FrameMs": 33.400000000000546,
+          "maxFrameMs": 33.5,
+          "slowFrames": 45,
+          "frames": 249,
+          "workMeanMs": 17.07269076316292,
+          "workP95Ms": 21.559999998658895,
+          "heapMB": 40.1
+        },
+        {
+          "fps": 39.50131671055701,
+          "p95FrameMs": 33.400000000000546,
+          "p99FrameMs": 50,
+          "maxFrameMs": 50.100000000000364,
+          "slowFrames": 37,
+          "frames": 238,
+          "workMeanMs": 17.805462184855166,
+          "workP95Ms": 25.759999999031415,
+          "heapMB": 40.1
+        },
+        {
+          "fps": 39.50197509875494,
+          "p95FrameMs": 33.400000000000546,
+          "p99FrameMs": 33.400000000000546,
+          "maxFrameMs": 50.100000000000364,
+          "slowFrames": 48,
+          "frames": 238,
+          "workMeanMs": 17.69159663870868,
+          "workP95Ms": 22.345000000298015,
+          "heapMB": 40.1
+        },
+        {
+          "fps": 29.918223522372177,
+          "p95FrameMs": 66.59999999999948,
+          "p99FrameMs": 66.69999999999992,
+          "maxFrameMs": 83.30000000000018,
+          "slowFrames": 72,
+          "frames": 181,
+          "workMeanMs": 24.174585635449677,
+          "workP95Ms": 43.20000000298023,
+          "heapMB": 37.8
+        },
+        {
+          "fps": 32.57707969749855,
+          "p95FrameMs": 54.225000000000364,
+          "p99FrameMs": 66.69999999999982,
+          "maxFrameMs": 66.69999999999982,
+          "slowFrames": 61,
+          "frames": 197,
+          "workMeanMs": 21.85786802039912,
+          "workP95Ms": 43.280000000447004,
+          "heapMB": 35.6
+        }
+      ]
+    },
+    {
+      "scenario": "pan-zoomed-out",
+      "shapes": 5000,
+      "runs": [
+        {
+          "fps": 9.721104853848217,
+          "p95FrameMs": 150.01500000000004,
+          "p99FrameMs": 157.2380000000001,
+          "maxFrameMs": 166.69999999999982,
+          "slowFrames": 58,
+          "frames": 59,
+          "workMeanMs": 37.030508474399475,
+          "workP95Ms": 56.11999999769032,
+          "heapMB": 33.5
+        },
+        {
+          "fps": 12.597381070777388,
+          "p95FrameMs": 100.10000000000036,
+          "p99FrameMs": 116.69999999999982,
+          "maxFrameMs": 116.69999999999982,
+          "slowFrames": 76,
+          "frames": 77,
+          "workMeanMs": 28.861038960855115,
+          "workP95Ms": 43.1,
+          "heapMB": 35.6
+        },
+        {
+          "fps": 16.090104585679807,
+          "p95FrameMs": 83.30000000000018,
+          "p99FrameMs": 84.23000000000003,
+          "maxFrameMs": 100,
+          "slowFrames": 93,
+          "frames": 97,
+          "workMeanMs": 22.927835051507987,
+          "workP95Ms": 32.42000000029802,
+          "heapMB": 37.8
+        },
+        {
+          "fps": 16.529745276625285,
+          "p95FrameMs": 116.60000000000036,
+          "p99FrameMs": 133.56599999999972,
+          "maxFrameMs": 150,
+          "slowFrames": 94,
+          "frames": 101,
+          "workMeanMs": 22.48514851488837,
+          "workP95Ms": 39.899999998509884,
+          "heapMB": 33.5
+        },
+        {
+          "fps": 15.000500016667223,
+          "p95FrameMs": 109.2299999999996,
+          "p99FrameMs": 151.83699999999996,
+          "maxFrameMs": 166.69999999999982,
+          "slowFrames": 89,
+          "frames": 91,
+          "workMeanMs": 24.93956043968325,
+          "workP95Ms": 47.34999999962747,
+          "heapMB": 33.5
+        }
+      ]
+    },
+    {
+      "scenario": "zoom",
+      "shapes": 5000,
+      "runs": [
+        {
+          "fps": 37.56399175586729,
+          "p95FrameMs": 33.400000000000546,
+          "p99FrameMs": 50,
+          "maxFrameMs": 50.00000000000091,
+          "slowFrames": 52,
+          "frames": 227,
+          "workMeanMs": 18.00044052869016,
+          "workP95Ms": 26.409999999776478,
+          "heapMB": 33.5
+        },
+        {
+          "fps": 39.001300043334766,
+          "p95FrameMs": 33.400000000000546,
+          "p99FrameMs": 50,
+          "maxFrameMs": 50.100000000000364,
+          "slowFrames": 52,
+          "frames": 235,
+          "workMeanMs": 17.294915254101536,
+          "workP95Ms": 25.225000001490116,
+          "heapMB": 40.1
+        },
+        {
+          "fps": 38.334611153705126,
+          "p95FrameMs": 33.400000000000546,
+          "p99FrameMs": 50,
+          "maxFrameMs": 50.100000000000364,
+          "slowFrames": 51,
+          "frames": 231,
+          "workMeanMs": 17.440692640663613,
+          "workP95Ms": 24.500000001862645,
+          "heapMB": 33.5
+        },
+        {
+          "fps": 37.33457781926064,
+          "p95FrameMs": 33.400000000000546,
+          "p99FrameMs": 49.977000000000125,
+          "maxFrameMs": 66.59999999999945,
+          "slowFrames": 55,
+          "frames": 225,
+          "workMeanMs": 18.124888888862397,
+          "workP95Ms": 27.12000000253319,
+          "heapMB": 35.6
+        },
+        {
+          "fps": 39.39232763779004,
+          "p95FrameMs": 33.400000000000546,
+          "p99FrameMs": 44.02399999999997,
+          "maxFrameMs": 50,
+          "slowFrames": 45,
+          "frames": 238,
+          "workMeanMs": 16.910041841097705,
+          "workP95Ms": 24.25999999903142,
+          "heapMB": 35.6
+        }
+      ]
+    }
+  ]
+}
