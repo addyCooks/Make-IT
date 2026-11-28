@@ -149,7 +149,6 @@ test("a component tree turns into folders and files, downloaded as a zip", async
   await page.getByTestId("code-button").click();
   await page.getByTestId("code-mode-components").check();
   await expect(page.getByTestId("code-empty")).toBeVisible();
-  await page.mouse.click(640, 650); // back to the board: keys do not pick tools while a radio button has the focus
 
   await drawBox(page, 300, 100, ["App"]);
   await drawBox(page, 50, 400, ["Header"]);
