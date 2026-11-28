@@ -5,6 +5,7 @@ import { useInterviewStore } from "@/store/interviewStore";
 import { useUiStore } from "@/store/uiStore";
 import { ChatLog } from "./ChatLog";
 import { InterviewControls } from "./InterviewControls";
+import { InterviewSaveStatus } from "./InterviewSaveStatus";
 import { ScoreView } from "./ScoreView";
 import { useNow } from "./useNow";
 
@@ -66,6 +67,7 @@ export function InterviewPanel() {
       {status === "finished" && score ? (
         <>
           <ScoreView score={score} />
+          <InterviewSaveStatus />
           <button
             type="button"
             data-testid="interview-new"

@@ -68,6 +68,8 @@ export function createFakeSupabase({
   /** @type {Map<string, any>} */ const boards = new Map();
   /** @type {any[]} */ let members = [];
   /** @type {any[]} */ let invites = [];
+  /** Saved practice interviews (see supabase/migrations/0002_interviews.sql). @type {any[]} */
+  let interviews = [];
 
   // ------------------------------------------------------------------ accounts
   /** A new account. The pretend sign-in page reuses an account with the same name (so signing in again is the same person). */
@@ -136,6 +138,7 @@ export function createFakeSupabase({
       if (table === "boards") return [...boards.values()];
       if (table === "board_members") return members;
       if (table === "board_invites") return invites;
+      if (table === "interviews") return interviews;
       return [...users.values()].map(profileRow);
     }
     requireUser(caller);
@@ -146,6 +149,8 @@ export function createFakeSupabase({
         return members.filter((m) => roleOn(m.board_id, caller.id) !== null);
       case "board_invites":
         return invites.filter((i) => roleOn(i.board_id, caller.id) === "owner");
+      case "interviews":
+        return interviews.filter((i) => i.user_id === caller.id);
       case "profiles": {
         const mine = new Set(members.filter((m) => m.user_id === caller.id).map((m) => m.board_id));
         const visible = new Set([
@@ -311,6 +316,56 @@ export function createFakeSupabase({
         };
         invites.push(invite);
         created.push(invite);
+      } else if (table === "interviews") {
+        const allowed = [
+          "user_id",
+          "topic",
+          "minutes",
+          "started_at",
+          "ended_at",
+          "overall",
+          "result",
+          "chat",
+          "board_text",
+          "scene",
+        ];
+        for (const key of Object.keys(item))
+          if (!allowed.includes(key)) throw denied(`column ${key} of table interviews`);
+        if ((item.user_id ?? caller.id) !== caller.id) throw policy("interviews");
+        const bad = () => new HttpError(400, "23514", "new row violates check constraint");
+        const boardText = item.board_text ?? "";
+        if (typeof item.topic !== "string" || item.topic.length < 3 || item.topic.length > 120)
+          throw bad();
+        if (!Number.isInteger(item.minutes) || item.minutes < 1 || item.minutes > 180) throw bad();
+        if (typeof item.overall !== "number" || item.overall < 0 || item.overall > 10) throw bad();
+        if (
+          Number.isNaN(Date.parse(item.started_at)) ||
+          Number.isNaN(Date.parse(item.ended_at)) ||
+          Date.parse(item.ended_at) < Date.parse(item.started_at)
+        )
+          throw bad();
+        if (typeof item.result !== "object" || item.result === null || Array.isArray(item.result))
+          throw bad();
+        if (item.chat !== undefined && !Array.isArray(item.chat)) throw bad();
+        if (typeof boardText !== "string" || boardText.length > 20_000) throw bad();
+        if (item.scene != null && (typeof item.scene !== "string" || item.scene.length > 1_000_000))
+          throw bad();
+        const row = {
+          id: crypto.randomUUID(),
+          user_id: caller.id,
+          topic: item.topic,
+          minutes: item.minutes,
+          started_at: item.started_at,
+          ended_at: item.ended_at,
+          overall: item.overall,
+          result: item.result,
+          chat: item.chat ?? [],
+          board_text: boardText,
+          scene: item.scene ?? null,
+          created_at: new Date().toISOString(),
+        };
+        interviews.push(row);
+        created.push(row);
       } else {
         throw denied(`table ${table}`);
       }
@@ -390,6 +445,9 @@ export function createFakeSupabase({
     } else if (table === "board_invites") {
       gone = applyFilters(selectable("board_invites", caller), params);
       invites = invites.filter((i) => !gone.includes(i));
+    } else if (table === "interviews") {
+      gone = applyFilters(selectable("interviews", caller), params);
+      interviews = interviews.filter((i) => !gone.includes(i));
     } else {
       throw denied(`table ${table}`);
     }

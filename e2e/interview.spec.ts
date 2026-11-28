@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { createUser, signInAs, type TestUser } from "./support/accounts";
 
 // These tests talk to a PRETEND Groq (dev-backend/fakeGroq.mjs): playwright.config.ts gives the app's server a fake
 // key and the pretend address, so the real Groq and the real key are never used.
@@ -228,4 +229,124 @@ test("the interview panel and the code panel take turns on the right", async ({ 
   await page.getByTestId("interview-close").click();
   await expect(page.getByTestId("interview-panel")).toHaveCount(0);
   await expect(page.getByTestId("interview-timer")).toBeVisible(); // closing the panel does not end the interview
+});
+
+/** A browser of its own, signed in as this person (or not signed in), on the board. */
+async function boardAs(browser: Browser, user: TestUser | null) {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  if (user) await signInAs(context, user);
+  const page = await context.newPage();
+  await page.goto("/board?devtools=off");
+  await expect(page.getByTestId("board-canvas")).toHaveAttribute("data-elements", "[]");
+  return { context, page };
+}
+
+test.describe("saved interviews", () => {
+  test("a finished interview is saved to the account, listed, opened and deleted", async ({
+    browser,
+  }) => {
+    const user = await createUser("Interviewee");
+    const { context, page } = await boardAs(browser, user);
+
+    await startInterview(page, { topic: "uber", minutes: 30 });
+    await drawBox(page, 60, 150, "Rider App");
+    await ask(page);
+    await page
+      .getByTestId("interview-reply-input")
+      .fill("Riders send their location to the matching service.");
+    await page.getByTestId("interview-reply-send").click();
+    await finish(page);
+
+    await test.step("the panel says it was saved", async () => {
+      const status = page.getByTestId("interview-save-status");
+      await expect(status).toHaveAttribute("data-status", "saved");
+      await expect(status).toContainText("Saved to your account");
+    });
+
+    await test.step("it is still marked as saved after a reload (and not saved a second time)", async () => {
+      await page.reload();
+      await expect(page.getByTestId("interview-save-status")).toHaveAttribute(
+        "data-status",
+        "saved",
+      );
+    });
+
+    await test.step("the interviews page lists it", async () => {
+      await page.getByTestId("interview-history-link").click();
+      await expect(page).toHaveURL(/\/interviews$/);
+      const rows = page.getByTestId("saved-interview");
+      await expect(rows).toHaveCount(1);
+      await expect(rows.first()).toContainText("Design Uber");
+      await expect(rows.first()).toContainText("30 min");
+    });
+
+    await test.step("opening one shows the score, the chat and the board as the AI saw it", async () => {
+      await page.getByTestId("saved-interview").first().click();
+      const detail = page.getByTestId("saved-interview-detail");
+      await expect(detail).toBeVisible();
+      await expect(detail.getByTestId("interview-overall")).toBeVisible();
+      await expect(detail.getByTestId("saved-chat-line")).toHaveCount(2);
+      await expect(detail).toContainText("Rider App");
+      await expect(detail).toContainText("Riders send their location");
+    });
+
+    await test.step("the board can be downloaded to open again", async () => {
+      const download = page.waitForEvent("download");
+      await page.getByTestId("saved-interview-download").click();
+      const file = await download;
+      expect(file.suggestedFilename()).toMatch(/\.rea$/);
+      const text = Buffer.concat(await (await file.createReadStream()).toArray()).toString("utf8");
+      expect(text).toContain("Rider App");
+    });
+
+    await test.step("deleting asks first, and then it is gone", async () => {
+      await page.getByTestId("saved-interview-delete").click();
+      await page.getByTestId("saved-interview-delete-cancel").click();
+      await expect(page.getByTestId("saved-interview")).toHaveCount(1);
+      await page.getByTestId("saved-interview-delete").click();
+      await page.getByTestId("saved-interview-delete-confirm").click();
+      await expect(page.getByTestId("saved-interview")).toHaveCount(0);
+      await expect(page.getByTestId("saved-interviews-empty")).toBeVisible();
+    });
+    await context.close();
+  });
+
+  test("without an account the score still shows, with a way to sign in to save it", async ({
+    browser,
+  }) => {
+    const { context, page } = await boardAs(browser, null);
+    await startInterview(page, { topic: "rate-limiter", minutes: 30 });
+    await finish(page);
+    const status = page.getByTestId("interview-save-status");
+    await expect(status).toHaveAttribute("data-status", "not_signed_in");
+    await expect(status).toContainText("Sign in");
+    await expect(page.getByTestId("interview-overall")).toBeVisible();
+    await context.close();
+  });
+
+  test("another person never sees my interviews", async ({ browser }) => {
+    const me = await createUser("Me Interviewee");
+    const mine = await boardAs(browser, me);
+    await startInterview(mine.page, { topic: "whatsapp", minutes: 45 });
+    await finish(mine.page);
+    await expect(mine.page.getByTestId("interview-save-status")).toHaveAttribute(
+      "data-status",
+      "saved",
+    );
+
+    const other = await createUser("Somebody Else");
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await signInAs(context, other);
+    const page = await context.newPage();
+    await page.goto("/interviews");
+    await expect(page.getByTestId("saved-interviews-empty")).toBeVisible();
+    await expect(page.getByTestId("saved-interview")).toHaveCount(0);
+    await context.close();
+    await mine.context.close();
+  });
+
+  test("the interviews page asks for a sign-in", async ({ page }) => {
+    await page.goto("/interviews");
+    await expect(page.getByTestId("sign-in-panel")).toBeVisible();
+  });
 });

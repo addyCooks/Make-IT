@@ -88,6 +88,13 @@ function Dashboard({ user, api }: { user: AuthUser; api: BoardsApi }) {
           >
             My board on this computer
           </a>
+          <a
+            href="/interviews"
+            data-testid="my-interviews-link"
+            className="rounded-lg px-3 py-2 font-medium text-zinc-700 hover:bg-zinc-200 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          >
+            My practice interviews
+          </a>
           <span data-testid="signed-in-as" className="text-zinc-600 dark:text-zinc-300">
             {user.name}
           </span>
