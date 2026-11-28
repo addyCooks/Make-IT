@@ -304,6 +304,13 @@ describe("a saved board", () => {
     expect(useAccessStore.getState().role).toBe("owner");
   });
 
+  it("can start from a drawing it is given (the board that was on screen before the page changed)", () => {
+    const kept = [rect("kept-1"), rect("kept-2", 100, 0)];
+    collab().startRoom(BOARD_ROOM, { seed: kept, board: { role: "owner", token: "t" } });
+    expect(readScene(getSceneDoc(sceneBinding.doc)).map((e) => e.id)).toEqual(["kept-1", "kept-2"]);
+    expect(useSceneStore.getState().elements.map((e) => e.id)).toEqual(["kept-1", "kept-2"]);
+  });
+
   it("gives up the role when leaving, and a quick room has no role", () => {
     collab().startRoom(BOARD_ROOM, { board: { role: "viewer", token: "t" } });
     collab().leaveRoom();

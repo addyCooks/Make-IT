@@ -97,6 +97,7 @@ export const useAuthStore = create<AuthState & AuthActions>((set, get) => ({
   ...initialAuthState,
 
   connect: async (next) => {
+    if (next !== null && next === client) return; // already following this one (two screens may both ask)
     get().disconnect();
     client = next;
     if (!next) {

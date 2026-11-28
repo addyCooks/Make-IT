@@ -92,6 +92,14 @@ describe("connect", () => {
     expect(auth().accessToken).toBeNull();
   });
 
+  it("does nothing when asked again to follow the client it already follows (two screens may both ask)", async () => {
+    const fake = fakeClient(session("ada"));
+    await auth().connect(fake.client);
+    await auth().connect(fake.client);
+    expect(fake.raw.auth.onAuthStateChange).toHaveBeenCalledTimes(1);
+    expect(auth().status).toBe("signedIn");
+  });
+
   it("stops listening to the old client when it is connected to another", async () => {
     const first = fakeClient(null);
     await auth().connect(first.client);

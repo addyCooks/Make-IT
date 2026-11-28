@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLastEdited } from "./time";
+import { formatExpiry, formatLastEdited } from "./time";
 
 const NOW = Date.parse("2026-06-15T12:00:00Z");
 const ago = (ms: number) => new Date(NOW - ms).toISOString();
@@ -44,5 +44,24 @@ describe("formatLastEdited", () => {
   it("copes with something that is not a date", () => {
     expect(formatLastEdited("not a date", NOW)).toBe("unknown");
     expect(formatLastEdited("", NOW)).toBe("unknown");
+  });
+});
+
+describe("formatExpiry", () => {
+  const later = (ms: number) => new Date(NOW + ms).toISOString();
+
+  it("says how long an invite link still works", () => {
+    expect(formatExpiry(later(5 * DAY), NOW)).toBe("expires in 5 days");
+    expect(formatExpiry(later(30 * HOUR), NOW)).toBe("expires in 1 day");
+    expect(formatExpiry(later(3 * HOUR), NOW)).toBe("expires in 3 hours");
+    expect(formatExpiry(later(HOUR), NOW)).toBe("expires in 1 hour");
+    expect(formatExpiry(later(20 * MINUTE), NOW)).toBe("expires in 20 minutes");
+    expect(formatExpiry(later(10 * SECOND), NOW)).toBe("expires in 1 minute");
+  });
+
+  it("says expired once the time has passed, and unknown for nonsense", () => {
+    expect(formatExpiry(ago(1), NOW)).toBe("expired");
+    expect(formatExpiry(ago(5 * DAY), NOW)).toBe("expired");
+    expect(formatExpiry("nonsense", NOW)).toBe("unknown");
   });
 });

@@ -14,6 +14,7 @@ import { createRoomId, roomLink } from "@/lib/collab/room";
 import { joinRoom, type RoomSession } from "@/lib/collab/session";
 import type { ConnectionStatus } from "@/lib/collab/status";
 import { getCommonBounds } from "@/lib/elements/bounds";
+import type { SceneElement } from "@/lib/elements/types";
 import { fitViewport } from "@/lib/geometry/fit";
 import type { Point, Size } from "@/lib/geometry/viewport";
 import { useAccessStore } from "./accessStore";
@@ -36,8 +37,11 @@ interface CollabState {
 }
 
 interface StartOptions {
-  /** Share the board as it is now (the room starts with it). Otherwise the room's own board is shown. */
-  seed?: boolean;
+  /**
+   * Share a drawing (the room starts with it): true for the board as it is on screen now, or the
+   * elements to start from. Otherwise the room's own board is shown.
+   */
+  seed?: boolean | readonly SceneElement[];
   /**
    * A saved board (the room is named board-<id>): the person's login, which the sync server checks,
    * and their role, which decides what the screen allows. Without it the room is a quick room that
@@ -105,7 +109,9 @@ export const useCollabStore = create<CollabState & CollabActions>((set, get) => 
 
       const doc = new Y.Doc();
       if (options.seed) {
-        const drawing = useSceneStore.getState().elements.filter((element) => !element.isDeleted);
+        const drawing = (
+          options.seed === true ? useSceneStore.getState().elements : options.seed
+        ).filter((element) => !element.isDeleted);
         writeScene(getSceneDoc(doc), [], drawing, UNTRACKED_ORIGIN);
       }
       sceneBinding.attach(doc);
