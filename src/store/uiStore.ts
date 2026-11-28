@@ -16,7 +16,8 @@ export type Dialog =
   | "compare"
   | "merge"
   | "snapshots"
-  | "interview-start";
+  | "interview-start"
+  | "shortcuts";
 
 /** The text that is open in the text editor right now. */
 export interface TextEditing {

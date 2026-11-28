@@ -19,6 +19,7 @@ import { CodePanel } from "./code/CodePanel";
 import { CollabBar } from "./collab/CollabBar";
 import { RemoteCursors } from "./collab/RemoteCursors";
 import { SavedBoardBar } from "./collab/SavedBoardBar";
+import { HelpButton } from "./HelpButton";
 import { HistoryControls } from "./HistoryControls";
 import { InterviewButton } from "./interview/InterviewButton";
 import { InterviewPanel } from "./interview/InterviewPanel";
@@ -29,6 +30,7 @@ import { ExportDialog } from "./menu/ExportDialog";
 import { Menu } from "./menu/Menu";
 import { PropertiesPanel } from "./panel/PropertiesPanel";
 import { SaveStatus } from "./SaveStatus";
+import { ShortcutsDialog } from "./ShortcutsDialog";
 import { TextEditor } from "./TextEditor";
 import { ThemeToggle } from "./ThemeToggle";
 import { Toast } from "./Toast";
@@ -39,6 +41,7 @@ import { useClipboard } from "./useClipboard";
 import { useEditingShortcuts } from "./useEditingShortcuts";
 import { useRoomFromAddress } from "./useRoomFromAddress";
 import { useSavedBoardRoom, type SavedBoard } from "./useSavedBoardRoom";
+import { useShortcutHelp } from "./useShortcutHelp";
 import { useToolShortcuts } from "./useToolShortcuts";
 import { ZoomControls } from "./ZoomControls";
 
@@ -56,6 +59,7 @@ const DevTools =
 export function Board({ saved }: { saved?: SavedBoard }) {
   const containerRef = useRef<HTMLDivElement>(null);
   useToolShortcuts();
+  useShortcutHelp();
   useEditingShortcuts();
   // the head script already chose the theme; pick it up now that the page has loaded
   useEffect(() => useThemeStore.getState().syncFromPage(), []);
@@ -107,6 +111,7 @@ export function Board({ saved }: { saved?: SavedBoard }) {
       <Toast />
       {dialog === "export" && <ExportDialog />}
       {dialog === "clear" && <ClearDialog />}
+      {dialog === "shortcuts" && <ShortcutsDialog />}
       {dialog === "interview-start" && <StartDialog />}
       {showBranches && <BranchDialogs />}
       <SaveStatus status={saveStatus} />
@@ -114,6 +119,7 @@ export function Board({ saved }: { saved?: SavedBoard }) {
       <div className="absolute bottom-4 left-4 flex items-stretch gap-2">
         <HistoryControls />
         <ZoomControls getViewCenter={getViewCenter} />
+        <HelpButton />
       </div>
     </div>
   );

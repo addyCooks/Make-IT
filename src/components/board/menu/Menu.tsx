@@ -115,6 +115,9 @@ export function Menu({
           <Item testId="menu-export" onClick={choose(() => openDialog("export"))}>
             Export image…
           </Item>
+          <Item testId="menu-shortcuts" onClick={choose(() => openDialog("shortcuts"))}>
+            Keyboard shortcuts…
+          </Item>
           <div className="my-1 border-t border-zinc-200 dark:border-zinc-700" />
           <Item testId="menu-clear" onClick={choose(() => openDialog("clear"))}>
             Clear canvas…
