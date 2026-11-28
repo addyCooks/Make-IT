@@ -15,6 +15,12 @@ services:
       # Only these websites may connect. Fill it in in the Render dashboard.
       - key: ALLOWED_ORIGINS
         sync: false
+      # Saved boards: the Supabase project (Project settings > API). The service role key can do
+      # anything in the database: set it here only, never in the website's settings.
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
       # How long a room that nobody is in is kept in memory.
       - key: IDLE_ROOM_MINUTES
         value: 30

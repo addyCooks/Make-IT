@@ -1,4 +1,5 @@
 import { createSyncServer } from "./createServer.js";
+import { createSupabaseBoards } from "./supabaseBoards.js";
 
 // Settings come from the environment (on Render they are set in its dashboard; see render.yaml).
 const port = Number.parseInt(process.env.PORT ?? "1234", 10);
@@ -9,14 +10,27 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS ?? "")
   .filter(Boolean);
 const idleMinutes = Number.parseFloat(process.env.IDLE_ROOM_MINUTES ?? "10");
 
+// Saved boards (accounts and roles) need Supabase. The service role key can do anything in the
+// database, so it is only ever set here, in the server's environment, and never in the website.
+const supabaseUrl = process.env.SUPABASE_URL;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const boards =
+  supabaseUrl && serviceKey ? createSupabaseBoards({ url: supabaseUrl, serviceKey }) : undefined;
+
 const sync = createSyncServer({
   host,
   port,
   allowedOrigins,
   idleRoomMs: idleMinutes * 60 * 1000,
+  boards,
 });
 
 const listeningOn = await sync.listen();
+console.log(
+  boards
+    ? "Saved boards are on (Supabase)."
+    : "Saved boards are off: set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to turn them on. Quick rooms work.",
+);
 console.log(
   `REA sync server listening on ${host}:${listeningOn}` +
     (allowedOrigins.length > 0
