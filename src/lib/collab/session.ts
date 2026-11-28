@@ -35,6 +35,11 @@ export interface JoinOptions {
   network?: NetworkSource;
   /** Also pass changes between tabs of the same browser directly (default true). */
   useBroadcastChannel?: boolean;
+  /**
+   * The login token of a signed-in person, for a saved board: the sync server checks it (and that the
+   * person is on the board) before it lets them in.
+   */
+  authToken?: string;
   /** Only for tests, which run without a browser. */
   WebSocketPolyfill?: typeof WebSocket;
 }
@@ -54,6 +59,8 @@ export interface RoomSession {
   /** Tell the others where your mouse is (scene coordinates), or null when it left the board. */
   setCursor: (cursor: Point | null) => void;
   setIdentity: (identity: Identity) => void;
+  /** A fresh login token (Supabase renews it about every hour), used from the next connection on. */
+  setAuthToken: (token: string) => void;
   /** Resolves once the copy kept in this browser has been loaded. */
   whenReady: () => Promise<void>;
   /** Disconnects and lets go of everything. The document and the board stay as they are. */
@@ -102,6 +109,7 @@ export function joinRoom(options: JoinOptions): RoomSession {
     connect: network.isOnline(),
     disableBc: options.useBroadcastChannel === false,
     WebSocketPolyfill: options.WebSocketPolyfill,
+    params: options.authToken ? { token: options.authToken } : {},
   });
   provider.awareness.setLocalState(toPresence(identity, null));
 
@@ -174,6 +182,14 @@ export function joinRoom(options: JoinOptions): RoomSession {
     setIdentity(next) {
       identity = next;
       provider.awareness.setLocalStateField("user", { name: next.name, color: next.color });
+    },
+    setAuthToken(token) {
+      provider.params.token = token; // read again each time it connects
+      // a connection that was refused for the old token is tried again at once
+      if (!left && network.isOnline() && !provider.wsconnected) {
+        provider.disconnect();
+        provider.connect();
+      }
     },
     whenReady: () => (copy ? copy.whenSynced.then(() => undefined) : Promise.resolve()),
     leave() {

@@ -6,6 +6,7 @@ import type { RoomSession } from "@/lib/collab/session";
 import type { ConnectionStatus } from "@/lib/collab/status";
 import { createElement } from "@/lib/elements/create";
 import { isValidRoomId } from "@/lib/collab/room";
+import { useAccessStore, initialAccessState } from "./accessStore";
 import { initialCollabState, useCollabStore } from "./collabStore";
 import { initialHistoryState, useHistoryStore } from "./historyStore";
 import { initialSceneState, sceneBinding, useSceneStore } from "./sceneStore";
@@ -32,6 +33,7 @@ function makeFakeSession(roomId: string, doc: Y.Doc) {
     onSynced: (l: () => void) => (syncListeners.add(l), () => syncListeners.delete(l)),
     setCursor: vi.fn(),
     setIdentity: vi.fn(),
+    setAuthToken: vi.fn(),
     whenReady: () => Promise.resolve(),
     leave: vi.fn(),
   } satisfies RoomSession;
@@ -75,6 +77,7 @@ beforeEach(() => {
   useViewportStore.setState(initialViewportState);
   useHistoryStore.setState(initialHistoryState);
   useCollabStore.setState(initialCollabState);
+  useAccessStore.setState(initialAccessState);
 });
 
 describe("startRoom", () => {
@@ -246,5 +249,59 @@ describe("cursor and name", () => {
     collab().rename("   ");
     expect(collab().identity).toEqual(before);
     expect(live().session.setIdentity).not.toHaveBeenCalled();
+  });
+});
+
+describe("a saved board", () => {
+  const BOARD_ROOM = "board-3f2b8c1e-5a4d-4c3b-9e2f-1a2b3c4d5e6f";
+
+  it("joins with the login and takes the role the person has on the board", () => {
+    collab().startRoom(BOARD_ROOM, { board: { role: "viewer", token: "login-token" } });
+    expect(joinRoom.mock.calls[0][0]).toMatchObject({
+      roomId: BOARD_ROOM,
+      authToken: "login-token",
+    });
+    expect(useAccessStore.getState().role).toBe("viewer");
+  });
+
+  it("starts from what the server has, not from the board that was on screen", () => {
+    useSceneStore.getState().addElement(rect("local"));
+    collab().startRoom(BOARD_ROOM, { board: { role: "editor", token: "t" } });
+    expect(useSceneStore.getState().elements).toEqual([]);
+  });
+
+  it("can start a new saved board from the board on screen (save to my boards)", () => {
+    useSceneStore.getState().addElement(rect("mine"));
+    collab().startRoom(BOARD_ROOM, { seed: true, board: { role: "owner", token: "t" } });
+    expect(readScene(getSceneDoc(sceneBinding.doc)).map((e) => e.id)).toEqual(["mine"]);
+    expect(useAccessStore.getState().role).toBe("owner");
+  });
+
+  it("gives up the role when leaving, and a quick room has no role", () => {
+    collab().startRoom(BOARD_ROOM, { board: { role: "viewer", token: "t" } });
+    collab().leaveRoom();
+    expect(useAccessStore.getState().role).toBeNull();
+    collab().startRoom(BOARD_ROOM, { board: { role: "viewer", token: "t" } });
+    collab().startRoom("room-store-quick1");
+    expect(useAccessStore.getState().role).toBeNull();
+  });
+
+  it("passes a fresh login on to the connection", () => {
+    collab().setAuthToken("nothing-yet"); // no room: nothing happens
+    collab().startRoom(BOARD_ROOM, { board: { role: "editor", token: "old" } });
+    collab().setAuthToken("renewed");
+    expect(live().session.setAuthToken).toHaveBeenCalledWith("renewed");
+  });
+
+  it("follows a change of role while on the board", () => {
+    collab().startRoom(BOARD_ROOM, { board: { role: "editor", token: "t" } });
+    collab().setBoardRole("viewer");
+    expect(useAccessStore.getState().role).toBe("viewer");
+  });
+
+  it("does not give a role to a board that has none", () => {
+    collab().startRoom("room-store-quick2");
+    collab().setBoardRole("viewer");
+    expect(useAccessStore.getState().role).toBeNull();
   });
 });

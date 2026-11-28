@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { create } from "zustand";
+import type { Role } from "@/lib/boards/permissions";
 import { UNTRACKED_ORIGIN, getSceneDoc, writeScene } from "@/lib/collab/sceneDoc";
 import {
   loadIdentity,
@@ -15,6 +16,7 @@ import type { ConnectionStatus } from "@/lib/collab/status";
 import { getCommonBounds } from "@/lib/elements/bounds";
 import { fitViewport } from "@/lib/geometry/fit";
 import type { Point, Size } from "@/lib/geometry/viewport";
+import { useAccessStore } from "./accessStore";
 import { sceneBinding, useSceneStore } from "./sceneStore";
 import { useUiStore } from "./uiStore";
 import { useViewportStore } from "./viewportStore";
@@ -36,6 +38,12 @@ interface CollabState {
 interface StartOptions {
   /** Share the board as it is now (the room starts with it). Otherwise the room's own board is shown. */
   seed?: boolean;
+  /**
+   * A saved board (the room is named board-<id>): the person's login, which the sync server checks,
+   * and their role, which decides what the screen allows. Without it the room is a quick room that
+   * anybody with the link may draw on.
+   */
+  board?: { token: string; role: Role };
   /** The size of the board on screen, to fit the view to a room that somebody else started. */
   screen?: () => Size | null;
 }
@@ -50,6 +58,10 @@ interface CollabActions {
   /** Tells the others where your mouse is (scene coordinates), or that it left the board. */
   setCursor: (point: Point | null) => void;
   rename: (name: string) => void;
+  /** A renewed login (Supabase renews it about every hour). */
+  setAuthToken: (token: string) => void;
+  /** The role on a saved board changed (somebody made you an editor, say). Does nothing in other rooms. */
+  setBoardRole: (role: Role) => void;
 }
 
 export const initialCollabState: CollabState = {
@@ -99,11 +111,14 @@ export const useCollabStore = create<CollabState & CollabActions>((set, get) => 
       sceneBinding.attach(doc);
       if (!options.seed) useUiStore.getState().clearSelection();
 
+      useAccessStore.getState().setRole(options.board?.role ?? null);
+
       const joined = joinRoom({
         roomId,
         serverUrl: process.env.NEXT_PUBLIC_SYNC_URL ?? DEFAULT_SYNC_URL,
         identity,
         doc,
+        authToken: options.board?.token,
       });
       session = joined;
       stopListening = [
@@ -143,10 +158,17 @@ export const useCollabStore = create<CollabState & CollabActions>((set, get) => 
 
     leaveRoom: () => {
       stop();
+      useAccessStore.getState().setRole(null);
       set({ roomId: null, status: null, peers: [] });
     },
 
     setCursor: (point) => session?.setCursor(point),
+
+    setAuthToken: (token) => session?.setAuthToken(token),
+
+    setBoardRole: (role) => {
+      if (useAccessStore.getState().role !== null) useAccessStore.getState().setRole(role);
+    },
 
     rename: (name) => {
       const clean = sanitizeName(name);

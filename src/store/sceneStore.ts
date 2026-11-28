@@ -6,6 +6,7 @@ import type { SceneElement } from "@/lib/elements/types";
 import { isDegenerate } from "@/lib/elements/validity";
 import { applyPatches, type ElementPatch } from "@/lib/scene/patch";
 import { reorder, type ZMove } from "@/lib/scene/zOrder";
+import { canEditNow } from "./accessStore";
 
 interface SceneState {
   /** Every element of the board, back to front. Deleted ones stay here, hidden (see isDeleted). */
@@ -50,7 +51,7 @@ export const initialSceneState: SceneState = { elements: [], draft: null };
 export const useSceneStore = create<SceneState & SceneActions>((set, get) => {
   /** Shows `next` and writes it into the shared document. */
   const commit = (next: readonly SceneElement[]) => {
-    if (next === get().elements) return;
+    if (next === get().elements || !canEditNow()) return; // a viewer's changes go nowhere
     sceneBinding.write(next);
     set({ elements: next });
   };
@@ -84,11 +85,15 @@ export const useSceneStore = create<SceneState & SceneActions>((set, get) => {
 
     reorderElements: (ids, move) => commit(reorder(get().elements, ids, move)),
 
-    setDraft: (draft) => set({ draft }),
+    setDraft: (draft) => set({ draft: canEditNow() ? draft : null }),
 
     commitDraft: () => {
       const { draft, elements } = get();
       if (!draft) return null;
+      if (!canEditNow()) {
+        set({ draft: null });
+        return null;
+      }
       if (isDegenerate(draft)) {
         set({ draft: null });
         return null;

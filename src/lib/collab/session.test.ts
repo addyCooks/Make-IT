@@ -8,8 +8,8 @@ type Server = ReturnType<typeof createSyncServer>;
 const servers: Server[] = [];
 const sessions: RoomSession[] = [];
 
-async function startServer() {
-  const server = createSyncServer({ host: "127.0.0.1", port: 0 });
+async function startServer(boards?: NonNullable<Parameters<typeof createSyncServer>[0]>["boards"]) {
+  const server = createSyncServer({ host: "127.0.0.1", port: 0, boards });
   servers.push(server);
   const port = await server.listen();
   return `ws://127.0.0.1:${port}`;
@@ -185,6 +185,39 @@ describe("joinRoom", () => {
       const url = await startServer();
       const { session } = join(url, "room-session-11", { persistence: null });
       await expect(session.whenReady()).resolves.toBeUndefined();
+    });
+  });
+
+  describe("a saved board", () => {
+    const BOARD_ROOM = "board-3f2b8c1e-5a4d-4c3b-9e2f-1a2b3c4d5e6f";
+    const boards = {
+      authorize: async (_board: string, token: string) =>
+        token === "good-token" ? { userId: "ada", role: "editor" } : null,
+      roleOf: async () => "editor",
+      load: async () => null,
+      save: async () => {},
+    };
+
+    it("sends the login with the connection, and connects when the server accepts it", async () => {
+      const url = await startServer(boards);
+      const { session } = join(url, BOARD_ROOM, { authToken: "good-token" });
+      await until(() => session.getStatus() === "connected", "to connect");
+    });
+
+    it("does not get in with a login the server does not accept", async () => {
+      const url = await startServer(boards);
+      const { session } = join(url, BOARD_ROOM, { authToken: "wrong" });
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(session.getStatus()).not.toBe("connected");
+    });
+
+    it("can be given a fresh login for the next connection (the old one expired)", async () => {
+      const url = await startServer(boards);
+      const { session } = join(url, BOARD_ROOM, { authToken: "expired" });
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(session.getStatus()).not.toBe("connected");
+      session.setAuthToken("good-token");
+      await until(() => session.getStatus() === "connected", "to connect with the new login");
     });
   });
 
