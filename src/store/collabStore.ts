@@ -157,8 +157,13 @@ export const useCollabStore = create<CollabState & CollabActions>((set, get) => 
     },
 
     leaveRoom: () => {
+      if (session === null && get().roomId === null) return; // not in a room: nothing to give up
       stop();
       useAccessStore.getState().setRole(null);
+      // the room's drawing goes from the screen (a fresh private document takes its place), so a personal
+      // board can be put back
+      sceneBinding.attach(new Y.Doc());
+      useUiStore.getState().clearSelection();
       set({ roomId: null, status: null, peers: [] });
     },
 

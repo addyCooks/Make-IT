@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type { Box } from "@/lib/geometry/box";
 import { DEFAULT_STYLE, type ElementStyle, type StyleChange } from "@/lib/style/properties";
 import type { Tool } from "@/lib/tools/tools";
+import { canEditNow } from "./accessStore";
 
 export type { Tool };
 
@@ -67,11 +68,16 @@ const sameIds = (a: readonly string[], b: readonly string[]) =>
  */
 export const useUiStore = create<UiState & UiActions>((set, get) => ({
   ...initialUiState,
-  setActiveTool: (tool) =>
+  setActiveTool: (tool) => {
+    // a viewer can look around and select, but not draw
+    if (tool !== "select" && tool !== "hand" && !canEditNow()) return;
     // picking a tool to draw (or the hand) leaves the selection behind; Selection itself keeps it
-    set(tool === "select" ? { activeTool: tool } : { activeTool: tool, selectedIds: [] }),
+    set(tool === "select" ? { activeTool: tool } : { activeTool: tool, selectedIds: [] });
+  },
   resetTool: () => set({ activeTool: "select" }),
-  startTextEditing: (editing) => set({ textEditing: editing }),
+  startTextEditing: (editing) => {
+    if (canEditNow()) set({ textEditing: editing });
+  },
   stopTextEditing: () => set({ textEditing: null }),
   setSelection: (ids) => {
     if (!sameIds(get().selectedIds, ids)) set({ selectedIds: [...ids] });

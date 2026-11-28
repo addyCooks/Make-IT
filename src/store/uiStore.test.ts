@@ -1,10 +1,45 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { DEFAULT_STYLE } from "@/lib/style/properties";
+import { initialAccessState, useAccessStore } from "./accessStore";
 import { initialUiState, useUiStore } from "./uiStore";
 
 describe("uiStore", () => {
   beforeEach(() => {
     useUiStore.setState(initialUiState);
+    useAccessStore.setState(initialAccessState);
+  });
+
+  describe("for a viewer of a saved board", () => {
+    beforeEach(() => useAccessStore.getState().setRole("viewer"));
+
+    it("can pick the selection and hand tools only", () => {
+      useUiStore.getState().setActiveTool("hand");
+      expect(useUiStore.getState().activeTool).toBe("hand");
+      useUiStore.getState().setActiveTool("select");
+      for (const tool of [
+        "rectangle",
+        "diamond",
+        "ellipse",
+        "line",
+        "arrow",
+        "pen",
+        "text",
+      ] as const) {
+        useUiStore.getState().setActiveTool(tool);
+        expect(useUiStore.getState().activeTool).toBe("select");
+      }
+    });
+
+    it("can not start typing text", () => {
+      useUiStore.getState().startTextEditing({ elementId: null, x: 0, y: 0, initialText: "" });
+      expect(useUiStore.getState().textEditing).toBeNull();
+    });
+
+    it("can draw again as an editor", () => {
+      useAccessStore.getState().setRole("editor");
+      useUiStore.getState().setActiveTool("rectangle");
+      expect(useUiStore.getState().activeTool).toBe("rectangle");
+    });
   });
 
   it("starts with the select tool", () => {

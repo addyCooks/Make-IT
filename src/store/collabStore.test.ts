@@ -211,6 +211,33 @@ describe("shareBoard", () => {
 });
 
 describe("leaveRoom", () => {
+  it("clears the room's drawing from the screen, so a personal board can be put back in its place", () => {
+    collab().startRoom("room-store-leave1");
+    const room = getSceneDoc(sceneBinding.doc);
+    Y.applyUpdate(
+      sceneBinding.doc,
+      (() => {
+        const other = new Y.Doc();
+        Y.applyUpdate(other, Y.encodeStateAsUpdate(sceneBinding.doc));
+        const scene = getSceneDoc(other);
+        scene.doc.transact(() => {
+          scene.elements.set(
+            "shape",
+            new Y.Map(Object.entries({ ...rect("shape") }).filter(([k]) => k !== "version")),
+          );
+          scene.order.push(["shape"]);
+        });
+        return Y.encodeStateAsUpdate(other, Y.encodeStateVector(sceneBinding.doc));
+      })(),
+      "remote",
+    );
+    expect(room.order.length).toBe(1);
+    expect(useSceneStore.getState().elements).toHaveLength(1);
+    collab().leaveRoom();
+    expect(useSceneStore.getState().elements).toEqual([]);
+    expect(sceneBinding.doc).not.toBe(room.doc);
+  });
+
   it("lets go of the session and forgets the room", () => {
     collab().startRoom("room-store-013");
     const { session } = live();
