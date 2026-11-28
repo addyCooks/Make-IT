@@ -6,12 +6,15 @@ import { useAuthBoot } from "@/components/boards/useAuth";
 import { can } from "@/lib/boards/permissions";
 import type { Point } from "@/lib/geometry/viewport";
 import { useAccessStore } from "@/store/accessStore";
+import { useCodeStore } from "@/store/codeStore";
 import { useCollabStore } from "@/store/collabStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useUiStore } from "@/store/uiStore";
 import { BranchButton } from "./branches/BranchButton";
 import { BranchDialogs } from "./branches/BranchDialogs";
 import { Canvas } from "./Canvas";
+import { CodeButton } from "./code/CodeButton";
+import { CodePanel } from "./code/CodePanel";
 import { CollabBar } from "./collab/CollabBar";
 import { RemoteCursors } from "./collab/RemoteCursors";
 import { SavedBoardBar } from "./collab/SavedBoardBar";
@@ -70,6 +73,7 @@ export function Board({ saved }: { saved?: SavedBoard }) {
   const dialog = useUiStore((state) => state.dialog);
   const role = useAccessStore((state) => state.role);
   const canEdit = role === null || can(role, "edit");
+  const codeOpen = useCodeStore((state) => state.open);
   const inRoom = useCollabStore((state) => state.roomId !== null);
   // branches belong to the board that lives in this browser, not to a room or a saved board
   const showBranches = !saved && !inRoom;
@@ -82,11 +86,13 @@ export function Board({ saved }: { saved?: SavedBoard }) {
       <div className="absolute top-4 left-4 flex items-center gap-2">
         <Menu getScreenSize={getScreenSize} />
         <ThemeToggle />
+        <CodeButton />
         {showBranches && <BranchButton />}
       </div>
       {saved ? <SavedBoardBar saved={saved} /> : <CollabBar getScreenSize={getScreenSize} />}
       <Toolbar />
-      {canEdit && <PropertiesPanel />}
+      {canEdit && !codeOpen && <PropertiesPanel />}
+      {codeOpen && <CodePanel />}
       <Toast />
       {dialog === "export" && <ExportDialog />}
       {dialog === "clear" && <ClearDialog />}
