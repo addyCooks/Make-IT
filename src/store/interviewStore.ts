@@ -5,9 +5,21 @@ import type { InterviewScore } from "@/lib/ai/score";
 import type { InterviewContext } from "@/lib/ai/types";
 import { isScore, requestQuestion, requestScore } from "@/lib/interview/api";
 import { minutesLeft } from "@/lib/interview/time";
+import {
+  InterviewsError,
+  createInterviewsApi,
+  friendlyInterviewMessage,
+  type InterviewToSave,
+} from "@/lib/interviews/api";
+import { getSupabase } from "@/lib/supabase/client";
+import { useAuthStore } from "./authStore";
+import { currentBoardText } from "./boardText";
 import { useSceneStore } from "./sceneStore";
 
 export type InterviewStatus = "idle" | "running" | "scoring" | "finished";
+
+/** Where saving a finished interview to the account stands. */
+export type SaveStatus = "idle" | "saving" | "saved" | "not_signed_in" | "failed";
 
 /** One thing said in the chat. */
 export interface ChatEntry {
@@ -36,6 +48,10 @@ interface InterviewState {
   score: InterviewScore | null;
   /** The board as the AI saw it when it was scored. */
   boardText: string;
+  saveStatus: SaveStatus;
+  /** The id of the saved copy in the account, once it is saved. */
+  savedId: string | null;
+  saveError: string | null;
 }
 
 interface InterviewActions {
@@ -48,6 +64,8 @@ interface InterviewActions {
   reply: (text: string) => void;
   /** Ends the interview and asks for the score. */
   finish: () => Promise<void>;
+  /** Saves the finished interview to the account (this happens by itself when somebody is signed in). */
+  saveNow: () => Promise<void>;
   /** Puts the interview away (running or finished) and closes the panel. */
   reset: () => void;
   clearError: () => void;
@@ -68,6 +86,9 @@ export const initialInterviewState: InterviewState = {
   error: null,
   score: null,
   boardText: "",
+  saveStatus: "idle",
+  savedId: null,
+  saveError: null,
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -87,6 +108,12 @@ interface Deps {
   describeBoard: () => string;
   /** Where the interview is kept over a reload; null when there is none. */
   storage: KeyValueStore | null;
+  /** Is somebody signed in (so a finished interview can be saved)? */
+  isSignedIn: () => boolean;
+  /** The board on screen as a .rea file's text, to keep a copy with the interview; null for none. */
+  boardScene: () => string | null;
+  /** Saves a finished interview in the account and gives back its id. */
+  save: (interview: InterviewToSave) => Promise<string>;
 }
 
 function browserStorage(): KeyValueStore | null {
@@ -102,9 +129,32 @@ const defaultDeps = (): Deps => ({
   now: () => Date.now(),
   describeBoard: () => describeDiagram(useSceneStore.getState().elements),
   storage: browserStorage(),
+  isSignedIn: () => useAuthStore.getState().user !== null,
+  boardScene: () => {
+    try {
+      return currentBoardText();
+    } catch {
+      return null;
+    }
+  },
+  save: async (interview) => {
+    const client = getSupabase();
+    if (!client) {
+      throw new InterviewsError(
+        "failed",
+        "Accounts are not set up, so interviews can not be saved.",
+      );
+    }
+    return createInterviewsApi(client, () => useAuthStore.getState().user?.id ?? null).save(
+      interview,
+    );
+  },
 });
 
 let deps: Deps = defaultDeps();
+
+/** The board as it was when the interview ended (kept for saving; it can be large, so it is not in the state). */
+let finishedScene: string | null = null;
 
 export function configureInterview(changes: Partial<Deps>): void {
   deps = { ...deps, ...changes };
@@ -131,6 +181,7 @@ function persist(state: InterviewState): void {
     if (!deps.storage) return;
     const { status, topic, totalMinutes, startedAt, endsAt, endedAt, chat, score, boardText } =
       state;
+    const { savedId } = state;
     deps.storage.setItem(
       INTERVIEW_STORAGE_KEY,
       JSON.stringify({
@@ -144,6 +195,7 @@ function persist(state: InterviewState): void {
         chat,
         score,
         boardText,
+        savedId,
       }),
     );
   } catch {
@@ -197,6 +249,7 @@ function readKept(): Partial<InterviewState> | null {
       chat: kept.chat,
       score,
       boardText: kept.boardText,
+      savedId: typeof kept.savedId === "string" ? kept.savedId : null,
     };
   } catch {
     return null;
@@ -279,19 +332,56 @@ export const useInterviewStore = create<InterviewState & InterviewActions>((set,
       const result = await requestScore(request, deps.fetch);
       if (get().status !== "scoring") return; // put away meanwhile
       if (result.ok) {
+        finishedScene = deps.boardScene();
         set({
           status: "finished",
           score: result.score,
           endedAt: deps.now(),
           boardText: request.diagramText,
+          saveStatus: "idle",
+          savedId: null,
+          saveError: null,
         });
         persist(get());
+        void get().saveNow();
       } else {
         set({ status: "running", error: result.error.message });
       }
     },
 
+    saveNow: async () => {
+      const now = get();
+      if (now.status !== "finished" || !now.score) return;
+      if (now.saveStatus === "saving" || now.saveStatus === "saved") return;
+      if (!deps.isSignedIn()) {
+        set({ saveStatus: "not_signed_in", saveError: null });
+        return;
+      }
+      const endedAt = now.endedAt ?? deps.now();
+      set({ saveStatus: "saving", saveError: null });
+      const stillThis = () => get().status === "finished" && get().endedAt === now.endedAt;
+      try {
+        const id = await deps.save({
+          topic: now.topic,
+          minutes: now.totalMinutes,
+          startedAt: now.startedAt,
+          endedAt,
+          score: now.score,
+          chat: now.chat,
+          boardText: now.boardText,
+          scene: finishedScene ?? deps.boardScene(),
+        });
+        if (!stillThis()) return; // put away meanwhile
+        set({ saveStatus: "saved", savedId: id });
+        persist(get());
+      } catch (error) {
+        if (!stillThis()) return;
+        set({ saveStatus: "failed", saveError: friendlyInterviewMessage(error) });
+      }
+    },
+
     reset: () => {
+      finishedScene = null;
       set({ ...initialInterviewState });
       try {
         deps.storage?.removeItem(INTERVIEW_STORAGE_KEY);
@@ -304,7 +394,14 @@ export const useInterviewStore = create<InterviewState & InterviewActions>((set,
 
     hydrate: () => {
       const kept = readKept();
-      if (kept) set({ ...initialInterviewState, ...kept, panelOpen: true });
+      if (kept) {
+        set({
+          ...initialInterviewState,
+          ...kept,
+          saveStatus: kept.savedId ? "saved" : "idle",
+          panelOpen: true,
+        });
+      }
     },
   };
 });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { InterviewScore } from "@/lib/ai/score";
+import type { InterviewToSave } from "@/lib/interviews/api";
 import {
   INTERVIEW_STORAGE_KEY,
   configureInterview,
@@ -34,7 +35,16 @@ function setup() {
   const clock = { now: 1_000_000 };
   const board = { text: "The board is empty." };
   const files = new Map<string, string>();
+  const saved: InterviewToSave[] = [];
+  const account = { signedIn: true, failWith: null as string | null };
   configureInterview({
+    isSignedIn: () => account.signedIn,
+    boardScene: () => '{"scene":"text"}',
+    save: async (interview) => {
+      saved.push(interview);
+      if (account.failWith) throw new Error(account.failWith);
+      return `saved-${saved.length}`;
+    },
     fetch: (async (url: string, init: RequestInit) => {
       sent.push({ url, body: JSON.parse(String(init.body)) });
       const next = answers.shift();
@@ -56,7 +66,7 @@ function setup() {
         headers: { "content-type": "application/json" },
       }),
     );
-  return { sent, say, clock, board, files };
+  return { sent, say, clock, board, files, saved, account };
 }
 
 const state = () => useInterviewStore.getState();
@@ -409,5 +419,109 @@ describe("keeping the interview over a reload", () => {
     await state().ask();
     expect(state().chat).toHaveLength(1);
     state().hydrate();
+  });
+});
+
+describe("saving a finished interview to the account", () => {
+  async function finished() {
+    const kit = setup();
+    state().start("Design WhatsApp", 45);
+    state().reply("I will use WebSockets.");
+    kit.clock.now += 20 * 60_000;
+    kit.board.text = "Board summary: 2 components, 1 connection.";
+    kit.say({ score: SCORE });
+    await state().finish();
+    return kit;
+  }
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it("saves it as soon as the score is in, when somebody is signed in", async () => {
+    const { saved, clock } = await finished();
+    await settle();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({
+      topic: "Design WhatsApp",
+      minutes: 45,
+      endedAt: clock.now,
+      score: SCORE,
+      boardText: "Board summary: 2 components, 1 connection.",
+      scene: '{"scene":"text"}',
+    });
+    expect(saved[0].chat.map((c) => c.text)).toEqual(["I will use WebSockets."]);
+    expect(state()).toMatchObject({ saveStatus: "saved", savedId: "saved-1", saveError: null });
+  });
+
+  it("says so, and does not try, when nobody is signed in; saving later works", async () => {
+    const kit = setup();
+    kit.account.signedIn = false;
+    state().start("Design Uber", 30);
+    kit.say({ score: SCORE });
+    await state().finish();
+    await settle();
+    expect(kit.saved).toHaveLength(0);
+    expect(state().saveStatus).toBe("not_signed_in");
+
+    kit.account.signedIn = true;
+    await state().saveNow();
+    expect(kit.saved).toHaveLength(1);
+    expect(state().saveStatus).toBe("saved");
+  });
+
+  it("keeps the reason when saving fails, and can be tried again", async () => {
+    const kit = setup();
+    kit.account.failWith = "The database said no.";
+    state().start("Design Uber", 30);
+    kit.say({ score: SCORE });
+    await state().finish();
+    await settle();
+    expect(state().saveStatus).toBe("failed");
+    expect(state().saveError).toBeTruthy();
+    expect(state().status).toBe("finished"); // the score is still there
+
+    kit.account.failWith = null;
+    await state().saveNow();
+    expect(state()).toMatchObject({ saveStatus: "saved", saveError: null });
+    expect(kit.saved).toHaveLength(2);
+  });
+
+  it("does not save the same interview twice", async () => {
+    const kit = await finished();
+    await settle();
+    await state().saveNow();
+    await state().saveNow();
+    expect(kit.saved).toHaveLength(1);
+  });
+
+  it("has nothing to save before the interview is finished", async () => {
+    const kit = setup();
+    state().start("Design Uber", 30);
+    await state().saveNow();
+    expect(kit.saved).toHaveLength(0);
+    expect(state().saveStatus).toBe("idle");
+  });
+
+  it("forgets it was saved when the interview is put away, and remembers it over a reload", async () => {
+    const kit = await finished();
+    await settle();
+    const raw = kit.files.get(INTERVIEW_STORAGE_KEY)!;
+    expect(JSON.parse(raw).savedId).toBe("saved-1");
+
+    useInterviewStore.setState(initialInterviewState);
+    kit.files.set(INTERVIEW_STORAGE_KEY, raw);
+    state().hydrate();
+    expect(state()).toMatchObject({ saveStatus: "saved", savedId: "saved-1" });
+
+    state().reset();
+    expect(state()).toMatchObject({ saveStatus: "idle", savedId: null });
+  });
+
+  it("does not leave a half-way state behind when the interview is put away while saving", async () => {
+    const kit = setup();
+    state().start("Design Uber", 30);
+    kit.say({ score: SCORE });
+    await state().finish();
+    state().reset();
+    await settle();
+    expect(state()).toMatchObject({ status: "idle", saveStatus: "idle", savedId: null });
   });
 });
