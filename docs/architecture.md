@@ -70,7 +70,8 @@ src/
     storage/         autosave scheduler, saved-board loading, IndexedDB storage (Phase 5)
     collab/          scene <-> Yjs mapping, the store binding, undo, rooms, presence,
                      identity and connection status                            (Phase 7)
-    branching/       diff and merge of two scenes                              (Phase 9)
+    branching/       diff, three-way merge, branches and snapshots in storage,
+                     the compare view's outlines                               (Phase 9)
     codegen/         diagram -> SQL / Prisma / folder structure                (Phase 10)
     ai/              prompts.ts, diagram-to-text, Claude client (server only)  (Phase 11)
   store/             Zustand stores (UI state only)
@@ -81,7 +82,7 @@ dev-backend/         a pretend Supabase for development and the tests           
 docs/                notes, this file, progress, performance numbers, deploy steps
 ```
 
-Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render,scene,history,style,export,storage,spatial,perf,dev,collab,boards,supabase,auth}`,
+Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render,scene,history,style,export,storage,spatial,perf,dev,collab,boards,supabase,auth,branching}`,
 `src/store`, `e2e` and `bench` exist. The other folders are created when their phase needs them, not before.
 
 Unit tests sit next to the code (`clamp.ts` + `clamp.test.ts`). Browser tests live in `e2e/`.
@@ -322,8 +323,11 @@ server too, not only in the UI (Phase 8). How to run and deploy it: `docs/collab
 
 All three read the scene as plain data:
 
-- **Branching** (Phase 9) compares two scenes by element `id` and `version`: only in B = added, only in
-  A = removed, same id with different version = changed. Merge asks the user about elements changed on both sides.
+- **Branching** (Phase 9) compares two scenes by element `id`: only in B = added, only in A = removed, same id
+  with different content = changed. (Content, not `version`: a version is a counter that each browser keeps for
+  itself, so it can not tell two browsers' edits apart.) Merge is three-way, using the board as it was when the
+  branch was made as the common ancestor, and asks the user about elements changed on both sides. Branches of
+  the personal board live in the browser's IndexedDB next to the autosave. See `docs/branching.md`.
 - **Diagram to code** (Phase 10) is pure logic (no AI): parse the scene, then generate SQL, Prisma or
   files.
 - **AI interviewer** (Phase 11): a pure function turns the scene into a short text description. A

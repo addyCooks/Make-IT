@@ -12,7 +12,7 @@ what was built, and known issues.
 - [x] Phase 6 — Performance (culling, spatial index, FPS numbers in docs/performance.md)
 - [x] Phase 7 — Real-time collaboration (Yjs, y-websocket server, cursors, offline)
 - [x] Phase 8 — Accounts, saved boards, roles (Supabase auth, dashboard, owner/editor/viewer)
-- [ ] Phase 9 — Git-style branching (fork, compare, merge, snapshots)
+- [x] Phase 9 — Git-style branching (fork, compare, merge, snapshots)
 - [ ] Phase 10 — Diagram to code (ER -> SQL/Prisma, component tree -> folders)
 - [ ] Phase 11 — AI system design interviewer (interview mode, score, saved interviews)
 - [ ] Phase 12 — Polish, deploy, README
@@ -242,3 +242,24 @@ what was built, and known issues.
   backend reused one account per name so boards piled up between tests; leaving a page inside the app did not save the
   last 0.6 s of the personal board (fixed). I also broke the database rules, the server's read-only and load-failure
   protection and the login handling on purpose and checked that the tests fail each time.
+
+### Phase 9 - done
+
+- Built: branches for the personal board, kept in this browser (you chose that): fork (a copy that remembers its
+  parent and the fork point), a branch switcher, a compare view with two boards side by side and green (added) /
+  red (removed) / yellow (changed) outlines, a three-way merge back into the parent with a "keep mine / keep theirs"
+  choice for each conflict, and named snapshots that can be restored (one undoable step). 1,397 unit tests (121 for
+  branching: diff, merge, storage, the store) and 9 new Playwright tests (75 in all: fork -> edit -> compare -> merge, with
+  conflicts, snapshots, rename, delete). Details in `docs/branching.md`.
+- Behaviour I chose: **the diff compares by element id and content, not by version number** (a version is a counter each
+  browser keeps for itself since Phase 7, so it can not tell edits apart); merge uses the board as it was at the fork as the
+  common ancestor, saves a "Before merging ..." snapshot of the parent first, and moves the fork point so a second merge
+  brings only newer changes. Names are 1-40 letters and unique; the main board and a branch with branches of its own can
+  not be deleted. Branches are hidden on saved boards and in quick rooms.
+- Known issues: (1) Only the personal board has branches; they stay in this browser's storage (clearing site data removes
+  them) and do not travel with a `.rea` file. (2) A merge takes everything without a conflict: no picking single
+  changes, and a change of layer order alone is not merged. (3) The menu is a list, not a picture of the tree.
+  (4) Tried only in Chromium. The end-to-end suite stays heavy: in one full run 12 collaboration and account tests failed
+  because the sync server showed "offline"; they pass alone, and the next full run passed (74 + 1 flaky, my own test, which
+  read the canvas a frame too early: fixed, 36 of 36 passes in a row). I broke the merge rules, the
+  conflict choice and the compare outlines on purpose and checked that the tests fail each time.
