@@ -19,6 +19,7 @@ const SCORE: InterviewScore = {
 
 interface Sent {
   url: string;
+  authorization: string | null;
   body: {
     topic: string;
     totalMinutes: number;
@@ -38,6 +39,7 @@ function setup() {
   const saved: InterviewToSave[] = [];
   const account = { signedIn: true, failWith: null as string | null };
   configureInterview({
+    getToken: async () => (account.signedIn ? "login-token" : null),
     isSignedIn: () => account.signedIn,
     boardScene: () => '{"scene":"text"}',
     save: async (interview) => {
@@ -46,7 +48,12 @@ function setup() {
       return `saved-${saved.length}`;
     },
     fetch: (async (url: string, init: RequestInit) => {
-      sent.push({ url, body: JSON.parse(String(init.body)) });
+      const headers = init.headers as Record<string, string>;
+      sent.push({
+        url,
+        authorization: headers.Authorization ?? null,
+        body: JSON.parse(String(init.body)),
+      });
       const next = answers.shift();
       if (!next) throw new Error("no answer prepared");
       return next;
@@ -222,6 +229,39 @@ describe("ask", () => {
     say({ question: "q" });
     await state().ask();
     expect(sent[0].body.diagramText.length).toBeLessThanOrEqual(19_500);
+  });
+});
+
+describe("the login token", () => {
+  it("goes to the server with a question and with the score request", async () => {
+    const { sent, say } = setup();
+    state().start("Design Uber", 30);
+    say({ question: "q" });
+    await state().ask();
+    say({ score: SCORE });
+    await state().finish();
+    expect(sent.map((s) => s.authorization)).toEqual(["Bearer login-token", "Bearer login-token"]);
+  });
+
+  it("is not sent when nobody is signed in", async () => {
+    const { sent, say, account } = setup();
+    account.signedIn = false;
+    state().start("Design Uber", 30);
+    say({ question: "q" });
+    await state().ask();
+    expect(sent[0].authorization).toBeNull();
+  });
+
+  it("explains that a sign-in is needed, and leaves the chat as it was", async () => {
+    const { say } = setup();
+    state().start("Design Uber", 30);
+    say(
+      { error: { code: "sign_in_required", message: "Sign in to use the AI interviewer." } },
+      401,
+    );
+    await state().ask();
+    expect(state().error).toBe("Sign in to use the AI interviewer.");
+    expect(state().chat).toEqual([]);
   });
 });
 

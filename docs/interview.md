@@ -31,13 +31,14 @@ the browser.
 2. Put it in `.env.local` (this file is not committed; `.gitignore` skips it): `GROQ_API_KEY=...`
 3. Restart `npm run dev`.
 
-| Setting (all read only by the server)                  | Meaning                                                                                       |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `GROQ_API_KEY`                                         | the key. Empty: "Ask interviewer" says the AI is not set up and how to fix it                 |
-| `GROQ_MODEL`                                           | the model to ask. Default `openai/gpt-oss-120b` (it was on Groq's list when this was written) |
-| `GROQ_BASE_URL`                                        | where Groq is. Only the tests change it (to the pretend Groq)                                 |
-| `AI_PROVIDER`                                          | which AI answers: `groq` (default). Reserved for a better, paid one later                     |
-| `INTERVIEW_ASKS_PER_HOUR`, `INTERVIEW_SCORES_PER_HOUR` | how often one visitor may ask for a question (40) and for a score (10) per hour               |
+| Setting (all read only by the server)                  | Meaning                                                                                                                |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `GROQ_API_KEY`                                         | the key. Empty: "Ask interviewer" says the AI is not set up and how to fix it                                          |
+| `GROQ_MODEL`                                           | the model to ask. Default `openai/gpt-oss-120b` (it was on Groq's list when this was written)                          |
+| `GROQ_BASE_URL`                                        | where Groq is. Only the tests change it (to the pretend Groq)                                                          |
+| `AI_PROVIDER`                                          | which AI answers: `groq` (default). Reserved for a better, paid one later                                              |
+| `INTERVIEW_REQUIRE_SIGN_IN`                            | must a person be signed in to use the AI? `true`/`false`; empty means true in a production build, false in development |
+| `INTERVIEW_ASKS_PER_HOUR`, `INTERVIEW_SCORES_PER_HOUR` | how often one visitor may ask for a question (40) and for a score (10) per hour                                        |
 
 Groq's free limits and model list change over time; if you get "free limit is reached", wait the seconds it says.
 
@@ -109,9 +110,14 @@ saves, lists, opens and deletes. **Run the migration in your Supabase project wh
   interviewer on Claude (Anthropic's API, with their official `@anthropic-ai/sdk`) or other paid AIs. The AI is behind
   the `ChatProvider` interface and `AI_PROVIDER`, so that is another provider plus a setting. Payments (Stripe or
   similar), plans, and who gets which AI are a separate piece of work.
-- **A sign-in gate and per-person limits on the AI routes.** Today anybody who can reach the server can use the key, up
-  to the limits per visitor address. That is fine on your own computer. **Before the app goes on the internet**, the
-  routes should need a signed-in account and be limited per account.
+
+## Who may use it
+
+In a production build (and whenever `INTERVIEW_REQUIRE_SIGN_IN=true`) the two AI routes **need a signed-in person**:
+the browser sends its login token, and the server asks Supabase whose it is (`whoIsAsking` in `src/lib/ai/server.ts`;
+a forged, old or missing token counts as nobody, and so does a Supabase that cannot be reached). Without one the answer
+is "Sign in to use the AI interviewer". The limits then count **per account** (`user:<id>`) instead of per address.
+While you develop on your own computer the setting is off by default, so the demo works with no account.
 
 ## Known limits
 

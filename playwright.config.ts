@@ -54,6 +54,7 @@ export default defineConfig({
         GROQ_BASE_URL: `http://localhost:${FAKE_SUPABASE_PORT}/openai/v1`,
         GROQ_MODEL: "fake-model",
         AI_PROVIDER: "groq",
+        INTERVIEW_REQUIRE_SIGN_IN: "true", // like a real deployment: the AI needs a signed-in person
       },
     },
     {

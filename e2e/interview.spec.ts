@@ -1,8 +1,22 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test as base, type Browser, type Page } from "@playwright/test";
 import { createUser, signInAs, type TestUser } from "./support/accounts";
 
 // These tests talk to a PRETEND Groq (dev-backend/fakeGroq.mjs): playwright.config.ts gives the app's server a fake
 // key and the pretend address, so the real Groq and the real key are never used.
+
+/**
+ * The server asks for a sign-in before it spends the AI credit (playwright.config.ts turns that on, like a real
+ * deployment), so every test here starts as a signed-in person unless it says otherwise.
+ */
+const test = base.extend({
+  page: async ({ browser }, provide) => {
+    const user = await createUser("Interviewee");
+    const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    await signInAs(context, user);
+    await provide(await context.newPage());
+    await context.close();
+  },
+});
 
 async function drag(page: Page, from: [number, number], to: [number, number]) {
   await page.mouse.move(...from);
@@ -311,16 +325,17 @@ test.describe("saved interviews", () => {
     await context.close();
   });
 
-  test("without an account the score still shows, with a way to sign in to save it", async ({
+  test("without a sign-in the interviewer says to sign in (and nothing is spent)", async ({
     browser,
   }) => {
     const { context, page } = await boardAs(browser, null);
     await startInterview(page, { topic: "rate-limiter", minutes: 30 });
-    await finish(page);
-    const status = page.getByTestId("interview-save-status");
-    await expect(status).toHaveAttribute("data-status", "not_signed_in");
-    await expect(status).toContainText("Sign in");
-    await expect(page.getByTestId("interview-overall")).toBeVisible();
+    await page.getByTestId("interview-ask").click();
+    const error = page.getByTestId("interview-error");
+    await expect(error).toBeVisible();
+    await expect(error).toContainText("Sign in to use the AI interviewer");
+    await expect(messages(page)).toHaveCount(0);
+    await expect(page.getByTestId("interview-ask")).toBeEnabled();
     await context.close();
   });
 
@@ -345,8 +360,11 @@ test.describe("saved interviews", () => {
     await mine.context.close();
   });
 
-  test("the interviews page asks for a sign-in", async ({ page }) => {
+  test("the interviews page asks for a sign-in", async ({ browser }) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
     await page.goto("/interviews");
     await expect(page.getByTestId("sign-in-panel")).toBeVisible();
+    await context.close();
   });
 });

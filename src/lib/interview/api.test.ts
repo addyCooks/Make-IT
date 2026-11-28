@@ -77,6 +77,33 @@ describe("requestQuestion", () => {
   });
 });
 
+describe("the login token", () => {
+  it("is sent with the question and with the score request, so the server knows who is asking", async () => {
+    const { fetchImpl, calls } = fakeFetch(json({ question: "q" }));
+    await requestQuestion(CONTEXT, fetchImpl, "login-token");
+    expect((calls[0].init.headers as Record<string, string>).Authorization).toBe(
+      "Bearer login-token",
+    );
+
+    const score = fakeFetch(json({ error: { code: "x", message: "y" } }, 400));
+    await requestScore(CONTEXT, score.fetchImpl, "login-token");
+    expect((score.calls[0].init.headers as Record<string, string>).Authorization).toBe(
+      "Bearer login-token",
+    );
+  });
+
+  it("is left out when nobody is signed in", async () => {
+    const { fetchImpl, calls } = fakeFetch(json({ question: "q" }));
+    await requestQuestion(CONTEXT, fetchImpl, null);
+    await requestQuestion(CONTEXT, fetchImpl);
+    for (const call of calls) {
+      expect(Object.keys(call.init.headers as Record<string, string>)).not.toContain(
+        "Authorization",
+      );
+    }
+  });
+});
+
 describe("requestScore", () => {
   const SCORE = {
     scores: { scalability: 6, reliability: 5, dataDesign: 7, communication: 8 },

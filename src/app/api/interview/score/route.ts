@@ -1,5 +1,5 @@
 import { handleScore } from "@/lib/ai/handlers";
-import { interviewDeps, visitorKey } from "@/lib/ai/server";
+import { SIGN_IN_REQUIRED, interviewDeps, requiresSignIn, whoIsAsking } from "@/lib/ai/server";
 
 /** A request is a few thousand characters of text; this is far more than needed. */
 const MAX_BODY_BYTES = 120_000;
@@ -12,7 +12,11 @@ export async function POST(request: Request) {
       { status: 413 },
     );
   }
+  const who = await whoIsAsking(request);
+  if (requiresSignIn() && !who.signedIn) {
+    return Response.json(SIGN_IN_REQUIRED.body, { status: SIGN_IN_REQUIRED.status });
+  }
   const input: unknown = await request.json().catch(() => null);
-  const result = await handleScore(input, visitorKey(request), interviewDeps());
+  const result = await handleScore(input, who.key, interviewDeps());
   return Response.json(result.body, { status: result.status, headers: result.headers });
 }

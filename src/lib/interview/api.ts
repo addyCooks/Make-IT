@@ -26,12 +26,17 @@ async function post(
   url: string,
   context: InterviewContext,
   fetchImpl: typeof fetch,
+  token: string | null | undefined,
 ): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; error: ApiProblem }> {
   let response: Response;
   try {
     response = await fetchImpl(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        // who is asking: the server checks it with the login service before it spends any AI credit
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
       body: JSON.stringify(context),
     });
   } catch {
@@ -63,12 +68,13 @@ async function post(
   return { ok: true, data: record };
 }
 
-/** The interviewer's next question. */
+/** The interviewer's next question. `token` is the login token of the signed-in person, if there is one. */
 export async function requestQuestion(
   context: InterviewContext,
   fetchImpl: typeof fetch = fetch,
+  token?: string | null,
 ): Promise<QuestionResult> {
-  const result = await post("/api/interview/question", context, fetchImpl);
+  const result = await post("/api/interview/question", context, fetchImpl, token);
   if (!result.ok) return result;
   const question = result.data.question;
   if (typeof question !== "string" || question.trim() === "") {
@@ -98,8 +104,9 @@ export function isScore(value: unknown): value is InterviewScore {
 export async function requestScore(
   context: InterviewContext,
   fetchImpl: typeof fetch = fetch,
+  token?: string | null,
 ): Promise<ScoreResult> {
-  const result = await post("/api/interview/score", context, fetchImpl);
+  const result = await post("/api/interview/score", context, fetchImpl, token);
   if (!result.ok) return result;
   if (!isScore(result.data.score)) return { ok: false, error: UNREADABLE };
   return { ok: true, score: result.data.score };

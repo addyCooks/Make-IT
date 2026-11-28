@@ -108,6 +108,8 @@ interface Deps {
   describeBoard: () => string;
   /** Where the interview is kept over a reload; null when there is none. */
   storage: KeyValueStore | null;
+  /** The login token to send with a request (null when nobody is signed in). */
+  getToken: () => Promise<string | null>;
   /** Is somebody signed in (so a finished interview can be saved)? */
   isSignedIn: () => boolean;
   /** The board on screen as a .rea file's text, to keep a copy with the interview; null for none. */
@@ -124,11 +126,31 @@ function browserStorage(): KeyValueStore | null {
   }
 }
 
+/** The login token. Right after a page loads the login may still be loading, so it waits (at most 3 s) for that. */
+async function waitForToken(): Promise<string | null> {
+  if (useAuthStore.getState().status === "loading") {
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(() => {
+        unsubscribe();
+        resolve();
+      }, 3_000);
+      const unsubscribe = useAuthStore.subscribe((state) => {
+        if (state.status === "loading") return;
+        clearTimeout(timer);
+        unsubscribe();
+        resolve();
+      });
+    });
+  }
+  return useAuthStore.getState().accessToken;
+}
+
 const defaultDeps = (): Deps => ({
   fetch: (...args) => fetch(...args),
   now: () => Date.now(),
   describeBoard: () => describeDiagram(useSceneStore.getState().elements),
   storage: browserStorage(),
+  getToken: waitForToken,
   isSignedIn: () => useAuthStore.getState().user !== null,
   boardScene: () => {
     try {
@@ -312,7 +334,7 @@ export const useInterviewStore = create<InterviewState & InterviewActions>((set,
     ask: async () => {
       if (get().status !== "running" || get().asking) return;
       set({ asking: true, error: null });
-      const result = await requestQuestion(context(), deps.fetch);
+      const result = await requestQuestion(context(), deps.fetch, await deps.getToken());
       if (get().status !== "running") return; // the interview was put away meanwhile
       set({ asking: false });
       if (result.ok) say("interviewer", result.question);
@@ -329,7 +351,7 @@ export const useInterviewStore = create<InterviewState & InterviewActions>((set,
       if (get().status !== "running") return;
       set({ status: "scoring", error: null });
       const request = context();
-      const result = await requestScore(request, deps.fetch);
+      const result = await requestScore(request, deps.fetch, await deps.getToken());
       if (get().status !== "scoring") return; // put away meanwhile
       if (result.ok) {
         finishedScene = deps.boardScene();
