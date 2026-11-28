@@ -2,6 +2,7 @@
 
 import type { Size } from "@/lib/geometry/viewport";
 import { useCollabStore } from "@/store/collabStore";
+import { AccountButtons } from "./AccountButtons";
 import { ConnectionBadge } from "./ConnectionBadge";
 import { People } from "./People";
 import { ShareButton } from "./ShareButton";
@@ -30,6 +31,7 @@ export function CollabBar({ getScreenSize }: { getScreenSize: () => Size }) {
           Leave
         </button>
       )}
+      <AccountButtons />
       <ShareButton getScreenSize={getScreenSize} />
     </div>
   );

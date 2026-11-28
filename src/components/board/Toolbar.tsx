@@ -1,6 +1,8 @@
 "use client";
 
+import { can } from "@/lib/boards/permissions";
 import { TOOLS } from "@/lib/tools/tools";
+import { useAccessStore } from "@/store/accessStore";
 import { useUiStore } from "@/store/uiStore";
 import { ToolIcon } from "./ToolIcons";
 
@@ -8,6 +10,12 @@ import { ToolIcon } from "./ToolIcons";
 export function Toolbar() {
   const activeTool = useUiStore((state) => state.activeTool);
   const setActiveTool = useUiStore((state) => state.setActiveTool);
+  // a viewer can look around and select, not draw
+  const role = useAccessStore((state) => state.role);
+  const tools =
+    role === null || can(role, "edit")
+      ? TOOLS
+      : TOOLS.filter(({ tool }) => tool === "hand" || tool === "select");
 
   return (
     <div
@@ -15,7 +23,7 @@ export function Toolbar() {
       aria-label="Drawing tools"
       className="absolute top-4 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-zinc-300 bg-white/90 p-1 shadow-sm backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/90"
     >
-      {TOOLS.map(({ tool, label, hint }) => {
+      {tools.map(({ tool, label, hint }) => {
         const selected = tool === activeTool;
         return (
           <button

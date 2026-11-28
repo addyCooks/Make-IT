@@ -2,12 +2,16 @@
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef } from "react";
+import { useAuthBoot } from "@/components/boards/useAuth";
+import { can } from "@/lib/boards/permissions";
 import type { Point } from "@/lib/geometry/viewport";
+import { useAccessStore } from "@/store/accessStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useUiStore } from "@/store/uiStore";
 import { Canvas } from "./Canvas";
 import { CollabBar } from "./collab/CollabBar";
 import { RemoteCursors } from "./collab/RemoteCursors";
+import { SavedBoardBar } from "./collab/SavedBoardBar";
 import { HistoryControls } from "./HistoryControls";
 import { ClearDialog } from "./menu/ClearDialog";
 import { ExportDialog } from "./menu/ExportDialog";
@@ -22,6 +26,7 @@ import { useBoardPersistence } from "./useBoardPersistence";
 import { useClipboard } from "./useClipboard";
 import { useEditingShortcuts } from "./useEditingShortcuts";
 import { useRoomFromAddress } from "./useRoomFromAddress";
+import { useSavedBoardRoom, type SavedBoard } from "./useSavedBoardRoom";
 import { useToolShortcuts } from "./useToolShortcuts";
 import { ZoomControls } from "./ZoomControls";
 
@@ -31,14 +36,19 @@ const DevTools =
     ? null
     : dynamic(() => import("./DevTools").then((module) => module.DevTools), { ssr: false });
 
-/** The whiteboard screen: the canvas fills the window and the toolbar and controls float on top of it. */
-export function Board() {
+/**
+ * The whiteboard screen: the canvas fills the window and the toolbar and controls float on top of it.
+ * Without `saved` it is the board on this computer (or a quick room from a link); with it, a saved
+ * board of the signed-in person, whose role decides what can be done.
+ */
+export function Board({ saved }: { saved?: SavedBoard }) {
   const containerRef = useRef<HTMLDivElement>(null);
   useToolShortcuts();
   useEditingShortcuts();
   // the head script already chose the theme; pick it up now that the page has loaded
   useEffect(() => useThemeStore.getState().syncFromPage(), []);
-  const saveStatus = useBoardPersistence();
+  useAuthBoot(); // knows whether somebody is signed in (the "Save to my boards" button)
+  const saveStatus = useBoardPersistence(!saved); // a saved board lives in the room, not in this browser's personal board
 
   const getViewCenter = useCallback((): Point => {
     const rect = containerRef.current?.getBoundingClientRect();
@@ -50,8 +60,11 @@ export function Board() {
     const rect = containerRef.current?.getBoundingClientRect();
     return { width: rect?.width ?? window.innerWidth, height: rect?.height ?? window.innerHeight };
   }, []);
-  useRoomFromAddress(getScreenSize);
+  useRoomFromAddress(getScreenSize, !saved);
+  useSavedBoardRoom(saved ?? null, getScreenSize);
   const dialog = useUiStore((state) => state.dialog);
+  const role = useAccessStore((state) => state.role);
+  const canEdit = role === null || can(role, "edit");
 
   return (
     <div ref={containerRef} className="fixed inset-0 overflow-hidden">
@@ -62,9 +75,9 @@ export function Board() {
         <Menu getScreenSize={getScreenSize} />
         <ThemeToggle />
       </div>
-      <CollabBar getScreenSize={getScreenSize} />
+      {saved ? <SavedBoardBar saved={saved} /> : <CollabBar getScreenSize={getScreenSize} />}
       <Toolbar />
-      <PropertiesPanel />
+      {canEdit && <PropertiesPanel />}
       <Toast />
       {dialog === "export" && <ExportDialog />}
       {dialog === "clear" && <ClearDialog />}

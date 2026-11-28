@@ -51,10 +51,11 @@ function restore(saved: Extract<LoadedBoard, { status: "ok" }>): void {
  * board cannot be read, a copy is kept as a backup and the person is told, rather than silently
  * starting over. Returns where saving stands.
  */
-export function useBoardPersistence(): SaveStatus {
+export function useBoardPersistence(personal = true): SaveStatus {
   const [status, setStatus] = useState<SaveStatus>({ state: "saved" });
 
   useEffect(() => {
+    if (!personal) return; // a saved board is kept by its room; the personal board is not touched
     const storage = createIndexedDbStorage();
     const messages = useMessageStore.getState();
     let disposed = false;
@@ -131,12 +132,14 @@ export function useBoardPersistence(): SaveStatus {
 
     return () => {
       disposed = true;
+      // going to another page of the app (not a reload) does not hide the page, so save what is waiting now
+      void saver?.flush();
       saver?.dispose();
       unsubscribe.forEach((stop) => stop());
       window.removeEventListener("pagehide", flush);
       document.removeEventListener("visibilitychange", onHidden);
     };
-  }, []);
+  }, [personal]);
 
   return status;
 }

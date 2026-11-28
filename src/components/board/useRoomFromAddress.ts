@@ -10,10 +10,11 @@ import { useCollabStore } from "@/store/collabStore";
  * personal one on screen, and the view is fitted to it once it has arrived. Leaving the page lets go
  * of the room.
  */
-export function useRoomFromAddress(getScreenSize: () => Size): void {
+export function useRoomFromAddress(getScreenSize: () => Size, enabled = true): void {
   useEffect(() => {
+    if (!enabled) return;
     const roomId = roomIdFromSearch(window.location.search);
     if (roomId) useCollabStore.getState().startRoom(roomId, { screen: getScreenSize });
     return () => useCollabStore.getState().leaveRoom();
-  }, [getScreenSize]);
+  }, [getScreenSize, enabled]);
 }
