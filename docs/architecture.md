@@ -74,7 +74,10 @@ src/
                      the compare view's outlines                               (Phase 9)
     codegen/         the drawing read as an ER diagram or a component tree, and the
                      PostgreSQL, Prisma and React files made from it           (Phase 10)
-    ai/              prompts.ts, diagram-to-text, Claude client (server only)  (Phase 11)
+    ai/              the board as text, all the prompts (prompts.ts), the score reader,
+                     the rate limiter, the AI provider (Groq) and the server handlers (Phase 11)
+    interview/       the browser's side: the route client and the clock         (Phase 11)
+    interviews/     saving, listing and deleting past interviews in the account (Phase 11)
   store/             Zustand stores (UI state only)
 e2e/                 Playwright end-to-end tests
 server/              small sync server (y-websocket protocol), an npm workspace (Phase 7, 8)
@@ -83,7 +86,7 @@ dev-backend/         a pretend Supabase for development and the tests           
 docs/                notes, this file, progress, performance numbers, deploy steps
 ```
 
-Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render,scene,history,style,export,storage,spatial,perf,dev,collab,boards,supabase,auth,branching,codegen}`,
+Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render,scene,history,style,export,storage,spatial,perf,dev,collab,boards,supabase,auth,branching,codegen,ai,interview,interviews}`,
 `src/store`, `e2e` and `bench` exist. The other folders are created when their phase needs them, not before.
 
 Unit tests sit next to the code (`clamp.ts` + `clamp.test.ts`). Browser tests live in `e2e/`.
@@ -332,9 +335,11 @@ All three read the scene as plain data:
 - **Diagram to code** (Phase 10) is pure logic (no AI): read the scene as boxes (a rectangle and the text whose
   middle is inside it) and arrows (their bindings), then generate PostgreSQL, a Prisma schema, or component files
   (downloaded as a zip). Every problem is a message with the shapes it is about. See `docs/diagram-to-code.md`.
-- **AI interviewer** (Phase 11): a pure function turns the scene into a short text description. A
-  server route (never the browser) calls the Claude API with the key from `.env.local`. All prompts live in
-  `src/lib/ai/prompts.ts`.
+- **AI interviewer** (Phase 11): a pure function turns the scene into a short text description. Server routes
+  (never the browser) ask the AI with the key from `.env.local`; today that AI is Groq (free) behind a small
+  `ChatProvider` interface, so a better paid one can be added later as another provider. All prompts live in
+  `src/lib/ai/prompts.ts`. Past interviews are saved in the account (a new table with its own security rules). See
+  `docs/interview.md`.
 
 ## 8. Testing
 

@@ -14,7 +14,7 @@ what was built, and known issues.
 - [x] Phase 8 — Accounts, saved boards, roles (Supabase auth, dashboard, owner/editor/viewer)
 - [x] Phase 9 — Git-style branching (fork, compare, merge, snapshots)
 - [x] Phase 10 — Diagram to code (ER -> SQL/Prisma, component tree -> folders)
-- [ ] Phase 11 — AI system design interviewer (interview mode, score, saved interviews)
+- [x] Phase 11 — AI system design interviewer (interview mode, score, saved interviews)
 - [ ] Phase 12 — Polish, deploy, README
 
 ## Notes
@@ -288,3 +288,32 @@ what was built, and known issues.
   each pause, which is slow on a very large board. (4) After clicking a radio button in the panel, tool keys (like 2)
   do nothing until the board is clicked: the keys ignore text fields and buttons. (5) One full end-to-end run
   passed with nothing flaky (the earlier note about a busy computer still applies).
+
+### Phase 11 - done
+
+- Built: a **practice system design interview** for the person using the app, as a demo for you (one free Groq key, no
+  paid plans). A chat button starts it: pick a topic (WhatsApp, URL shortener, Uber, Instagram feed, rate limiter, or your
+  own) and 30/45/60 minutes, a countdown shows on the board, a panel has the chat with the AI interviewer ("Ask
+  interviewer" sends the board as text and the chat and gets one question back; you can reply), and "End interview" gives
+  four scores out of 10, the overall, 3 things done well and 3 to improve. Finished interviews save to your account and
+  `/interviews` lists, opens, downloads (the board as .rea) and deletes them. The AI runs only in server routes (key in the
+  ignored `.env.local`), with a rate limit per visitor. All the prompts are in `src/lib/ai/prompts.ts`. 1,831 unit tests
+  (199 new) and 91 Playwright tests (12 new, all against a pretend Groq). Details in `docs/interview.md`.
+- Behaviour I chose (you said "just a demo for me, no more questions"): the AI is Groq behind a small `ChatProvider`
+  interface (model `openai/gpt-oss-120b` unless `GROQ_MODEL` says otherwise); replies in the chat are allowed and go into
+  the score; a saved interview keeps everything (chat, scores, the board as the AI read it, and a copy of the board up to
+  1 MB); time up is announced but nothing is cut off; an evaluation the AI gets wrong is asked for once more; 40 questions
+  and 10 evaluations per visitor per hour.
+- Known issues: (1) **Anybody who can reach the server can use your key** (up to the limits): fine on your own computer,
+  but before the app goes online the AI routes need a sign-in gate and per-account limits. (2) The paid "better
+  interviewer" (Claude) and subscriptions are **not built**; the provider interface and `AI_PROVIDER` leave room for them.
+  (3) The real Groq was tried once by hand (a question and a score came back); nothing was tried against a real Supabase
+  project, and the new migration `0002_interviews.sql` must be run there. (4) A free model asks plainer questions and
+  scores less carefully than a strong one. (5) The rate limit lives in one server process's memory. (6) `CLAUDE.md` still
+  says "Claude API" for the interviewer; I did not change it. (7) One gate run failed once because the embedded PostgreSQL
+  was slow to start (its start-up now has 60 s); in the full end-to-end run one older test (a Phase 8 roles test) needed
+  its retry (flaky), and everything else passed.
+- Testing notes: I broke the board text, the double-save guard, the rate limit, the status codes, the database rules and the
+  pretend backend's privacy on purpose and checked that a test fails each time. A first attempt at the clock showed a time
+  that was a few seconds old (the end-to-end test found it) and made Next warn about `Date.now()` while rendering; the clock
+  now only exists while an interview runs.
