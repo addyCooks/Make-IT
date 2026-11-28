@@ -11,7 +11,7 @@ what was built, and known issues.
 - [x] Phase 5 — Saving, export, dark mode (IndexedDB, PNG/SVG/.rea, import, dark mode)
 - [x] Phase 6 — Performance (culling, spatial index, FPS numbers in docs/performance.md)
 - [x] Phase 7 — Real-time collaboration (Yjs, y-websocket server, cursors, offline)
-- [ ] Phase 8 — Accounts, saved boards, roles (Supabase auth, dashboard, owner/editor/viewer)
+- [x] Phase 8 — Accounts, saved boards, roles (Supabase auth, dashboard, owner/editor/viewer)
 - [ ] Phase 9 — Git-style branching (fork, compare, merge, snapshots)
 - [ ] Phase 10 — Diagram to code (ER -> SQL/Prisma, component tree -> folders)
 - [ ] Phase 11 — AI system design interviewer (interview mode, score, saved interviews)
@@ -212,3 +212,33 @@ what was built, and known issues.
   to the board, so a cursor is not at the same screen position, and the shapes that were on the board when
   the room started are not undoable). I also removed my own plan to hide undone shapes instead of removing them,
   because Yjs's undo removes them.
+
+### Phase 8 - done
+
+- Built: GitHub / Google sign-in (Supabase, optional: without a project the app works as before), a dashboard
+  (make, rename, delete after asking, picture, role, "edited ... ago"), saved boards whose drawing the sync server
+  saves to Supabase, invite links with a role, and roles owner / editor / viewer enforced in three places: the
+  database (row level security and column permissions, tested against a real Postgres), the sync server (login and
+  role checked on connect and every minute, a viewer's changes dropped) and the screens. Details and setup steps
+  in `docs/accounts.md`. 1,276 unit tests and 66 Playwright tests, including two browsers where a viewer can
+  not draw, can not edit even by talking to the server directly, and loses access when removed.
+- Behaviour I chose (you answered the three big questions: the sync server saves, quick rooms stay, no Supabase yet):
+  an invite link lasts 7 days and can be used by anybody who signs in; one owner per board, no transfer; the picture
+  of a board is made by an owner's or editor's browser 5 s after changes; a viewer sees only the selection and hand
+  tools; "Save to my boards" copies what is on screen into a new saved board and leaves the personal board alone;
+  the sync server checks roles every minute and the screen every 15 s.
+- Known issues: (1) **Nothing was tried against a real Supabase project or real GitHub / Google logins**: the SQL
+  runs in an embedded Postgres, the app and server run against a pretend Supabase (`dev-backend/`, a stand-in that
+  repeats the rules by hand) with a pretend sign-in page that follows the real PKCE flow. Redirect addresses and
+  provider settings may need fixing at the first real login. (2) The login travels in the connection address
+  (`?token=`) and is only checked when connecting; roles are re-checked every minute. (3) The end-to-end suite is
+  heavy: a different test sometimes times out when the computer is busy (each passes alone), so a failing test gets
+  one retry and the run lists it as flaky (this run: properties and persistence). (4) The Render deployment and the
+  Vercel / Supabase settings are untried (steps in `docs/collaboration.md` and `docs/accounts.md`). (5) Several editors
+  each make the board picture. (6) Not done: email invites, per-person invites, changing the owner, an account page.
+- Testing notes: a few things were found by the end-to-end tests, not by thinking: Next 16 needs `params` inside
+  `<Suspense>`; pages must not cut the app-wide login connection when they unmount (the next page stuck on
+  "Loading"); a new saved board opened empty because its seed was used up by the first of two room starts; my pretend
+  backend reused one account per name so boards piled up between tests; leaving a page inside the app did not save the
+  last 0.6 s of the personal board (fixed). I also broke the database rules, the server's read-only and load-failure
+  protection and the login handling on purpose and checked that the tests fail each time.

@@ -55,6 +55,9 @@ src/
     render/          draw functions: board frame, elements, rough.js drawings, pen outlines,
                      text layout, the cache, the render scheduler, culling     (Phases 1-2, 6)
     spatial/         the grid index for fast "what is here?" questions         (Phase 6)
+    boards/          who may do what, the boards API, invite links, thumbnails   (Phase 8)
+    supabase/        the Supabase settings and the browser's client             (Phase 8)
+    auth/            where people go after signing in                           (Phase 8)
     perf/            frame statistics, FPS meter, frame throttle, benchmark
                      report tables                                             (Phase 6)
     dev/             seeded stress-test shapes (used by the dev panel and the
@@ -72,11 +75,13 @@ src/
     ai/              prompts.ts, diagram-to-text, Claude client (server only)  (Phase 11)
   store/             Zustand stores (UI state only)
 e2e/                 Playwright end-to-end tests
-server/              small sync server (y-websocket protocol), an npm workspace (Phase 7)
+server/              small sync server (y-websocket protocol), an npm workspace (Phase 7, 8)
+supabase/            database migrations and the tests of their security rules  (Phase 8)
+dev-backend/         a pretend Supabase for development and the tests           (Phase 8)
 docs/                notes, this file, progress, performance numbers, deploy steps
 ```
 
-Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render,scene,history,style,export,storage,spatial,perf,dev}`,
+Today `src/app`, `src/components/board`, `src/lib/{geometry,elements,tools,render,scene,history,style,export,storage,spatial,perf,dev,collab,boards,supabase,auth}`,
 `src/store`, `e2e` and `bench` exist. The other folders are created when their phase needs them, not before.
 
 Unit tests sit next to the code (`clamp.ts` + `clamp.test.ts`). Browser tests live in `e2e/`.
@@ -281,6 +286,37 @@ server too, not only in the UI (Phase 8). How to run and deploy it: `docs/collab
 - **Screens** (`components/board/collab`). Share button, connection badge, people circles, remote cursors.
   `useRoomFromAddress` joins `?room=` at load; `useCursorBroadcast` sends the mouse position once per frame
   (the frame throttle from Phase 6). Autosave of the personal board is switched off while in a room.
+
+**Accounts, saved boards and roles (Phase 8).** How to set it up and its limits: `docs/accounts.md`.
+
+- **Database** (`supabase/migrations/0001_boards.sql`). `profiles` (made from the GitHub / Google account),
+  `boards` (name, thumbnail, `state` = the Yjs document as base64, `updated_at` = last edited),
+  `board_members` (owner / editor / viewer; exactly one owner) and `board_invites` (a SHA-256 fingerprint of the
+  secret, a role, an expiry, a use limit, revoked). Row level security plus column permissions decide everything: a
+  browser can read the list columns of its boards, never `state`; can rename (owner), delete (owner), and join only
+  through `accept_invite`. `board_role()` (security definer) keeps the rules from asking themselves in a circle.
+  Tested against PGlite in `supabase/rls.test.ts`.
+- **Rooms.** A saved board's room is `board-<uuid>` (a quick room can not take that start). The browser sends its
+  login as `?token=`; the sync server (`server/createServer.js`, `server/supabaseBoards.js`) asks Supabase who it is
+  (`/auth/v1/user`) and what role they have (service role key, only in the server's environment), refuses or lets
+  them in, drops a viewer's changes in the sync protocol (everything but "sync step 1"), loads the saved document
+  before the first person is served, saves it debounced and on the way out, and re-checks every connection each
+  minute. The service interface (`BoardService`) lets tests use a pretend board service.
+- **Client.** `lib/supabase` (config, client), `lib/auth/redirect.ts` (only places on this website after signing
+  in), `store/authStore.ts` (follows the Supabase login), `lib/boards` (`permissions.ts` = the table of who may do
+  what, `api.ts` = every call to the database, `invites.ts` = secrets and their fingerprints, `thumbnail.ts`,
+  `time.ts`, `seedRequest.ts`). `store/accessStore.ts` holds the role on the open board; `sceneStore` ignores every
+  change and `uiStore` every drawing tool or text editing when it says viewer. `collabStore.startRoom` takes a
+  `board` option (login and role) and `leaveRoom` clears the screen so a personal board can come back.
+- **Screens.** `app/boards`, `app/boards/[id]`, `app/join/[token]`, `app/auth/callback` (dynamic routes read `params`
+  inside `<Suspense>`, which this Next version requires); `components/boards` (dashboard, cards, sign-in, join) and
+  `components/board/collab` (saved-board bar, share window, invite links, members list, account buttons).
+  A saved board does not use the personal board's autosave. Next keeps the page you left hidden for a moment, so
+  two boards can be in the page at once; anything that must not be run twice (the seed for a new saved board) is
+  written to survive a room being started twice.
+- **Pretend Supabase** (`dev-backend/`). A small Node server that answers the HTTP calls REA uses (REST, two
+  functions, the login check, a PKCE sign-in page) from memory, for development and the end-to-end tests. It repeats
+  the rules by hand and is not a security boundary.
 
 ## 7. Branching, code generation and AI
 
