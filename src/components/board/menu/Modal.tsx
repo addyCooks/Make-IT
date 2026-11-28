@@ -6,20 +6,23 @@ interface ModalProps {
   title: string;
   testId: string;
   onClose: () => void;
+  /** A wider box, for dialogs that show two pictures side by side. */
+  wide?: boolean;
   children: ReactNode;
 }
 
 /**
  * A box in the middle of the screen over a dimmed board. Escape or a click outside closes it, focus
- * starts inside it, and goes back to where it was when it closes.
+ * starts inside it (on a field that asked for it, or else on the box), and goes back to where it was
+ * when it closes.
  */
-export function Modal({ title, testId, onClose, children }: ModalProps) {
+export function Modal({ title, testId, onClose, wide = false, children }: ModalProps) {
   const titleId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    boxRef.current?.focus();
+    if (!boxRef.current?.contains(document.activeElement)) boxRef.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -47,7 +50,7 @@ export function Modal({ title, testId, onClose, children }: ModalProps) {
         aria-labelledby={titleId}
         data-testid={testId}
         tabIndex={-1}
-        className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border border-zinc-300 bg-white p-5 text-zinc-900 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+        className={`max-h-full w-full ${wide ? "max-w-4xl" : "max-w-md"} overflow-y-auto rounded-2xl border border-zinc-300 bg-white p-5 text-zinc-900 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100`}
       >
         <h2 id={titleId} className="mb-3 text-base font-semibold">
           {title}

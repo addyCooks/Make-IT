@@ -6,8 +6,16 @@ import { canEditNow } from "./accessStore";
 
 export type { Tool };
 
-/** The dialogs the board can show. */
-export type Dialog = "export" | "clear";
+/** The dialogs the board can show (the last six belong to branches: see components/board/branches). */
+export type Dialog =
+  | "export"
+  | "clear"
+  | "fork"
+  | "rename-branch"
+  | "delete-branch"
+  | "compare"
+  | "merge"
+  | "snapshots";
 
 /** The text that is open in the text editor right now. */
 export interface TextEditing {

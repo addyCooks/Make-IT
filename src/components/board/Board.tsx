@@ -6,8 +6,11 @@ import { useAuthBoot } from "@/components/boards/useAuth";
 import { can } from "@/lib/boards/permissions";
 import type { Point } from "@/lib/geometry/viewport";
 import { useAccessStore } from "@/store/accessStore";
+import { useCollabStore } from "@/store/collabStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useUiStore } from "@/store/uiStore";
+import { BranchButton } from "./branches/BranchButton";
+import { BranchDialogs } from "./branches/BranchDialogs";
 import { Canvas } from "./Canvas";
 import { CollabBar } from "./collab/CollabBar";
 import { RemoteCursors } from "./collab/RemoteCursors";
@@ -67,6 +70,9 @@ export function Board({ saved }: { saved?: SavedBoard }) {
   const dialog = useUiStore((state) => state.dialog);
   const role = useAccessStore((state) => state.role);
   const canEdit = role === null || can(role, "edit");
+  const inRoom = useCollabStore((state) => state.roomId !== null);
+  // branches belong to the board that lives in this browser, not to a room or a saved board
+  const showBranches = !saved && !inRoom;
 
   return (
     <div ref={containerRef} className="fixed inset-0 overflow-hidden">
@@ -76,6 +82,7 @@ export function Board({ saved }: { saved?: SavedBoard }) {
       <div className="absolute top-4 left-4 flex items-center gap-2">
         <Menu getScreenSize={getScreenSize} />
         <ThemeToggle />
+        {showBranches && <BranchButton />}
       </div>
       {saved ? <SavedBoardBar saved={saved} /> : <CollabBar getScreenSize={getScreenSize} />}
       <Toolbar />
@@ -83,6 +90,7 @@ export function Board({ saved }: { saved?: SavedBoard }) {
       <Toast />
       {dialog === "export" && <ExportDialog />}
       {dialog === "clear" && <ClearDialog />}
+      {showBranches && <BranchDialogs />}
       <SaveStatus status={saveStatus} />
       {DevTools && <DevTools getScreenSize={getScreenSize} />}
       <div className="absolute bottom-4 left-4 flex items-stretch gap-2">
