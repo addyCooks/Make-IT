@@ -153,6 +153,20 @@ export function createBranchService(storage: BoardStorage, options: BranchServic
     return clean;
   };
 
+  const assertRemovable = (index: BranchIndex, id: string): BranchMeta => {
+    if (id === MAIN_ID) {
+      throw new BranchError("cannot_delete_main", "The main board can not be deleted.");
+    }
+    const meta = find(index, id);
+    if (index.branches.some((branch) => branch.parentId === id)) {
+      throw new BranchError(
+        "has_children",
+        "This branch has branches of its own. Delete or merge those first.",
+      );
+    }
+    return meta;
+  };
+
   const live = (elements: readonly SceneElement[]) =>
     elements.filter((element) => !element.isDeleted);
 
@@ -242,18 +256,15 @@ export function createBranchService(storage: BoardStorage, options: BranchServic
       });
     },
 
+    /** Throws (with the reason) when this branch may not be deleted. */
+    async checkRemovable(id: string): Promise<void> {
+      assertRemovable(await readIndex(), id);
+    },
+
     /** Deletes a branch and everything kept for it. The main board and branches that have branches stay. */
     async remove(id: string): Promise<void> {
-      if (id === MAIN_ID)
-        throw new BranchError("cannot_delete_main", "The main board can not be deleted.");
       const index = await readIndex();
-      const meta = find(index, id);
-      if (index.branches.some((branch) => branch.parentId === id)) {
-        throw new BranchError(
-          "has_children",
-          "This branch has branches of its own. Delete or merge those first.",
-        );
-      }
+      const meta = assertRemovable(index, id);
       await writeIndex({
         active: index.active === id ? (meta.parentId ?? MAIN_ID) : index.active,
         branches: index.branches.filter((branch) => branch.id !== id),

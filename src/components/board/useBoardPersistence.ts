@@ -1,21 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createBranchService } from "@/lib/branching/branches";
 import { refitTexts } from "@/lib/elements/refit";
-import { serializeScene } from "@/lib/export/file";
 import { ensureFontsLoaded } from "@/lib/render/fontLoader";
 import { createTextMeasurer } from "@/lib/render/textMeasure";
 import { createAutosaver, type Autosaver, type SaveStatus } from "@/lib/storage/autosave";
-import {
-  createIndexedDbStorage,
-  keepBackup,
-  loadSavedBoard,
-  saveBoard,
-  type LoadedBoard,
-} from "@/lib/storage/board";
+import { createIndexedDbStorage, keepBackup, type LoadedBoard } from "@/lib/storage/board";
 import { roomIdFromSearch } from "@/lib/collab/room";
+import { showBoard } from "@/store/boardActions";
+import { useBranchStore } from "@/store/branchStore";
 import { useCollabStore } from "@/store/collabStore";
-import { useHistoryStore } from "@/store/historyStore";
 import { useMessageStore } from "@/store/messageStore";
 import { useSceneStore } from "@/store/sceneStore";
 import { useUiStore } from "@/store/uiStore";
@@ -24,25 +19,12 @@ import { useViewportStore } from "@/store/viewportStore";
 /** A board that is part of a room is shared and kept by the room; this personal copy is left as it was. */
 const inRoom = () => useCollabStore.getState().roomId !== null;
 
-/** The text to save: the drawing, plus where the view was and the style used last. */
-function currentBoardText(): string {
-  const { elements } = useSceneStore.getState();
-  const { viewport, gridEnabled } = useViewportStore.getState();
-  const { lastStyle } = useUiStore.getState();
-  return serializeScene(elements, { appState: { viewport, gridEnabled, lastStyle } });
-}
-
 /** Puts a saved board on the screen. A board that was already started (the person was quick) is left alone. */
 function restore(saved: Extract<LoadedBoard, { status: "ok" }>): void {
   const scene = useSceneStore.getState();
   if (scene.elements.length > 0) return;
-  // text boxes saved with another font are fitted to the one the board uses now
-  scene.replaceElements(refitTexts(saved.elements, createTextMeasurer()));
-  useHistoryStore.getState().clear(); // nothing before this point can be undone
-  const view = saved.appState;
-  if (view?.viewport) useViewportStore.getState().setViewport(view.viewport);
-  if (view?.gridEnabled !== undefined) useViewportStore.getState().setGridEnabled(view.gridEnabled);
-  if (view?.lastStyle) useUiStore.getState().setLastStyle(view.lastStyle);
+  // text boxes saved with another font are fitted to the one the board uses now; nothing before this can be undone
+  showBoard(refitTexts(saved.elements, createTextMeasurer()), saved.appState);
 }
 
 /**
@@ -57,6 +39,7 @@ export function useBoardPersistence(personal = true): SaveStatus {
   useEffect(() => {
     if (!personal) return; // a saved board is kept by its room; the personal board is not touched
     const storage = createIndexedDbStorage();
+    const branchService = createBranchService(storage);
     const messages = useMessageStore.getState();
     let disposed = false;
     let saver: Autosaver | null = null;
@@ -77,7 +60,8 @@ export function useBoardPersistence(personal = true): SaveStatus {
 
     const start = () => {
       saver = createAutosaver({
-        save: () => (inRoom() ? Promise.resolve() : saveBoard(storage, currentBoardText())),
+        // the board is saved into the branch that is open (the main board unless the person forked)
+        save: () => (inRoom() ? Promise.resolve() : useBranchStore.getState().saveOpen()),
         onStatus,
       });
       const markDirty = () => {
@@ -99,12 +83,16 @@ export function useBoardPersistence(personal = true): SaveStatus {
     };
 
     void (async () => {
+      const activeId = await useBranchStore.getState().init(branchService, {
+        refit: (elements) => refitTexts(elements, createTextMeasurer()),
+      });
+      if (disposed) return;
       if (roomIdFromSearch(window.location.search)) {
         // this page opens a room: its board comes from the room, and the personal board is not touched
         if (!disposed) start();
         return;
       }
-      const loaded = await loadSavedBoard(storage);
+      const loaded = await branchService.loadScene(activeId);
       if (disposed) return;
       if (loaded.status === "ok") {
         await ensureFontsLoaded(document.fonts); // so the text is measured with the real font

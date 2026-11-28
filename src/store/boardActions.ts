@@ -2,11 +2,27 @@ import { getCommonBounds } from "@/lib/elements/bounds";
 import type { SceneElement } from "@/lib/elements/types";
 import { fitViewport } from "@/lib/geometry/fit";
 import type { Size } from "@/lib/geometry/viewport";
+import type { ReaAppState } from "@/lib/export/file";
 import { restoreElements } from "@/lib/history/restore";
 import { useHistoryStore } from "./historyStore";
 import { useSceneStore } from "./sceneStore";
 import { useUiStore } from "./uiStore";
 import { useViewportStore } from "./viewportStore";
+
+/**
+ * Puts a saved board on the screen in place of what is there (a branch that was switched to, the board
+ * that was saved in this browser): the view, the grid and the style used last come back as they were
+ * saved, the selection is cleared and there is nothing to undo.
+ */
+export function showBoard(elements: readonly SceneElement[], appState: ReaAppState | null): void {
+  useSceneStore.getState().replaceElements(elements);
+  useHistoryStore.getState().clear();
+  useUiStore.getState().clearSelection();
+  if (appState?.viewport) useViewportStore.getState().setViewport(appState.viewport);
+  if (appState?.gridEnabled !== undefined)
+    useViewportStore.getState().setGridEnabled(appState.gridEnabled);
+  if (appState?.lastStyle) useUiStore.getState().setLastStyle(appState.lastStyle);
+}
 
 /** Removes everything from the board, as one step that can be undone. */
 export function clearBoard(): void {
