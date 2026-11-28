@@ -20,10 +20,12 @@ function sqlOf(elements: SceneElement[]): string {
 }
 
 let db: PGlite;
+// The embedded PostgreSQL takes a few seconds to start; on a busy computer (the whole suite runs in parallel) it
+// once needed more than the default 10 s, so it gets a minute.
 beforeAll(async () => {
   db = new PGlite();
   await db.waitReady;
-});
+}, 60_000);
 afterAll(async () => {
   await db.close();
 });
