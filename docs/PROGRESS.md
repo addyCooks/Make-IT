@@ -13,7 +13,7 @@ what was built, and known issues.
 - [x] Phase 7 — Real-time collaboration (Yjs, y-websocket server, cursors, offline)
 - [x] Phase 8 — Accounts, saved boards, roles (Supabase auth, dashboard, owner/editor/viewer)
 - [x] Phase 9 — Git-style branching (fork, compare, merge, snapshots)
-- [ ] Phase 10 — Diagram to code (ER -> SQL/Prisma, component tree -> folders)
+- [x] Phase 10 — Diagram to code (ER -> SQL/Prisma, component tree -> folders)
 - [ ] Phase 11 — AI system design interviewer (interview mode, score, saved interviews)
 - [ ] Phase 12 — Polish, deploy, README
 
@@ -263,3 +263,28 @@ what was built, and known issues.
   because the sync server showed "offline"; they pass alone, and the next full run passed (74 + 1 flaky, my own test, which
   read the canvas a frame too early: fixed, 36 of 36 passes in a row). I broke the merge rules, the
   conflict choice and the compare outlines on purpose and checked that the tests fail each time.
+
+### Phase 10 - done
+
+- Built: diagram to code, with no AI. A `</>` button opens a panel on the right that shows the code live (0.2 s after you
+  stop drawing). **ER diagram:** rectangles are tables (first line the name, the lines after it columns such as
+  "id: uuid pk", "email: text unique"), arrows are foreign keys; output is PostgreSQL and a Prisma schema, each with
+  Copy and Download. **Component tree:** rectangles are React components, an arrow means "renders"; output is a folder
+  tree and one .tsx file per component, with Copy, Download and the whole lot as components.zip (a small zip writer of
+  my own, no new library). A drawing that can not be converted shows plain messages instead (an arrow not connected
+  to a table, a bad name, no primary key, a component that renders itself ...); clicking one selects the shapes.
+  1,632 unit tests (235 new) and 79 Playwright tests (4 new). Details in `docs/diagram-to-code.md`.
+- Behaviour I chose (you answered the four questions: first line = table name, automatic foreign key columns, nested
+  folders with a shared/ folder, a switch plus the whole board): a column needs a value unless it says `null`; an arrow
+  adds `user_id` (typed like the key it points at) unless the table already has a column written for it ("user_id: uuid fk"
+  or "author_id: uuid fk users"); an arrow from a table to itself adds an optional `parent_id`; the arrowhead says which
+  table is pointed at; boxes with the same name are one component; children are in left-to-right order; the Prisma output
+  has the models only (the generator and datasource blocks depend on the Prisma version).
+- Known issues: (1) **The Prisma schema was not run through Prisma itself**; it follows the rules as I know them, so the first
+  real use may show something. The SQL, on the other hand, is run in a real PostgreSQL (the embedded PGlite) by the tests, and the
+  zip was opened by Python's zipfile and .NET. (2) Not drawn: foreign keys over several columns, many-to-many (draw the middle
+  table), enums, indexes, ON DELETE rules, CHECKs; defaults are passed on as written; types with spaces are not read (use
+  timestamptz). (3) Rotated shapes are read as if not rotated; the code is worked out again from the whole board after
+  each pause, which is slow on a very large board. (4) After clicking a radio button in the panel, tool keys (like 2)
+  do nothing until the board is clicked: the keys ignore text fields and buttons. (5) One full end-to-end run
+  passed with nothing flaky (the earlier note about a busy computer still applies).
