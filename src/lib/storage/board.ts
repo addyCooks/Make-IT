@@ -30,11 +30,14 @@ export type LoadedBoard =
   /** Storage itself could not be read (blocked by the browser, for example). */
   | { status: "unavailable"; message: string };
 
-/** Reads the saved board. Never throws. */
-export async function loadSavedBoard(storage: BoardStorage): Promise<LoadedBoard> {
+/** Reads a saved board (the current one unless another key is given). Never throws. */
+export async function loadSavedBoard(
+  storage: BoardStorage,
+  key: string = CURRENT_KEY,
+): Promise<LoadedBoard> {
   let raw: string | null;
   try {
-    raw = await storage.read(CURRENT_KEY);
+    raw = await storage.read(key);
   } catch (error) {
     return {
       status: "unavailable",
