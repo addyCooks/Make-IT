@@ -48,6 +48,12 @@ export default defineConfig({
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "fake-anon-key",
         NEXT_PUBLIC_ROLE_CHECK_SECONDS: "1", // so a changed role shows up quickly in the tests
         NEXT_PUBLIC_THUMBNAIL_DELAY_SECONDS: "1", // and a board's picture
+        // The interview talks to a pretend Groq (inside the pretend Supabase, see dev-backend/fakeGroq.mjs). These
+        // values beat .env.local, so no test can ever reach the real Groq or use the real key.
+        GROQ_API_KEY: "fake-groq-key",
+        GROQ_BASE_URL: `http://localhost:${FAKE_SUPABASE_PORT}/openai/v1`,
+        GROQ_MODEL: "fake-model",
+        AI_PROVIDER: "groq",
       },
     },
     {

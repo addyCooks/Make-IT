@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import http from "node:http";
+import { handleFakeGroq } from "./fakeGroq.mjs";
 
 /**
  * A stand-in for the small part of Supabase that REA uses, for trying accounts without a Supabase
@@ -553,6 +554,9 @@ export function createFakeSupabase({
           updatedAt: board.state ? board.updated_at : null,
         });
       }
+
+      // the pretend Groq for the interview tests (see fakeGroq.mjs)
+      if (handleFakeGroq(req, res, url, body, send)) return;
 
       if (url.pathname === "/auth/v1/authorize") return authorizePage(res, url);
       if (url.pathname === "/auth/v1/authorize/complete") return authorizeComplete(res, url);

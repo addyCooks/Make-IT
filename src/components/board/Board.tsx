@@ -8,6 +8,7 @@ import type { Point } from "@/lib/geometry/viewport";
 import { useAccessStore } from "@/store/accessStore";
 import { useCodeStore } from "@/store/codeStore";
 import { useCollabStore } from "@/store/collabStore";
+import { useInterviewStore } from "@/store/interviewStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useUiStore } from "@/store/uiStore";
 import { BranchButton } from "./branches/BranchButton";
@@ -19,6 +20,10 @@ import { CollabBar } from "./collab/CollabBar";
 import { RemoteCursors } from "./collab/RemoteCursors";
 import { SavedBoardBar } from "./collab/SavedBoardBar";
 import { HistoryControls } from "./HistoryControls";
+import { InterviewButton } from "./interview/InterviewButton";
+import { InterviewPanel } from "./interview/InterviewPanel";
+import { InterviewTimer } from "./interview/InterviewTimer";
+import { StartDialog } from "./interview/StartDialog";
 import { ClearDialog } from "./menu/ClearDialog";
 import { ExportDialog } from "./menu/ExportDialog";
 import { Menu } from "./menu/Menu";
@@ -54,6 +59,8 @@ export function Board({ saved }: { saved?: SavedBoard }) {
   useEditingShortcuts();
   // the head script already chose the theme; pick it up now that the page has loaded
   useEffect(() => useThemeStore.getState().syncFromPage(), []);
+  // a practice interview that was running (or finished) when the page was closed comes back
+  useEffect(() => useInterviewStore.getState().hydrate(), []);
   useAuthBoot(); // knows whether somebody is signed in (the "Save to my boards" button)
   const saveStatus = useBoardPersistence(!saved); // a saved board lives in the room, not in this browser's personal board
 
@@ -74,6 +81,7 @@ export function Board({ saved }: { saved?: SavedBoard }) {
   const role = useAccessStore((state) => state.role);
   const canEdit = role === null || can(role, "edit");
   const codeOpen = useCodeStore((state) => state.open);
+  const interviewOpen = useInterviewStore((state) => state.panelOpen);
   const inRoom = useCollabStore((state) => state.roomId !== null);
   // branches belong to the board that lives in this browser, not to a room or a saved board
   const showBranches = !saved && !inRoom;
@@ -88,14 +96,18 @@ export function Board({ saved }: { saved?: SavedBoard }) {
         <ThemeToggle />
         <CodeButton />
         {showBranches && <BranchButton />}
+        <InterviewButton />
+        <InterviewTimer />
       </div>
       {saved ? <SavedBoardBar saved={saved} /> : <CollabBar getScreenSize={getScreenSize} />}
       <Toolbar />
-      {canEdit && !codeOpen && <PropertiesPanel />}
+      {canEdit && !codeOpen && !interviewOpen && <PropertiesPanel />}
       {codeOpen && <CodePanel />}
+      {interviewOpen && <InterviewPanel />}
       <Toast />
       {dialog === "export" && <ExportDialog />}
       {dialog === "clear" && <ClearDialog />}
+      {dialog === "interview-start" && <StartDialog />}
       {showBranches && <BranchDialogs />}
       <SaveStatus status={saveStatus} />
       {DevTools && <DevTools getScreenSize={getScreenSize} />}

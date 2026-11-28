@@ -1,6 +1,7 @@
 "use client";
 
 import { useCodeStore } from "@/store/codeStore";
+import { useInterviewStore } from "@/store/interviewStore";
 
 /** The button at the top left that opens and closes the diagram-to-code panel. */
 export function CodeButton() {
@@ -14,7 +15,10 @@ export function CodeButton() {
       aria-pressed={open}
       aria-label="Diagram to code"
       title="Turn the drawing into code: SQL, Prisma or React components"
-      onClick={toggle}
+      onClick={() => {
+        if (!open) useInterviewStore.getState().setPanelOpen(false); // the interview panel is on the right too
+        toggle();
+      }}
       className={`flex size-10 items-center justify-center rounded-xl border shadow-sm backdrop-blur focus-visible:outline-2 focus-visible:outline-indigo-500 ${
         open
           ? "border-indigo-400 bg-indigo-100 text-indigo-700 dark:border-indigo-500 dark:bg-indigo-950 dark:text-indigo-200"

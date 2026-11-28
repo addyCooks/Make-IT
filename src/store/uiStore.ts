@@ -6,7 +6,7 @@ import { canEditNow } from "./accessStore";
 
 export type { Tool };
 
-/** The dialogs the board can show (the last six belong to branches: see components/board/branches). */
+/** The dialogs the board can show ("fork" to "snapshots" belong to branches, see components/board/branches; "interview-start" to the practice interview). */
 export type Dialog =
   | "export"
   | "clear"
@@ -15,7 +15,8 @@ export type Dialog =
   | "delete-branch"
   | "compare"
   | "merge"
-  | "snapshots";
+  | "snapshots"
+  | "interview-start";
 
 /** The text that is open in the text editor right now. */
 export interface TextEditing {
