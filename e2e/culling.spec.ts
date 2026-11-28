@@ -53,9 +53,9 @@ async function pan(page: Page, canvas: Locator, dx: number, dy: number) {
 
 test("only the shapes that are on screen are drawn", async ({ page }) => {
   const canvas = await openBigBoard(page);
-  const visibleNow = await drawn(canvas);
-  expect(visibleNow).toBeGreaterThan(10);
-  expect(visibleNow).toBeLessThan(COUNT / 4);
+  // the view was just reset to 100%: wait for the board to be drawn that way (on a busy computer it takes a moment)
+  await expect.poll(() => drawn(canvas)).toBeLessThan(COUNT / 4);
+  expect(await drawn(canvas)).toBeGreaterThan(10);
 });
 
 test("panning away from every shape draws nothing, and panning back draws the same shapes again", async ({

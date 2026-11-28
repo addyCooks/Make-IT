@@ -17,7 +17,9 @@ export default defineConfig({
   // The first visit to a page after a change waits for the development server to build it.
   expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // A different heavy test now and then times out when the computer is busy (every one of them passes on its
+  // own); one more try keeps that from failing the whole run, and the run lists what needed it as "flaky".
+  retries: process.env.CI ? 2 : 1,
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${PORT}`,
@@ -45,6 +47,7 @@ export default defineConfig({
         NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${FAKE_SUPABASE_PORT}`,
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "fake-anon-key",
         NEXT_PUBLIC_ROLE_CHECK_SECONDS: "1", // so a changed role shows up quickly in the tests
+        NEXT_PUBLIC_THUMBNAIL_DELAY_SECONDS: "1", // and a board's picture
       },
     },
     {

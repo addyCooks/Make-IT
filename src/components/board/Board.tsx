@@ -23,6 +23,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { Toast } from "./Toast";
 import { Toolbar } from "./Toolbar";
 import { useBoardPersistence } from "./useBoardPersistence";
+import { useBoardThumbnail } from "./useBoardThumbnail";
 import { useClipboard } from "./useClipboard";
 import { useEditingShortcuts } from "./useEditingShortcuts";
 import { useRoomFromAddress } from "./useRoomFromAddress";
@@ -62,6 +63,7 @@ export function Board({ saved }: { saved?: SavedBoard }) {
   }, []);
   useRoomFromAddress(getScreenSize, !saved);
   useSavedBoardRoom(saved ?? null, getScreenSize);
+  useBoardThumbnail(saved ?? null);
   const dialog = useUiStore((state) => state.dialog);
   const role = useAccessStore((state) => state.role);
   const canEdit = role === null || can(role, "edit");

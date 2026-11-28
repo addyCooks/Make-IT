@@ -160,6 +160,34 @@ test.describe("saving", () => {
     await expect(again.page.getByTestId("board-canvas")).toHaveAttribute("data-element-count", "1");
   });
 
+  test("the dashboard shows a small picture of each board that has something drawn on it", async ({
+    browser,
+  }) => {
+    const ada = await createUser("Ada");
+    const owner = await newBoard(browser, ada);
+    // nothing drawn yet: no picture
+    await owner.page.getByTestId("back-to-boards").click();
+    await expect(owner.page.getByTestId("board-card")).toContainText("Nothing drawn yet");
+    await owner.page.getByTestId("board-open").click();
+    await expect(owner.page).toHaveURL(/\/boards\/[0-9a-f-]{36}/);
+    // the board must be ready for the keys (on a busy computer the page takes a moment to come back)
+    await expect(owner.page.locator('[data-testid="connection-status"]:visible')).toHaveAttribute(
+      "data-status",
+      "connected",
+    );
+
+    await drawRectangle(owner.page, [200, 200], [380, 300]);
+    await expect(owner.page.locator('[data-testid="board-canvas"]:visible')).toHaveAttribute(
+      "data-element-count",
+      "1",
+    );
+    await owner.page.waitForTimeout(2500); // a moment after the last change the picture is made and saved
+    await owner.page.getByTestId("back-to-boards").click();
+    const picture = owner.page.getByTestId("board-card").getByRole("img");
+    await expect(picture).toBeVisible();
+    expect(await picture.getAttribute("style")).toContain("data:image/jpeg;base64,");
+  });
+
   test("the board on a personal page can be saved to the account", async ({ browser }) => {
     const ada = await createUser("Ada");
     const personal = await open(browser, "/board?devtools=off", ada);

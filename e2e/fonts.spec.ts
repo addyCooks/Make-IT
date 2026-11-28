@@ -103,6 +103,8 @@ test("opening a file fits its text boxes to the bundled font too", async ({ page
   await page.goto("/board");
   const canvas = page.getByTestId("board-canvas");
   await expect(canvas).toHaveAttribute("data-elements", "[]");
+  // the board waits at most 2 seconds for the font; on a busy computer it can take longer, so wait for it here
+  await page.waitForFunction(() => document.fonts.check('20px "Kalam"'), null, { timeout: 30_000 });
 
   await page.getByTestId("import-input").setInputFiles({
     name: "old.rea",
