@@ -17,12 +17,19 @@ const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const boards =
   supabaseUrl && serviceKey ? createSupabaseBoards({ url: supabaseUrl, serviceKey }) : undefined;
 
+// (these three are for tuning and for the end-to-end tests; the defaults are right for real use)
+const seconds = (name) =>
+  process.env[name] ? Number.parseFloat(process.env[name]) * 1000 : undefined;
+
 const sync = createSyncServer({
   host,
   port,
   allowedOrigins,
   idleRoomMs: idleMinutes * 60 * 1000,
   boards,
+  recheckMs: seconds("RECHECK_SECONDS"),
+  saveDebounceMs: seconds("SAVE_DEBOUNCE_SECONDS"),
+  saveMaxWaitMs: seconds("SAVE_MAX_WAIT_SECONDS"),
 });
 
 const listeningOn = await sync.listen();

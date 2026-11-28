@@ -4,10 +4,18 @@ import { defineConfig, devices } from "@playwright/test";
 const PORT = 3100;
 // The sync server for the collaboration tests, also on a port that is unlikely to be taken.
 const SYNC_PORT = 4455;
+// The pretend Supabase for the account tests (see dev-backend/).
+const FAKE_SUPABASE_PORT = 54399;
+const FAKE_SERVICE_KEY = "fake-service-key";
 
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // The pages are heavy now (two browsers per test, a sync server, a pretend Supabase); more workers
+  // than this overload the development server and make tests time out for no real reason.
+  workers: 2,
+  // The first visit to a page after a change waits for the development server to build it.
+  expect: { timeout: 10_000 },
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: [["list"]],
@@ -18,18 +26,41 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
+      command: "npm run dev:backend",
+      url: `http://localhost:${FAKE_SUPABASE_PORT}/__test/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 30_000,
+      env: {
+        FAKE_SUPABASE_PORT: String(FAKE_SUPABASE_PORT),
+        SUPABASE_SERVICE_ROLE_KEY: FAKE_SERVICE_KEY,
+      },
+    },
+    {
       command: `npm run dev -- --port ${PORT}`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      env: { NEXT_PUBLIC_SYNC_URL: `ws://localhost:${SYNC_PORT}` },
+      env: {
+        NEXT_PUBLIC_SYNC_URL: `ws://localhost:${SYNC_PORT}`,
+        NEXT_PUBLIC_SUPABASE_URL: `http://localhost:${FAKE_SUPABASE_PORT}`,
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: "fake-anon-key",
+        NEXT_PUBLIC_ROLE_CHECK_SECONDS: "1", // so a changed role shows up quickly in the tests
+      },
     },
     {
       command: "npm run server",
       url: `http://localhost:${SYNC_PORT}/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 30_000,
-      env: { PORT: String(SYNC_PORT), HOST: "127.0.0.1" },
+      env: {
+        PORT: String(SYNC_PORT),
+        HOST: "127.0.0.1",
+        SUPABASE_URL: `http://localhost:${FAKE_SUPABASE_PORT}`,
+        SUPABASE_SERVICE_ROLE_KEY: FAKE_SERVICE_KEY,
+        RECHECK_SECONDS: "1",
+        SAVE_DEBOUNCE_SECONDS: "0.3",
+        SAVE_MAX_WAIT_SECONDS: "1",
+      },
     },
   ],
 });
