@@ -370,6 +370,23 @@ the real font file inside it as a data address (found through the page's own sty
 build renames the file), so it looks the same where the font is not installed. If the font cannot load,
 the system handwriting fonts behind it in the stack are used.
 
+**Phones, touch and the keyboard (Phase 12).**
+
+- The buttons along the top are one wrapping row (`Board.tsx`), not several boxes pinned to corners, so on a narrow
+  screen they wrap instead of lying on top of each other. Below 1280 px the tool row sits at the bottom edge; the side
+  panels, the toast and the style panel start below the buttons. Below 640 px the Share and Branch buttons show only
+  their icon (the words stay for screen readers), the undo and zoom buttons grow to finger size, and the style panel
+  opens from a "Style" button because it would cover the drawing.
+- Touch: the canvas has `touch-action: none`, so the page never scrolls or zooms under a finger. One finger draws,
+  or pans when the hand tool is picked. A second finger cancels whatever the first one was doing and the two become a
+  pinch (`useBoardInput`, with the maths in `lib/geometry/gestures`). A finger takes a handle from 20 px away, a mouse
+  from 6 (`TOUCH_HANDLE_HIT_RADIUS_PX`), because a fingertip covers what it touches.
+- Keyboard and screen readers: every control has a name (checked against the browser's accessibility tree in
+  `e2e/accessibility.spec.ts`), dialogs keep Tab inside them and give the focus back when they close (`Modal`,
+  `lib/a11y/keyboard`), drop-down menus open on their first item and move with the arrow keys (`useMenuKeys`),
+  and the side panels take the focus when a button opens them and close with Escape (`usePanelKeyboard`).
+  Press `?` anywhere for the list of shortcuts (`lib/tools/shortcutHelp`, tested so it cannot list a key that does nothing).
+
 ## 10. Open decisions (answer in the phase that needs them)
 
 - How to store z-order once many people edit at once: decided in Phase 7, a list of ids (see section 6).

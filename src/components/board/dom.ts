@@ -43,3 +43,21 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   const type = typeof element.type === "string" ? element.type.toLowerCase() : "text";
   return TEXT_LIKE_INPUTS.has(type);
 }
+
+/** The things inside `root` that the Tab key stops at, in order (not the disabled or hidden ones). */
+export function focusableWithin(root: HTMLElement): HTMLElement[] {
+  const candidates = root.querySelectorAll<HTMLElement>(
+    'a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])',
+  );
+  return [...candidates].filter((element) => {
+    if ((element as HTMLButtonElement).disabled) return false;
+    if (element instanceof HTMLInputElement && element.type === "hidden") return false;
+    if (element.tabIndex < 0) return false;
+    return element.getClientRects().length > 0; // not display:none
+  });
+}
+
+/** Puts the focus on the element with this test id, if it is on the page (the button that opened a panel). */
+export function focusByTestId(testId: string): void {
+  document.querySelector<HTMLElement>(`[data-testid="${testId}"]`)?.focus();
+}

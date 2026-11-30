@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useUiStore } from "@/store/uiStore";
+import { useMenuKeys } from "../useMenuKeys";
 import { exportableElements, importReaFile, saveReaFile } from "./exportActions";
 
 const itemClass =
@@ -43,31 +44,16 @@ export function Menu({
   const fileRef = useRef<HTMLInputElement>(null);
   const openDialog = useUiStore((state) => state.openDialog);
 
-  // close when something else is pressed, or on Escape
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+  const { closeMenu } = useMenuKeys(open, setOpen, rootRef);
 
   const choose = (action: () => void) => () => {
-    setOpen(false);
+    closeMenu();
     action();
   };
 
   // a plain function, so the ref is only read when the item is clicked
   function pickFile() {
-    setOpen(false);
+    closeMenu();
     fileRef.current?.click();
   }
 

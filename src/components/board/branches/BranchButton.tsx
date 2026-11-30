@@ -5,6 +5,7 @@ import { MAIN_ID } from "@/lib/branching/branches";
 import { useBranchStore } from "@/store/branchStore";
 import { useMessageStore } from "@/store/messageStore";
 import { useUiStore, type Dialog } from "@/store/uiStore";
+import { useMenuKeys } from "../useMenuKeys";
 
 const itemClass =
   "flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm text-zinc-800 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent dark:text-zinc-100 dark:hover:bg-zinc-800";
@@ -64,24 +65,10 @@ export function BranchButton() {
     }
   }, [error, dialog]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    window.addEventListener("pointerdown", onPointerDown);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+  const { closeMenu } = useMenuKeys(open, setOpen, rootRef);
 
   const choose = (action: () => void) => () => {
-    setOpen(false);
+    closeMenu();
     action();
   };
   const show = (name: Dialog) => choose(() => openDialog(name));

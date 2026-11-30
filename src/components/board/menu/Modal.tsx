@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import { trapTarget } from "@/lib/a11y/keyboard";
+import { focusableWithin } from "../dom";
 
 interface ModalProps {
   title: string;
@@ -27,7 +29,21 @@ export function Modal({ title, testId, onClose, wide = false, children }: ModalP
       if (event.key === "Escape") {
         event.preventDefault();
         onClose();
+        return;
       }
+      // Tab goes round inside the box instead of leaving it for the board behind (dimmed, and not usable now)
+      const box = boxRef.current;
+      if (event.key !== "Tab" || !box) return;
+      const items = focusableWithin(box);
+      const target = trapTarget(
+        items.length,
+        items.indexOf(document.activeElement as HTMLElement),
+        event.shiftKey,
+      );
+      if (target === null) return;
+      event.preventDefault();
+      if (target === "stay") box.focus();
+      else items[target].focus();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {

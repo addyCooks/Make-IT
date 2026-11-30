@@ -1,5 +1,6 @@
 "use client";
 
+import { usePanelKeyboard } from "../usePanelKeyboard";
 import { formatClock, secondsLeft } from "@/lib/interview/time";
 import { useInterviewStore } from "@/store/interviewStore";
 import { useUiStore } from "@/store/uiStore";
@@ -19,12 +20,14 @@ export function InterviewPanel() {
   const running = status === "running" || status === "scoring";
   const now = useNow(running);
   const timeUp = running && secondsLeft(endsAt, now) === 0;
+  const panel = usePanelKeyboard("interview-button", () => setPanelOpen(false));
 
   return (
     <aside
       aria-label="Practice interview"
       data-testid="interview-panel"
-      className="absolute top-28 right-2 bottom-28 z-20 flex w-[26rem] max-w-[calc(100%-1rem)] flex-col gap-3 overflow-y-auto rounded-xl border border-zinc-300 bg-white/95 p-3 text-zinc-900 shadow-md backdrop-blur sm:top-20 sm:right-4 sm:bottom-16 sm:max-w-[calc(100%-2rem)] dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-zinc-100"
+      {...panel}
+      className="absolute top-28 right-2 bottom-28 z-20 flex w-[26rem] max-w-[calc(100%-1rem)] flex-col gap-3 overflow-y-auto rounded-xl border border-zinc-300 bg-white/95 p-3 text-zinc-900 shadow-md backdrop-blur outline-none sm:top-20 sm:right-4 sm:bottom-16 sm:max-w-[calc(100%-2rem)] dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-zinc-100"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
