@@ -77,6 +77,7 @@ async function finish(page: Page) {
 test("a practice interview: pick a topic, draw, ask the interviewer, reply, and get a score", async ({
   page,
 }) => {
+  test.slow(); // about 20 seconds of steps on a quiet computer: the usual 30 are too few when it is busy
   const canvas = await openBoard(page);
 
   await test.step("the start screen: choose a topic and a length, and the clock starts", async () => {
