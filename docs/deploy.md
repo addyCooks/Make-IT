@@ -16,6 +16,14 @@ Supabase. Do the steps **in this order**, because each step gives you an address
 > The things that _were_ tried are: `npm run build` works, and the sync server, the Supabase rules and the
 > interview routes are tested against pretend versions of the services (`dev-backend/`).
 
+## What has been done so far
+
+The website part (step 3) has been deployed to Vercel from this repository: https://make-it-mocha.vercel.app. The two
+things that went wrong on the very first try are fixed in the repository (an old `@types/node` stopped `npm install`, and
+`vercel.json` tells Vercel that this is a Next.js project), so a fresh deploy from GitHub works. Steps 1, 2 and 4
+(Supabase, Render, and telling the pieces about each other) are still to do, and until they are, Share, sign-in and the AI
+interviewer do not work on the live site.
+
 ## 0. Before you start
 
 - The code is in a GitHub repository (Vercel and Render both read from it). Make sure you have **committed and pushed**
