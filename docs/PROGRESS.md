@@ -15,7 +15,7 @@ what was built, and known issues.
 - [x] Phase 9 — Git-style branching (fork, compare, merge, snapshots)
 - [x] Phase 10 — Diagram to code (ER -> SQL/Prisma, component tree -> folders)
 - [x] Phase 11 — AI system design interviewer (interview mode, score, saved interviews)
-- [ ] Phase 12 — Polish, deploy, README
+- [x] Phase 12 — Polish, deploy, README
 
 ## Notes
 
@@ -317,3 +317,27 @@ what was built, and known issues.
   pretend backend's privacy on purpose and checked that a test fails each time. A first attempt at the clock showed a time
   that was a few seconds old (the end-to-end test found it) and made Next warn about `Date.now()` while rendering; the clock
   now only exists while an interview runs.
+
+### Phase 12 - done
+
+- Built: the **keyboard shortcut help** (press `?`, or the help button, or the menu; a test makes sure it cannot list a key that
+  does nothing); **phone and touch support** (the top buttons wrap instead of overlapping, the tools move to the bottom edge
+  under 1280 px, one finger pans with the hand tool, a second finger turns a stroke into a pinch, handles can be grabbed from
+  20 px away, a Style button opens the style panel); an **accessibility pass** (menus, dialogs and panels work from the keyboard
+  and give the focus back); a **landing page** with three animated pictures made by `npm run media:capture`; `docs/deploy.md`
+  (Supabase, Render, Vercel, in that order); and the **README** (what it is, features, stack, diagram, run locally, speed numbers,
+  test counts). Also fixed two older known issues: tool keys after a radio button (Phase 10 issue 4), and the AI routes now need
+  a signed-in person on a public site, with limits per account (Phase 11 issue 1).
+- Tests: **1,866 unit tests in 132 files and 113 end-to-end tests, all passing, nothing flaky in the last full run**. Each code
+  commit was test first. I broke the touch pan, the finger reach, the phone layout, the accessible names, the focus mark, the
+  dialog Tab trap, the menu focus, Escape in the panels and the landing page on purpose, and each time a test failed. One long
+  interview test timed out once on a busy computer and passed on retry, so it now has `test.slow()`.
+- Known issues: (1) **Nothing was tried on a real phone, a real Supabase project, Render or Vercel**: the phone tests use a
+  desktop browser that sends real touch events, and `docs/deploy.md` is untried. The README's live link is a placeholder until
+  you deploy. (2) On a phone the style panel is behind a "Style" button and the Share and Branch buttons show only their icon.
+  (3) Accessibility was checked with the browser's accessibility tree and keyboard tests, not with a real screen reader, and
+  colour contrast was not audited. (4) The interview pictures on the landing page use the stand-in AI of the tests, not the real
+  Groq. (5) Still open: `CLAUDE.md` says "Claude API" for the interviewer (it is Groq now); no licence file; Next warns about a
+  stray `package-lock.json` in your user folder `C:\Users\youar` (delete it if you do not need it); the paid "better interviewer"
+  is not built; and the Phase 7 to 10 known issues above (for example Prisma output not run through Prisma, branches only on the
+  personal board).

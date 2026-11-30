@@ -1,36 +1,185 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# REA
 
-## Getting Started
+**A hand-drawn whiteboard for developers** — with three things an ordinary whiteboard does not do:
 
-First, run the development server:
+1. **Practice a system design interview.** Pick a topic ("Design WhatsApp"), draw your design while a clock runs, and an
+   AI interviewer asks about _what is on your board_. At the end you get a score and what to improve.
+2. **Turn a diagram into code.** Draw an ER diagram and get SQL and a Prisma schema as you draw; draw a component tree
+   and get a folder structure you can download as a zip.
+3. **Branch your board like code.** Fork the board, try an idea, compare the two versions shape by shape, and merge it
+   back (with conflicts you resolve by hand).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+> Inspired by Excalidraw. REA studies how Excalidraw behaves, but every line of code in this repository was written
+> fresh; no Excalidraw source code is used, and its name and logo are not in the app.
+
+|               |                                                                              |
+| ------------- | ---------------------------------------------------------------------------- |
+| **Live site** | _not deployed yet_ — the exact steps are in [docs/deploy.md](docs/deploy.md) |
+| **Source**    | https://github.com/addyCooks/Make-IT                                         |
+| **Tests**     | 1,866 unit tests and 113 end-to-end tests, all passing (see [Tests](#tests)) |
+
+![A practice interview: topic, clock, the interviewer's question about the drawing, and the score](public/landing/interview.gif)
+
+## What it does
+
+**The whiteboard**
+
+- Hand-drawn rectangles, diamonds, ellipses, lines, arrows, pen strokes and text (rough.js and perfect-freehand).
+- Arrows that stay stuck to the shapes they join. Select, move, resize, rotate, group, layers, copy and paste.
+- Undo and redo, a style panel (colour, fill, stroke, roughness, fonts), light and dark theme.
+- An infinite canvas with pan and zoom. It stays at 60 frames per second with 5,000 shapes ([numbers below](#performance)).
+- Saves in the browser by itself. Export to PNG, SVG or a `.rea` file; open a `.rea` file again.
+
+**Together**
+
+- Share a link and draw on the same board in real time, with everybody's cursor and name (Yjs over a small WebSocket server).
+- Works offline and catches up when the connection comes back.
+- Sign in (GitHub or Google through Supabase), keep saved boards, and give people the role of owner, editor or viewer.
+  A viewer really cannot change the board: the server and the database refuse it, not only the screen.
+
+**The three standout features**
+
+|                                            | What it does                                                                                                                                      | Notes                                                          |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| [AI interviewer](docs/interview.md)        | Topics or your own, 30 / 45 / 60 minutes, questions about the board, a chat, a score in four areas, saved interviews per account                  | Uses a free Groq key; a paid "better interviewer" is not built |
+| [Diagram to code](docs/diagram-to-code.md) | ER diagram → SQL and Prisma, with foreign keys from arrows; component tree → folders and files, zip download; tells you what it could not convert | Runs in the browser, no AI                                     |
+| [Branching](docs/branching.md)             | Fork, switch, rename, delete, compare two branches, merge with conflict choices, snapshots                                                        | For the board that lives in your browser                       |
+
+**For everybody**
+
+- Phone and tablet: draw with a finger, pan with the hand tool or two fingers, pinch to zoom, big buttons.
+- Keyboard: every tool has a key, press **?** for the list of shortcuts, menus work with the arrow keys, dialogs keep
+  the Tab key inside, panels close with Escape. Every button has a name for screen readers.
+
+## Tech stack
+
+| Part              | What                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------- |
+| Website           | Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4                       |
+| Drawing           | HTML Canvas 2D, rough.js (hand-drawn shapes), perfect-freehand (pen strokes)                 |
+| State             | Zustand for the UI, plain data for the scene                                                 |
+| Real time         | Yjs and a small Node WebSocket server (`server/`)                                            |
+| Accounts and data | Supabase: login, Postgres with row level security                                            |
+| AI                | Groq (server side only; the key never reaches the browser)                                   |
+| Tests             | Vitest (unit), Playwright (end to end), PGlite (a real Postgres in memory for the SQL rules) |
+| Hosting           | Vercel (website), Render (sync server), Supabase                                             |
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI["Toolbar, panels, dialogs<br/>(React, Tailwind)"] --> Scene[("Scene: plain element data<br/>(Zustand stores)")]
+    Scene --> Render["render(scene, viewport)<br/>Canvas 2D, rough.js"]
+    Scene --> Local[("IndexedDB<br/>this browser's board + branches")]
+    Scene <--> Yjs["Yjs document"]
+    Scene --> Code["Diagram to code<br/>(pure functions)"]
+  end
+  Yjs <-->|WebSocket| Sync["Sync server<br/>Node + ws + Yjs<br/>(Render)"]
+  Sync -->|saves and loads boards| DB[("Supabase<br/>Postgres, login,<br/>row level security")]
+  UI -->|sign in, boards,<br/>saved interviews| DB
+  UI -->|question / score| Routes["Next.js routes<br/>(Vercel)"]
+  Routes -->|who is asking?| DB
+  Routes --> Groq["Groq AI"]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Three rules keep it simple (the long version is [docs/architecture.md](docs/architecture.md)):
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **The scene is plain data** — a list of elements. No classes and no canvas objects inside it, which is what makes
+   saving, undo, sharing, branching and diagram-to-code easy.
+2. **Drawing is a pure function** of the scene and the viewport.
+3. **The UI state is separate** from the scene.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Run it on your computer
 
-## Learn More
+You need [Node.js](https://nodejs.org) 22 or newer.
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Open http://localhost:3000. That is the whole whiteboard, with branches and diagram to code.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The extra parts are optional:
 
-## Deploy on Vercel
+| You want                   | Do this                                                                                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Share links and live rooms | In a second terminal: `npm run server` (it listens on port 1234, which `.env.example` already points at)                                                           |
+| Sign-in and saved boards   | Copy `.env.example` to `.env.local`. Either fill in a real Supabase project ([docs/accounts.md](docs/accounts.md)) or try a pretend one with `npm run dev:backend` |
+| The AI interviewer         | Get a free key at [console.groq.com](https://console.groq.com) and put it in `.env.local` as `GROQ_API_KEY`. Without a key the interview says the AI is not set up |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+`.env.local` is never committed. Everything that can be set is explained in `.env.example`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Tests
+
+```bash
+npm run lint && npm run typecheck && npm test && npm run format:check   # the checks every commit passes
+npm run test:e2e                                                         # the end-to-end tests
+```
+
+The last full run (the end of Phase 12):
+
+- **1,866 unit tests** in 132 files (Vitest), including the SQL security rules run against a real Postgres.
+- **113 end-to-end tests** (Playwright, a real browser): drawing, selecting, undo, saving, sharing between two
+  browsers, roles, branches, diagram to code, the interview, phone touch, keyboard and screen-reader checks, the landing page.
+- The end-to-end tests talk to _pretend_ copies of Supabase and Groq (`dev-backend/`), so they never touch a real
+  account and never spend AI credit.
+
+Every change in this repository was made test first (a failing test, then the code); the commit messages say what
+failed and what passed.
+
+## Performance
+
+Measured in headless Chromium with a software renderer, before and after the Phase 6 work (the raw runs and the
+method are in [docs/performance.md](docs/performance.md); `npm run bench` repeats them):
+
+| Scenario                    | Shapes | FPS before | FPS after |
+| --------------------------- | ------ | ---------- | --------- |
+| Pan at 100%                 | 1,000  | 59.3       | 60.0      |
+| Pan at 100%                 | 5,000  | 39.5       | 60.0      |
+| Zoom in and out             | 1,000  | 60.0       | 60.0      |
+| Zoom in and out             | 5,000  | 38.3       | 60.0      |
+| Pan with everything in view | 1,000  | 50.0       | 50.8      |
+| Pan with everything in view | 5,000  | 15.0       | 20.9      |
+
+The last two rows are the honest weak spot: when every one of 5,000 shapes is on screen at once nothing can be
+skipped, and it is still slow.
+
+## Deploying
+
+Frontend on Vercel, the sync server on Render, accounts on Supabase — step by step in
+[docs/deploy.md](docs/deploy.md).
+
+## The docs
+
+| File                                               | What is in it                                         |
+| -------------------------------------------------- | ----------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)       | How the code is organised and why                     |
+| [docs/PROGRESS.md](docs/PROGRESS.md)               | The phases, what each one built, and the known issues |
+| [docs/deploy.md](docs/deploy.md)                   | Putting it on the internet                            |
+| [docs/collaboration.md](docs/collaboration.md)     | The sync server and live rooms                        |
+| [docs/accounts.md](docs/accounts.md)               | Supabase, roles and what the database refuses         |
+| [docs/branching.md](docs/branching.md)             | Branches, compare and merge                           |
+| [docs/diagram-to-code.md](docs/diagram-to-code.md) | How to draw tables and components so they convert     |
+| [docs/interview.md](docs/interview.md)             | The AI interviewer, its limits and the Groq setup     |
+| [docs/performance.md](docs/performance.md)         | The speed numbers                                     |
+
+## Pictures
+
+The animations come from `npm run media:capture` and `python scripts/media/make_gifs.py` (they need Pillow). They
+are taken from the app running against the same pretend services as the tests, so the interviewer's wording in them
+is the stand-in's, not a real AI's.
+
+## Known gaps
+
+- Nothing here has been tried on a real phone, a real Supabase project, Render or Vercel yet; they are tested against
+  pretend services and in a desktop browser that pretends to be a phone.
+- The paid "better interviewer" (a stronger AI for subscribers) is not built.
+- No licence has been chosen yet.
+- The full list of known issues is in [docs/PROGRESS.md](docs/PROGRESS.md).
+
+## Inspired by Excalidraw
+
+REA exists because [Excalidraw](https://excalidraw.com) showed how good a hand-drawn whiteboard can feel. This is an
+independent project with its own code.
