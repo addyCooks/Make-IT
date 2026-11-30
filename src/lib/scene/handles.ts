@@ -123,9 +123,12 @@ export function handleLayout(zoom: number, kinds: "all" | "corners"): HandleLayo
   return { pad: FRAME_PAD_PX / zoom, rotateOffset: ROTATE_OFFSET_PX / zoom, kinds };
 }
 
-/** How close a click must be to a handle, in scene units. */
-export function handleHitRadius(zoom: number): number {
-  return HANDLE_HIT_RADIUS_PX / zoom;
+/** The same for a finger, which is much less exact than a mouse pointer. */
+export const TOUCH_HANDLE_HIT_RADIUS_PX = 20;
+
+/** How close a click must be to a handle, in scene units (`reachPx` is the reach on screen; a finger needs more). */
+export function handleHitRadius(zoom: number, reachPx: number = HANDLE_HIT_RADIUS_PX): number {
+  return reachPx / zoom;
 }
 
 const CURSOR_BY_QUARTER = ["ew-resize", "nwse-resize", "ns-resize", "nesw-resize"] as const;

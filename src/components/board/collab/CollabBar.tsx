@@ -12,7 +12,7 @@ export function CollabBar({ getScreenSize }: { getScreenSize: () => Size }) {
   const inRoom = useCollabStore((state) => state.roomId !== null);
 
   return (
-    <div className="absolute top-4 right-4 flex items-center gap-2">
+    <div className="ml-auto flex items-center gap-2">
       {inRoom && <People />}
       {inRoom && <ConnectionBadge />}
       {inRoom && (

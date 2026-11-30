@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "@/lib/elements/create";
 import type { SceneElement } from "@/lib/elements/types";
-import { FRAME_PAD_PX, ROTATE_OFFSET_PX } from "./handles";
+import { FRAME_PAD_PX, ROTATE_OFFSET_PX, TOUCH_HANDLE_HIT_RADIUS_PX } from "./handles";
 import { pressTarget } from "./pressTarget";
 
 const rect = (id: string, x: number, y: number, props = {}) =>
@@ -41,6 +41,15 @@ describe("pressTarget", () => {
       expect(target.handlePosition).toEqual(point);
       expect(target.frame.box).toEqual({ x: 100, y: 100, width: 200, height: 100 });
     }
+  });
+
+  it("takes a handle that is a fingertip away, only when asked to reach that far", () => {
+    const near = { x: 300 + FRAME_PAD_PX + 14, y: 200 + FRAME_PAD_PX + 14 }; // about 20 px from the handle
+    expect(pressTarget(scene, ["a"], near, 1).type).not.toBe("handle"); // a mouse has to be right on it
+    const target = pressTarget(scene, ["a"], near, 1, {
+      handleReachPx: TOUCH_HANDLE_HIT_RADIUS_PX,
+    });
+    expect(target.type === "handle" && target.handle).toBe("se");
   });
 
   it("is the rotation handle when the press is on it", () => {

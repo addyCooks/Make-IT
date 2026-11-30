@@ -7,6 +7,7 @@ import {
   getHandles,
   getSelectionFrame,
   handleHitRadius,
+  TOUCH_HANDLE_HIT_RADIUS_PX,
   handleKindsFor,
   handleLayout,
   hitHandle,
@@ -31,6 +32,12 @@ describe("handleLayout", () => {
   it("has a click reach that is also the same on screen", () => {
     expect(handleHitRadius(1)).toBe(HANDLE_HIT_RADIUS_PX);
     expect(handleHitRadius(4)).toBe(HANDLE_HIT_RADIUS_PX / 4);
+  });
+
+  it("can have a bigger reach, for a finger, which is also the same on screen", () => {
+    expect(handleHitRadius(1, 20)).toBe(20);
+    expect(handleHitRadius(4, 20)).toBe(5);
+    expect(TOUCH_HANDLE_HIT_RADIUS_PX).toBeGreaterThan(HANDLE_HIT_RADIUS_PX * 2);
   });
 });
 

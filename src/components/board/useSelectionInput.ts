@@ -7,7 +7,7 @@ import { boxCenter, boxFromDrag } from "@/lib/geometry/box";
 import { distance } from "@/lib/geometry/points";
 import { screenToScene, type Point } from "@/lib/geometry/viewport";
 import { createFrameThrottle } from "@/lib/perf/frameThrottle";
-import { resizeCursor, type ResizeHandle } from "@/lib/scene/handles";
+import { TOUCH_HANDLE_HIT_RADIUS_PX, resizeCursor, type ResizeHandle } from "@/lib/scene/handles";
 import { moveElements } from "@/lib/scene/move";
 import { pressTarget } from "@/lib/scene/pressTarget";
 import { resizeElements } from "@/lib/scene/resize";
@@ -87,6 +87,8 @@ export function useSelectionInput(canvasRef: RefObject<HTMLCanvasElement | null>
         ui.selectedIds,
         point,
         useViewportStore.getState().viewport.zoom,
+        // a finger is less exact than a mouse pointer, so it can take hold of a handle from further away
+        { handleReachPx: event.pointerType === "touch" ? TOUCH_HANDLE_HIT_RADIUS_PX : undefined },
       );
       const modifiers = { shift: event.shiftKey, ctrl: event.ctrlKey || event.metaKey };
       const common = {

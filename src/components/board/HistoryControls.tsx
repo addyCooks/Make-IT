@@ -3,7 +3,7 @@
 import { selectCanRedo, selectCanUndo, useHistoryStore } from "@/store/historyStore";
 
 const buttonClass =
-  "flex size-8 items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100 " +
+  "flex size-8 max-sm:size-10 items-center justify-center rounded-md text-zinc-700 hover:bg-zinc-100 " +
   "focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-35 " +
   "disabled:hover:bg-transparent dark:text-zinc-200 dark:hover:bg-zinc-800";
 

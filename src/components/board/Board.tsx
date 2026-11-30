@@ -95,15 +95,21 @@ export function Board({ saved }: { saved?: SavedBoard }) {
       <Canvas />
       <RemoteCursors />
       <TextEditor />
-      <div className="absolute top-4 left-4 flex items-center gap-2">
-        <Menu getScreenSize={getScreenSize} />
-        <ThemeToggle />
-        <CodeButton />
-        {showBranches && <BranchButton />}
-        <InterviewButton />
-        <InterviewTimer />
+      {/*
+        The buttons along the top share one row that wraps: on a phone it becomes two rows instead of the
+        buttons lying on top of each other. The empty gaps between the buttons let touches through to the canvas.
+      */}
+      <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-start gap-2 sm:inset-x-4 sm:top-4 [&>*]:pointer-events-auto">
+        <div className="flex items-center gap-2">
+          <Menu getScreenSize={getScreenSize} />
+          <ThemeToggle />
+          <CodeButton />
+          {showBranches && <BranchButton />}
+          <InterviewButton />
+          <InterviewTimer />
+        </div>
+        {saved ? <SavedBoardBar saved={saved} /> : <CollabBar getScreenSize={getScreenSize} />}
       </div>
-      {saved ? <SavedBoardBar saved={saved} /> : <CollabBar getScreenSize={getScreenSize} />}
       <Toolbar />
       {canEdit && !codeOpen && !interviewOpen && <PropertiesPanel />}
       {codeOpen && <CodePanel />}
@@ -116,7 +122,7 @@ export function Board({ saved }: { saved?: SavedBoard }) {
       {showBranches && <BranchDialogs />}
       <SaveStatus status={saveStatus} />
       {DevTools && <DevTools getScreenSize={getScreenSize} />}
-      <div className="absolute bottom-4 left-4 flex items-stretch gap-2">
+      <div className="absolute bottom-2 left-2 flex items-stretch gap-2 sm:bottom-4 sm:left-4">
         <HistoryControls />
         <ZoomControls getViewCenter={getViewCenter} />
         <HelpButton />

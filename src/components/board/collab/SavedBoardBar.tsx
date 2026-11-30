@@ -55,7 +55,7 @@ export function SavedBoardBar({ saved }: { saved: SavedBoard }) {
 
   return (
     <>
-      <div className="absolute top-4 left-28 flex items-center gap-2">
+      <div className="flex items-center gap-2">
         <Link href="/boards" data-testid="back-to-boards" className={buttonChip}>
           ← Boards
         </Link>
@@ -99,7 +99,7 @@ export function SavedBoardBar({ saved }: { saved: SavedBoard }) {
         )}
       </div>
 
-      <div className="absolute top-4 right-4 flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-2">
         {inRoom && <People />}
         {inRoom && <ConnectionBadge />}
         <span data-testid="my-role" data-role={role} className={chip}>

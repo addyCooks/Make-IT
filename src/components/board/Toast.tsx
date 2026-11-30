@@ -26,7 +26,7 @@ export function Toast() {
     <div
       role={isError ? "alert" : "status"}
       data-testid="toast"
-      className={`absolute top-20 left-1/2 z-30 flex max-w-xl -translate-x-1/2 items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-md ${
+      className={`absolute top-28 left-1/2 z-30 flex max-w-xl -translate-x-1/2 items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-md sm:top-20 ${
         isError
           ? "border-red-300 bg-red-50 text-red-900 dark:border-red-500/50 dark:bg-red-950 dark:text-red-100"
           : "border-zinc-300 bg-white text-zinc-800 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100"

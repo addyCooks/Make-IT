@@ -46,6 +46,7 @@ export function pressTarget(
   selectedIds: readonly string[],
   point: Point,
   zoom: number,
+  options: { handleReachPx?: number } = {},
 ): PressTarget {
   const wanted = new Set(selectedIds);
   const selected = elements.filter((element) => !element.isDeleted && wanted.has(element.id));
@@ -53,7 +54,10 @@ export function pressTarget(
 
   if (frame) {
     const layout = handleLayout(zoom, handleKindsFor(selected));
-    const handle = hitHandle(frame, point, { ...layout, radius: handleHitRadius(zoom) });
+    const handle = hitHandle(frame, point, {
+      ...layout,
+      radius: handleHitRadius(zoom, options.handleReachPx),
+    });
     if (handle) {
       const found = getHandles(frame, layout).find((h) => h.name === handle)!;
       return { type: "handle", handle, frame, layout, handlePosition: found.position };

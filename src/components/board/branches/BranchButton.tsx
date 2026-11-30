@@ -97,7 +97,7 @@ export function BranchButton() {
         aria-expanded={open}
         title="Branches: try an idea on a copy of the board"
         onClick={() => setOpen((value) => !value)}
-        className="flex h-10 max-w-52 items-center gap-2 rounded-xl border border-zinc-300 bg-white/90 px-3 text-sm text-zinc-700 shadow-sm backdrop-blur hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:bg-zinc-800"
+        className="flex h-10 max-w-52 items-center gap-2 rounded-xl border border-zinc-300 bg-white/90 px-3 text-sm text-zinc-700 shadow-sm backdrop-blur hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60 max-sm:w-10 max-sm:justify-center max-sm:px-0 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:bg-zinc-800"
       >
         <svg
           viewBox="0 0 24 24"
@@ -116,7 +116,7 @@ export function BranchButton() {
           <circle cx="18" cy="8" r="2" />
           <path d="M6 7v10M18 10c0 4-6 3-12 7" />
         </svg>
-        <span className="truncate">{active.name}</span>
+        <span className="truncate max-sm:sr-only">{active.name}</span>
       </button>
 
       {open && (

@@ -55,6 +55,12 @@ export function useBoardInput(canvasRef: RefObject<HTMLCanvasElement | null>): B
       if (event.pointerType === "touch") {
         touches.set(event.pointerId, toCanvasPoint(event));
         pinch = currentPinch();
+        if (pinch) {
+          drag = null; // a second finger turns whatever one finger was doing into a pinch
+        } else if (useUiStore.getState().activeTool === "hand") {
+          // with the hand tool one finger drags the board, the same as the mouse does
+          drag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY };
+        }
         return;
       }
       // middle button, or left button with Space held or with the hand tool picked
@@ -78,6 +84,10 @@ export function useBoardInput(canvasRef: RefObject<HTMLCanvasElement | null>): B
             zoomBy(change.factor, change.anchor);
             panBy(change.pan.dx, change.pan.dy);
           }
+        } else if (!next && drag && drag.pointerId === event.pointerId) {
+          panBy(event.clientX - drag.x, event.clientY - drag.y);
+          drag.x = event.clientX;
+          drag.y = event.clientY;
         }
         pinch = next;
         return;

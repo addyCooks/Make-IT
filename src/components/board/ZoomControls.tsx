@@ -5,7 +5,7 @@ import { formatZoom } from "@/lib/geometry/zoom";
 import { useViewportStore } from "@/store/viewportStore";
 
 const buttonClass =
-  "rounded-md px-2.5 py-1 text-sm font-medium tabular-nums text-zinc-700 hover:bg-zinc-100 " +
+  "rounded-md px-2.5 py-1 max-sm:min-h-10 max-sm:min-w-10 text-sm font-medium tabular-nums text-zinc-700 hover:bg-zinc-100 " +
   "focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-200 dark:hover:bg-zinc-800";
 
 interface ZoomControlsProps {
