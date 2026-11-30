@@ -46,3 +46,6 @@ next-env.d.ts
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# pictures for the landing page, made by scripts/media (the finished ones are in public/landing)
+/scripts/media/.frames/
