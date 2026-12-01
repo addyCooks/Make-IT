@@ -22,7 +22,7 @@ A hand-drawn style whiteboard (like Excalidraw) for developers, plus three featu
 - HTML Canvas 2D for rendering, rough.js for hand-drawn shapes, perfect-freehand for pen strokes
 - Yjs + y-websocket for real-time collaboration, y-indexeddb for offline
 - Supabase for auth, saved boards, roles and branches
-- Claude API (server-side route only) for the AI interviewer
+- Groq API (server-side route only) for the AI interviewer, behind a small provider interface in `src/lib/ai` so a paid Claude tier can be added later
 - Tailwind CSS for UI chrome (toolbar, panels)
 - Vitest for unit tests, Playwright for end-to-end tests
 - Deploy: frontend on Vercel, websocket server on Render
