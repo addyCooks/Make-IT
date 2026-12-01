@@ -5,7 +5,10 @@ services:
     name: rea-sync-server
     runtime: node
     plan: free
-    buildCommand: npm ci --workspace=server
+    # `npm install`, not `npm ci`: on Render, `npm ci` refused the lock file ("lock file's picomatch does not
+    # satisfy ...") because the lock file was made on Windows. `npm install` fixes that by itself, and
+    # --workspace=server still installs only what the server needs.
+    buildCommand: npm install --workspace=server --omit=dev --no-audit --no-fund
     startCommand: node server/index.js
     healthCheckPath: /health
     envVars:

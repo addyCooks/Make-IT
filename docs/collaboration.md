@@ -44,7 +44,8 @@ default is `ws://localhost:1234`). The Playwright tests start their own server o
 `render.yaml` in the root of the repository describes the service (a "blueprint").
 
 1. In Render choose **New > Blueprint** and pick this repository. It builds only the server
-   (`npm ci --workspace=server`) and starts `node server/index.js`. The health check is `/health`.
+   (`npm install --workspace=server --omit=dev`; `npm ci` fails on Render, see `docs/deploy.md`) and starts
+   `node server/index.js`. The health check is `/health`.
 2. Set **`ALLOWED_ORIGINS`** in the Render dashboard to the address of the website, for example
    `https://rea.vercel.app` (several: separate them with commas). Only those sites can connect.
    Without it any website can use your server.
