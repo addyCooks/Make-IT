@@ -19,7 +19,8 @@
     "bench": "playwright test -c playwright.bench.config.ts",
     "server": "node server/index.js",
     "dev:backend": "node dev-backend/server.mjs",
-    "media:capture": "playwright test -c playwright.media.config.ts"
+    "media:capture": "playwright test -c playwright.media.config.ts",
+    "brand:build": "node scripts/brand/build.mjs"
   },
   "dependencies": {
     "@fontsource/kalam": "^5.3.0",

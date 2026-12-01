@@ -1,0 +1,48 @@
+# The Make IT logo
+
+The logo is the word **Make**, hand-lettered with a marker stroke, followed by **IT** inside a sketched box with an amber
+spark in the corner. It is drawn once, in `scripts/brand/build.mjs`, and every file below is made from that drawing. The
+letters are shapes, not text, so the logo looks the same on a computer that has none of our fonts.
+
+To change the drawing, edit the script and run:
+
+```powershell
+npm run brand:build
+```
+
+`src/lib/brand/assets.test.ts` checks that every file exists, that the SVGs are clean (no fonts, no images, nothing
+outside the file) and that the pictures have the sizes the places below ask for.
+
+## The files
+
+| File                                    | What it is                              | Where to use it                           |
+| --------------------------------------- | --------------------------------------- | ----------------------------------------- |
+| `public/brand/make-it-logo.svg`         | "Make" + boxed IT, dark lettering       | Light backgrounds: README, slides, print  |
+| `public/brand/make-it-logo-on-dark.svg` | The same with white lettering           | Dark backgrounds                          |
+| `public/brand/make-it-mark.svg`         | Just the boxed IT, square               | Avatars, stickers                         |
+| `public/brand/make-it-google-120.png`   | The boxed IT on white, 120 x 120 pixels | Google's OAuth consent screen (see below) |
+| `src/app/icon.svg`                      | An indigo tile with a white IT          | The browser tab (Next.js picks it up)     |
+| `src/app/favicon.ico`                   | The same tile at 16, 32 and 48 pixels   | Old browsers                              |
+| `src/app/apple-icon.png`                | The same tile as a 180 x 180 square     | A phone's home screen                     |
+
+The tab icon is a simpler tile on purpose: the thin sketched box gets blurry at 16 pixels, a solid tile does not.
+
+## Colours
+
+| Name         | Value     | Used for                               |
+| ------------ | --------- | -------------------------------------- |
+| Indigo       | `#4f46e5` | The box, the IT letters, the icon tile |
+| Ink          | `#1e1b4b` | The word "Make" on a light background  |
+| Light indigo | `#818cf8` | The box on a dark background           |
+| Amber        | `#fbbf24` | The spark                              |
+
+## Google's consent screen
+
+In Google Cloud, **Google Auth Platform > Branding > App logo**, upload `public/brand/make-it-google-120.png`.
+Google says that once an app has a logo, it must be submitted for verification unless its publishing status is
+"Testing", so add the logo when you publish the app, not before.
+
+## The name
+
+The logo says **Make IT**. The website itself (page titles, the landing page, the README) still says **REA**, the
+project's working name. Renaming the app is a separate change.
