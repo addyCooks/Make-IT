@@ -341,3 +341,11 @@ what was built, and known issues.
   stray `package-lock.json` in your user folder `C:\Users\youar` (delete it if you do not need it); the paid "better interviewer"
   is not built; and the Phase 7 to 10 known issues above (for example Prisma output not run through Prisma, branches only on the
   personal board).
+- Update, 1 December 2026 (after the phase): **deployed**, and issue (1) above is now mostly answered. Vercel, Supabase, Render
+  and Groq are all set up by hand (`docs/deploy.md`, "What has been done so far"). On the live site I signed in with GitHub,
+  made a saved board, drew on it and found the drawing in Supabase after a reload, used Share, and ran a practice interview
+  that was scored and saved. Three things went wrong and are fixed in the docs: Render's `npm ci` refuses the lock file (the
+  build command is now `npm install --workspace=server ...`), a free Supabase account allows only two free projects, and a
+  saved board stayed on "Connecting..." (Render's log: 401 reading the members) until the secret key was pasted into Render again. Still not tried: a real
+  phone, Google sign-in (its button is shown but fails), inviting a second account, the Render Blueprint screen (the service
+  was made by hand with the same settings), and a real screen reader.

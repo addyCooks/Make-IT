@@ -12,17 +12,25 @@ You can skip Supabase and the sync server at the start: the website alone gives 
 to code and (with a Groq key) the practice interview. Quick rooms need the sync server. Sign-in and saved boards need
 Supabase. Do the steps **in this order**, because each step gives you an address the next one needs.
 
-> I could not do any of these steps for you: they need your own accounts. Everything below is tried on paper only.
-> The things that _were_ tried are: `npm run build` works, and the sync server, the Supabase rules and the
-> interview routes are tested against pretend versions of the services (`dev-backend/`).
+> These steps need your own accounts, so they were done by hand once, on 1 December 2026, for the live site below.
+> Where a step went wrong on that first try, the fix is already written into the step and into "When something goes
+> wrong". The code itself is also tested against pretend versions of the services (`dev-backend/`).
 
 ## What has been done so far
 
-The website part (step 3) has been deployed to Vercel from this repository: https://make-it-mocha.vercel.app. The two
-things that went wrong on the very first try are fixed in the repository (an old `@types/node` stopped `npm install`, and
-`vercel.json` tells Vercel that this is a Next.js project), so a fresh deploy from GitHub works. Steps 1, 2 and 4
-(Supabase, Render, and telling the pieces about each other) are still to do, and until they are, Share, sign-in and the AI
-interviewer do not work on the live site.
+Everything below is deployed and was tried on the live site https://make-it-mocha.vercel.app:
+
+- **Vercel** (the website): deployed from this repository. Two things went wrong on the very first try and are fixed in
+  the repository (an old `@types/node` stopped `npm install`, and `vercel.json` tells Vercel that this is a Next.js
+  project).
+- **Supabase** (project "Make IT"): both SQL files run, GitHub sign-in switched on, the website's address and its
+  `/auth/callback` added. Signing in with GitHub, making a board and a practice interview that saved itself all worked.
+- **Render** (`rea-sync-server`, free plan, Singapore): Share connects, and a drawing on a saved board is stored in
+  Supabase and is there after a reload. The first build failed because `npm ci` does not work on Render (see step 2).
+- **Groq**: the key is on Vercel, and the interviewer asked a question and scored the interview.
+
+Not tried yet: Google sign-in (the button is shown, but Google is not set up), inviting a second account, and a real
+phone.
 
 ## 0. Before you start
 
@@ -38,19 +46,28 @@ interviewer do not work on the live site.
 Skip this whole step if you do not want sign-in yet. Then leave the two `NEXT_PUBLIC_SUPABASE_...` settings empty on
 Vercel; the app hides its sign-in buttons when they are empty.
 
-1. At supabase.com choose **New project**. Pick a region near you and write the database password down somewhere safe.
+1. At supabase.com choose **New project**. Pick a region near you and write the database password down somewhere safe
+   (the app never needs it). A free account can have only **2 active free projects across all its organizations**: if
+   the page says "Unable to create project under Free Plan organization", pause (do not delete) a project you do not
+   use, under **Project Settings > General > Pause project**, and try again.
 2. Open **SQL editor > New query**. Paste the whole of `supabase/migrations/0001_boards.sql` and press **Run**.
    Then do the same with `supabase/migrations/0002_interviews.sql`. (Always in that order: the second file uses a table
    the first one makes.) Both files switch on "row level security", which is what stops one person from reading
    another person's boards.
-3. **Authentication > Providers**: switch on **GitHub** and/or **Google**. For each one you make an "OAuth app" at the
-   provider and paste its client id and secret into Supabase. The provider asks for a callback address; Supabase shows
-   it: `https://<your-project>.supabase.co/auth/v1/callback`.
-4. **Project settings > API**: copy three things for later:
+3. **Authentication > Sign In / Providers**: switch on **GitHub** and/or **Google**. For each one you make an "OAuth
+   app" at the provider and paste its client id and secret into Supabase, then press **Save**. The provider asks for a
+   callback address; Supabase shows it: `https://<your-project>.supabase.co/auth/v1/callback`. For GitHub: **Settings >
+   Developer settings > OAuth Apps > New OAuth App**, the homepage is the website's address (step 3 below), the callback
+   is the address above, then **Generate a new client secret** (it is shown only once). The app offers both buttons on
+   its sign-in page; a provider you did not set up fails when pressed.
+4. **Project Settings > API Keys**: copy three things for later:
    - the **Project URL** (goes to Vercel as `NEXT_PUBLIC_SUPABASE_URL` and to Render as `SUPABASE_URL`),
-   - the **anon public** key (goes to Vercel as `NEXT_PUBLIC_SUPABASE_ANON_KEY`),
-   - the **service_role** key (goes **only** to Render as `SUPABASE_SERVICE_ROLE_KEY`; it can do anything in the
-     database, so it never goes into the website's settings).
+   - the **publishable key** (starts with `sb_publishable_`; goes to Vercel as `NEXT_PUBLIC_SUPABASE_ANON_KEY`; the
+     older "anon" key under **Legacy API keys** works too, until Supabase retires it in early 2027),
+   - the **secret key** (starts with `sb_secret_`; under **Secret keys**, press the eye to see it; goes **only** to
+     Render as `SUPABASE_SERVICE_ROLE_KEY`; it can do anything in the database, so it never goes into the website's
+     settings). Do not mix them up: the publishable key sits right above it and looks almost the same. If you prefer
+     the older style, the `service_role` key under **Legacy API keys** should also work (not tried here).
 5. **Authentication > URL configuration** comes after step 3 below, when you know the website's address.
 
 ## 2. Render (the sync server)
@@ -58,12 +75,18 @@ Vercel; the app hides its sign-in buttons when they are empty.
 The repository has a ready file, `render.yaml`, that describes the service.
 
 1. At render.com choose **New > Blueprint**, connect GitHub and pick this repository. Render reads `render.yaml`
-   and shows one web service, `rea-sync-server`. It builds with `npm ci --workspace=server` and starts with
-   `node server/index.js`; the health check is `/health`.
+   and shows one web service, `rea-sync-server`. It builds with
+   `npm install --workspace=server --omit=dev --no-audit --no-fund` and starts with `node server/index.js`; the health
+   check is `/health`. Use `npm install` here and not `npm ci`: on Render `npm ci` stopped with "`npm ci` can only
+   install packages when your package.json and package-lock.json are in sync" (the lock file was made on Windows).
+   (The live service was made by hand with exactly these settings, not through the Blueprint screen, so the Blueprint
+   route is the one thing here that is still untried.)
 2. Render now asks for the values marked `sync: false` in the file. Fill them in:
    - `ALLOWED_ORIGINS`: the website's address. You do not know it yet: type a temporary `https://example.com`, and
      come back in step 4 to change it.
-   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`: from Supabase step 4. Leave both empty to run without saved boards.
+   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`: from Supabase step 4 (the **secret** key, `sb_secret_...`). Leave
+     both empty to run without saved boards; Share still works then. When the log says `Saved boards are on (Supabase).`
+     the two values were read.
 3. Press **Apply**. When the deploy is "Live", open `https://<your-service>.onrender.com/health`. It must say `ok`.
 4. Write down the address, but with `wss://` instead of `https://`: `wss://<your-service>.onrender.com`.
 
@@ -80,7 +103,7 @@ minute. The board keeps working while it wakes up and syncs when it is ready.
    | ------------------------------- | ----------------------------------------------------------------- | ------------------------------- |
    | `NEXT_PUBLIC_SYNC_URL`          | `wss://<your-service>.onrender.com` (step 2.4)                    | Share, rooms, saved boards live |
    | `NEXT_PUBLIC_SUPABASE_URL`      | Project URL (Supabase step 4)                                     | Sign-in, saved boards           |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the anon public key (Supabase step 4)                             | Sign-in, saved boards           |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | the publishable key (Supabase step 4)                             | Sign-in, saved boards           |
    | `GROQ_API_KEY`                  | your key from console.groq.com                                    | The AI interviewer              |
    | `INTERVIEW_REQUIRE_SIGN_IN`     | leave empty (a production site then requires sign-in, on purpose) | Protects your Groq credit       |
 
@@ -116,15 +139,18 @@ Now you know every address, so close the loops:
 
 ## When something goes wrong
 
-| What you see                                                       | Most likely reason                                                                                                         |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| The connection badge never says connected, or Share never connects | `NEXT_PUBLIC_SYNC_URL` missing or `ws://` instead of `wss://`; or `ALLOWED_ORIGINS` does not match the site                |
-| Sign-in buttons are missing                                        | The two Supabase settings are empty on Vercel, or you did not redeploy after setting them                                  |
-| Sign-in returns to the home page with an error                     | The Redirect URL in Supabase does not match the site's address exactly                                                     |
-| A saved board will not open                                        | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` missing on Render, or the SQL files were not run                              |
-| The interviewer says the AI is not set up                          | `GROQ_API_KEY` missing on Vercel (redeploy after adding)                                                                   |
-| The interviewer asks you to sign in                                | A public site requires it; set `INTERVIEW_REQUIRE_SIGN_IN=false` only if you accept that anyone can spend your Groq credit |
-| First connection after a quiet hour is slow                        | The free Render plan was asleep; wait half a minute                                                                        |
+| What you see                                                                                                            | Most likely reason                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| The connection badge never says connected, or Share never connects                                                      | `NEXT_PUBLIC_SYNC_URL` missing or `ws://` instead of `wss://`; or `ALLOWED_ORIGINS` does not match the site                |
+| Sign-in buttons are missing                                                                                             | The two Supabase settings are empty on Vercel, or you did not redeploy after setting them                                  |
+| Sign-in returns to the home page with an error                                                                          | The Redirect URL in Supabase does not match the site's address exactly                                                     |
+| A saved board will not open                                                                                             | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` missing on Render, or the SQL files were not run                              |
+| A saved board stays on "Connecting...", Render's log says `could not read the members (401)`                            | `SUPABASE_SERVICE_ROLE_KEY` on Render is not the **secret** key (`sb_secret_...`); paste it again, without spaces          |
+| Render's build stops with "`npm ci` can only install packages when your package.json and package-lock.json are in sync" | The build command must be `npm install --workspace=server --omit=dev --no-audit --no-fund` (as in `render.yaml`)           |
+| Supabase says "Unable to create project under Free Plan organization"                                                   | You already have 2 active free projects; pause one (Project Settings > General), see step 1                                |
+| The interviewer says the AI is not set up                                                                               | `GROQ_API_KEY` missing on Vercel (redeploy after adding)                                                                   |
+| The interviewer asks you to sign in                                                                                     | A public site requires it; set `INTERVIEW_REQUIRE_SIGN_IN=false` only if you accept that anyone can spend your Groq credit |
+| First connection after a quiet hour is slow                                                                             | The free Render plan was asleep; wait half a minute                                                                        |
 
 ## Costs and limits (free plans)
 

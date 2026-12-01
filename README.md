@@ -12,11 +12,11 @@
 > Inspired by Excalidraw. REA studies how Excalidraw behaves, but every line of code in this repository was written
 > fresh; no Excalidraw source code is used, and its name and logo are not in the app.
 
-|               |                                                                                                                                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Live site** | https://make-it-mocha.vercel.app — the website only for now: drawing, branches, diagram to code. Sharing, sign-in and the AI interviewer switch on when Render and Supabase are set up ([docs/deploy.md](docs/deploy.md)) |
-| **Source**    | https://github.com/addyCooks/Make-IT                                                                                                                                                                                      |
-| **Tests**     | 1,866 unit tests and 113 end-to-end tests, all passing (see [Tests](#tests))                                                                                                                                              |
+|               |                                                                                                                                                                                                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Live site** | https://make-it-mocha.vercel.app — the whole app: drawing, branches, diagram to code, sign-in with GitHub, saved boards, Share, and the AI interviewer ([how it was deployed](docs/deploy.md)). On the free plans the first Share after a quiet hour takes about half a minute |
+| **Source**    | https://github.com/addyCooks/Make-IT                                                                                                                                                                                                                                           |
+| **Tests**     | 1,866 unit tests and 113 end-to-end tests, all passing (see [Tests](#tests))                                                                                                                                                                                                   |
 
 ![A practice interview: topic, clock, the interviewer's question about the drawing, and the score](public/landing/interview.gif)
 
@@ -173,9 +173,11 @@ is the stand-in's, not a real AI's.
 
 ## Known gaps
 
-- The website is live on Vercel (loaded and drawn on in a real browser). Nothing has been tried on a real phone, a real
-  Supabase project or Render yet; those parts are tested against pretend services and in a desktop browser that pretends
-  to be a phone. Until Render and Supabase are set up, Share, sign-in and the AI interviewer do not work on the live site.
+- The whole app is live: Vercel (the website), Supabase (sign-in, saved boards, saved interviews), Render (Share and
+  saved drawings) and Groq (the interviewer). On 1 December 2026 each was tried by hand in a real browser: signing in
+  with GitHub, a saved board that kept its drawing after a reload, Share, and a practice interview that was scored and
+  saved. Not tried: a real phone (the touch tests use a desktop browser that sends real touch events), Google sign-in
+  (the button is shown, but Google is not set up), inviting a second account, and a real screen reader.
 - The paid "better interviewer" (a stronger AI for subscribers) is not built.
 - No licence has been chosen yet.
 - The full list of known issues is in [docs/PROGRESS.md](docs/PROGRESS.md).
