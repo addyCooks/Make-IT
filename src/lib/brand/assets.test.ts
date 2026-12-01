@@ -45,6 +45,14 @@ describe("the Make IT logo: SVG files", () => {
     },
   );
 
+  it("the tab icon is a pale tile with the sketched indigo box around IT, like the logo", () => {
+    const icon = bytes("src/app/icon.svg").toString("utf8");
+    expect(icon).toContain('fill="#eef2ff"'); // the pale tile
+    expect(icon).toContain("Q90 10 90 16"); // the sketched box, the same drawing as the logo's
+    expect(icon).toContain('stroke="#4f46e5"'); // drawn in the logo's indigo
+    expect(icon).not.toContain('fill="#4f46e5"'); // no longer a solid indigo tile
+  });
+
   it("the on-dark logo has light lettering and the normal logo has dark lettering", () => {
     const normal = bytes("public/brand/make-it-logo.svg").toString("utf8");
     const dark = bytes("public/brand/make-it-logo-on-dark.svg").toString("utf8");

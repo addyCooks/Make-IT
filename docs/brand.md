@@ -21,20 +21,22 @@ outside the file) and that the pictures have the sizes the places below ask for.
 | `public/brand/make-it-logo-on-dark.svg` | The same with white lettering           | Dark backgrounds                          |
 | `public/brand/make-it-mark.svg`         | Just the boxed IT, square               | Avatars, stickers                         |
 | `public/brand/make-it-google-120.png`   | The boxed IT on white, 120 x 120 pixels | Google's OAuth consent screen (see below) |
-| `src/app/icon.svg`                      | An indigo tile with a white IT          | The browser tab (Next.js picks it up)     |
+| `src/app/icon.svg`                      | A pale tile with the sketched box + IT  | The browser tab (Next.js picks it up)     |
 | `src/app/favicon.ico`                   | The same tile at 16, 32 and 48 pixels   | Old browsers                              |
 | `src/app/apple-icon.png`                | The same tile as a 180 x 180 square     | A phone's home screen                     |
 
-The tab icon is a simpler tile on purpose: the thin sketched box gets blurry at 16 pixels, a solid tile does not.
+The tab icon draws the same box and IT with heavier lines on a pale tile, because the thin lines of the full logo get
+blurry at 16 pixels.
 
 ## Colours
 
-| Name         | Value     | Used for                               |
-| ------------ | --------- | -------------------------------------- |
-| Indigo       | `#4f46e5` | The box, the IT letters, the icon tile |
-| Ink          | `#1e1b4b` | The word "Make" on a light background  |
-| Light indigo | `#818cf8` | The box on a dark background           |
-| Amber        | `#fbbf24` | The spark                              |
+| Name         | Value     | Used for                              |
+| ------------ | --------- | ------------------------------------- |
+| Indigo       | `#4f46e5` | The box and the IT letters            |
+| Pale indigo  | `#eef2ff` | The tab icon's tile                   |
+| Ink          | `#1e1b4b` | The word "Make" on a light background |
+| Light indigo | `#818cf8` | The box on a dark background          |
+| Amber        | `#fbbf24` | The spark                             |
 
 ## Google's consent screen
 

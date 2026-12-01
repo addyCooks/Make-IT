@@ -9,7 +9,7 @@
 //   public/brand/make-it-logo-on-dark.svg    the same with light lettering, for dark backgrounds
 //   public/brand/make-it-mark.svg            just the boxed IT (square)
 //   public/brand/make-it-google-120.png      120 x 120 picture for Google's consent screen
-//   src/app/icon.svg                         the browser tab icon (an indigo tile with IT)
+//   src/app/icon.svg                         the browser tab icon (a pale tile with the boxed IT)
 //   src/app/favicon.ico                      the same, 16 + 32 + 48 pixels, for old browsers
 //   src/app/apple-icon.png                   180 x 180, for a phone's home screen
 import { mkdir, writeFile } from "node:fs/promises";
@@ -22,19 +22,24 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const INK = "#1e1b4b";
 const INDIGO = "#4f46e5";
 const INDIGO_ON_DARK = "#818cf8";
+const PALE_INDIGO = "#eef2ff";
+const PALE_INDIGO_EDGE = "#c7d2fe";
 const AMBER = "#fbbf24";
 const WHITE = "#ffffff";
 
 const SVG_NS = 'xmlns="http://www.w3.org/2000/svg"';
 
-/** The sketched box with IT inside it and an amber spark, drawn in a 100 x 100 space. */
-function markShapes(color) {
+/**
+ * The sketched box with IT inside it and an amber spark, drawn in a 100 x 100 space.
+ * The line weights can be raised for the tiny tab icon, where thin lines blur.
+ */
+function markShapes(color, { box = 7, letters = 9, dot = 6.5 } = {}) {
   return (
     `<path d="M10 14 L84 10 Q90 10 90 16 L91 80 Q91 86 85 86 L11 88 Q5 88 5 82 L5 20 Q5 14 10 14 Z" ` +
-    `fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `fill="none" stroke="${color}" stroke-width="${box}" stroke-linecap="round" stroke-linejoin="round"/>` +
     `<path d="M30 32 L31 66 M46 33 L72 32 M59 33 L60 66" ` +
-    `fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<circle cx="91" cy="12" r="6.5" fill="${AMBER}"/>`
+    `fill="none" stroke="${color}" stroke-width="${letters}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<circle cx="91" cy="12" r="${dot}" fill="${AMBER}"/>`
   );
 }
 
@@ -61,19 +66,17 @@ function markSvg() {
   return `<svg ${SVG_NS} viewBox="0 0 100 100" role="img"><title>Make IT</title>${markShapes(INDIGO)}</svg>\n`;
 }
 
-/** The tab icon: a sketched indigo tile with a big white IT. Drawn in a 64 x 64 space. */
+/** The tab icon's drawing: the logo's box and IT, with heavier lines so it holds up at 16 pixels. 64 x 64 space. */
 function tileShapes() {
-  return (
-    `<path d="M17 20 L17.5 48 M27 20 L47 19 M37 20 L37.5 48" fill="none" stroke="${WHITE}" ` +
-    `stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>` +
-    `<circle cx="53" cy="11" r="4" fill="${AMBER}"/>`
-  );
+  return `<g transform="translate(4.2 3.6) scale(0.58)">${markShapes(INDIGO, { box: 12, letters: 15, dot: 8 })}</g>`;
 }
 
+/** The tab icon: a pale tile with a thin edge (so it shows on a white tab) and the sketched box. */
 function iconSvg() {
   return (
     `<svg ${SVG_NS} viewBox="0 0 64 64" role="img"><title>Make IT</title>` +
-    `<rect width="64" height="64" rx="14" fill="${INDIGO}"/>${tileShapes()}</svg>\n`
+    `<rect x="1" y="1" width="62" height="62" rx="13" fill="${PALE_INDIGO}" stroke="${PALE_INDIGO_EDGE}" stroke-width="2"/>` +
+    `${tileShapes()}</svg>\n`
   );
 }
 
@@ -81,7 +84,7 @@ function iconSvg() {
 function appleIconSvg() {
   return (
     `<svg ${SVG_NS} width="180" height="180" viewBox="0 0 180 180">` +
-    `<rect width="180" height="180" fill="${INDIGO}"/>` +
+    `<rect width="180" height="180" fill="${PALE_INDIGO}"/>` +
     `<g transform="scale(2.8125)">${tileShapes()}</g></svg>`
   );
 }
