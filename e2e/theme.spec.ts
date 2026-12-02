@@ -49,7 +49,7 @@ test("switches between the light and the dark theme, and remembers the choice", 
     await expect(page.locator("html")).not.toHaveClass(/\bdark\b/);
     await expect(canvas).toHaveAttribute("data-theme", "light");
     await expect(toggle).toHaveAttribute("aria-pressed", "false");
-    expect(await pageBackground(page)).toBe("rgb(255, 255, 255)");
+    expect(await pageBackground(page)).toBe("rgb(246, 245, 241)"); // the warm paper of the new look
   });
 
   await page.keyboard.press("2");

@@ -165,6 +165,7 @@ Frontend on Vercel, the sync server on Render, accounts on Supabase — step by 
 | [docs/interview.md](docs/interview.md)             | The AI interviewer, its limits and the Groq setup     |
 | [docs/performance.md](docs/performance.md)         | The speed numbers                                     |
 | [docs/brand.md](docs/brand.md)                     | The Make IT logo, its files and how to rebuild them   |
+| [docs/design.md](docs/design.md)                   | The look: colours, corners, shadows and how to change |
 
 ## Pictures
 

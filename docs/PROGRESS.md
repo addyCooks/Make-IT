@@ -17,6 +17,19 @@ what was built, and known issues.
 - [x] Phase 11 — AI system design interviewer (interview mode, score, saved interviews)
 - [x] Phase 12 — Polish, deploy, README
 
+The design refresh (asked for on 2 December 2026, after the project was renamed to Make IT). The pictures the owner chose as
+the mood are three landing pages and a whiteboard app: a soft light page with a dotted background, a huge bold headline with
+one or two blue words, floating colourful shapes and sticky notes, white rounded cards with soft shadows, and pill buttons.
+They are inspiration only: no text, logo or artwork is copied.
+
+- [x] Phase 13 — New look: colours, shapes and type (design tokens; the board, panels, menus and dialogs in the soft look, light and dark)
+- [ ] Phase 14 — New landing page (nav bar, big headline, floating colourful shapes and notes, feature cards)
+- [ ] Phase 15 — Colourful shapes (new shapes get random pastel colours; a new palette in the style panel)
+- [ ] Phase 16 — Sticky notes (a new tool: colourful notes with text, a tilt and a colour choice; saved, shared and exported)
+- [ ] Phase 17 — Motion (transitions and animations everywhere: buttons, panels, dialogs, toasts, theme change, shapes and notes
+      popping in, the landing page; all of it switched off for people who ask for less motion)
+- [ ] Phase 18 — Polish and ship (phone layout, accessibility and contrast check, new landing pictures, docs, push)
+
 ## Notes
 
 ### Phase 0 - done
@@ -356,3 +369,18 @@ what was built, and known issues.
   browser stores things under (IndexedDB `rea`, `rea.identity`), the package names and the Render service `rea-sync-server`
   were kept on purpose, because renaming them would lose people's saved boards or change the server's address. See
   `docs/brand.md`.
+
+### Phase 13 - done
+
+- Built: the new look as design tokens in `src/app/globals.css` (see `docs/design.md`): warm paper `#f6f5f1` under the dotted
+  grid, a warm grey scale that replaces Tailwind's zinc (so all 538 grey classes turn warm at once), rounder corners
+  (cards and panels 1rem), soft layered shadows, and the app's own font instead of Arial. Also `src/lib/a11y/contrast.ts`
+  (WCAG contrast maths) and `src/lib/style/palette.ts` (the six pastel colours and their dark ink, for Phases 14-16).
+- Tests: 20 new unit tests (the helper, the palette, and one that reads the CSS tokens: readable text, an even grey scale, round
+  corners, soft shadows, pastels in step with the code) and 2 end-to-end tests that look at the page in a real browser (the old theme test now expects the new paper).
+  Each was written first and failed before the code. I also looked at screenshots of the board, a dialog and the dark theme.
+- Known issues: (1) only the tokens changed: the landing page is not redesigned yet (Phase 14) and nothing moves yet (Phase 17).
+  (2) The canvas' own colours (grid dots, selection handles) and the exports keep their old colours on purpose; exports stay on
+  white paper and the dark paper stays `#121212`. (3) The brand colour is still the logo's indigo, not the bright blue of the
+  pictures: that is one token to change if wanted. (4) Components still hold some one-off `bg-white` and `indigo-*` classes; a
+  full cleanup into named styles is not done.

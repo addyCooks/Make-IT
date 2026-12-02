@@ -1,11 +1,29 @@
 @import "tailwindcss";
 
-/* `dark:` classes follow the .dark class on <html>, which the theme toggle and the head script set. */
+/* `dark:` classes follow the class named "dark" on <html>, which the theme toggle and the head script set. */
 @custom-variant dark (&:where(.dark, .dark *));
 
+/*
+ * The new look (see docs/design.md). The page is warm paper, cards are white, and the corners and shadows are soft.
+ * Components use plain Tailwind classes, so the colours, corners and shadows below restyle all of them at once.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f6f5f1;
+  --foreground: #1d1c22;
+
+  /* the pastel colours (the same list as src/lib/style/palette.ts) and the ink written on them */
+  --pastel-yellow: #fff1a8;
+  --pastel-pink: #ffc9de;
+  --pastel-blue: #bfe0fd;
+  --pastel-green: #c8efd3;
+  --pastel-purple: #ddd0ff;
+  --pastel-orange: #ffd6b0;
+  --note-ink: #2b2a33;
+}
+
+.dark {
+  --background: #121212;
+  --foreground: #ededed;
 }
 
 @theme inline {
@@ -15,13 +33,34 @@
   --font-mono: var(--font-geist-mono);
 }
 
-.dark {
-  --background: #121212;
-  --foreground: #ededed;
+@theme {
+  /* A warm grey scale. It takes the place of Tailwind's cool "zinc", so every zinc-* class in the app turns warm. */
+  --color-zinc-50: #faf9f6;
+  --color-zinc-100: #f3f2ed;
+  --color-zinc-200: #e7e5de;
+  --color-zinc-300: #d6d3ca;
+  --color-zinc-400: #a09d96;
+  --color-zinc-500: #6e6b65;
+  --color-zinc-600: #55524d;
+  --color-zinc-700: #3f3d39;
+  --color-zinc-800: #2a2927;
+  --color-zinc-900: #1b1b1a;
+  --color-zinc-950: #0e0e0d;
+
+  /* Rounder corners at every size. */
+  --radius-md: 0.625rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+
+  /* Soft, layered shadows: a tight one close to the edge and a wide faint one beneath. */
+  --shadow-sm: 0 1px 2px rgb(30 28 40 / 0.06), 0 2px 8px rgb(30 28 40 / 0.05);
+  --shadow-md: 0 2px 4px rgb(30 28 40 / 0.05), 0 8px 24px rgb(30 28 40 / 0.09);
+  --shadow-lg: 0 4px 8px rgb(30 28 40 / 0.06), 0 16px 40px rgb(30 28 40 / 0.14);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
 }
