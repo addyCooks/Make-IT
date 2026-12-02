@@ -21,7 +21,7 @@ export function ChatLog({ chat, asking }: { chat: readonly ChatEntry[]; asking: 
       className="flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto rounded-lg border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-700 dark:bg-zinc-950"
     >
       {chat.length === 0 && !asking && (
-        <p className="p-2 text-sm text-zinc-500">
+        <p className="p-2 text-sm text-zinc-500 dark:text-zinc-400">
           No questions yet. Start drawing, then press “Ask interviewer” — or press it now for a
           first question.
         </p>
@@ -47,7 +47,10 @@ export function ChatLog({ chat, asking }: { chat: readonly ChatEntry[]; asking: 
         );
       })}
       {asking && (
-        <p data-testid="interview-asking" className="self-start px-1 text-sm text-zinc-500">
+        <p
+          data-testid="interview-asking"
+          className="self-start px-1 text-sm text-zinc-500 dark:text-zinc-400"
+        >
           The interviewer is thinking…
         </p>
       )}

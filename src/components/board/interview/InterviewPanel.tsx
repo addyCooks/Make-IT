@@ -31,7 +31,7 @@ export function InterviewPanel() {
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase">
+          <p className="text-xs font-medium tracking-wide text-zinc-500 uppercase dark:text-zinc-400">
             Practice interview
           </p>
           <h2 data-testid="interview-topic-title" className="text-base font-semibold">

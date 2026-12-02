@@ -16,7 +16,7 @@
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Live site** | https://make-it-mocha.vercel.app — the whole app: drawing, branches, diagram to code, sign-in with GitHub, saved boards, Share, and the AI interviewer ([how it was deployed](docs/deploy.md)). On the free plans the first Share after a quiet hour takes about half a minute |
 | **Source**    | https://github.com/addyCooks/Make-IT                                                                                                                                                                                                                                           |
-| **Tests**     | 1,866 unit tests and 113 end-to-end tests, all passing (see [Tests](#tests))                                                                                                                                                                                                   |
+| **Tests**     | 2,089 unit tests and 188 end-to-end tests (see [Tests](#tests))                                                                                                                                                                                                                |
 
 ![A practice interview: topic, clock, the interviewer's question about the drawing, and the score](public/landing/interview.gif)
 
@@ -24,9 +24,11 @@
 
 **The whiteboard**
 
-- Hand-drawn rectangles, diamonds, ellipses, lines, arrows, pen strokes and text (rough.js and perfect-freehand).
+- Hand-drawn rectangles, diamonds, ellipses, lines, arrows, pen strokes and text (rough.js and perfect-freehand), in a soft
+  look with random pastel colours for new shapes, and **sticky notes**: coloured, slightly tilted, with words that shrink to fit.
 - Arrows that stay stuck to the shapes they join. Select, move, resize, rotate, group, layers, copy and paste.
-- Undo and redo, a style panel (colour, fill, stroke, roughness, fonts), light and dark theme.
+- Undo and redo, a style panel (colour, fill, stroke, roughness, fonts), light and dark theme, and gentle motion (shapes and
+  notes pop in, panels slide, the theme fades) that switches itself off for anyone who asks their device for less motion.
 - An infinite canvas with pan and zoom. It stays at 60 frames per second with 5,000 shapes ([numbers below](#performance)).
 - Saves in the browser by itself. Export to PNG, SVG or a `.makeit` file; open a `.makeit` file again (older `.rea` files still open).
 
@@ -47,9 +49,11 @@
 
 **For everybody**
 
-- Phone and tablet: draw with a finger, pan with the hand tool or two fingers, pinch to zoom, big buttons.
+- Phone and tablet: draw with a finger, pan with the hand tool or two fingers, pinch to zoom, big buttons. The board fits
+  phones down to 320 px wide (the toolbar folds into two rows on narrow ones).
 - Keyboard: every tool has a key, press **?** for the list of shortcuts, menus work with the arrow keys, dialogs keep
-  the Tab key inside, panels close with Escape. Every button has a name for screen readers.
+  the Tab key inside, panels close with Escape. Every button has a name for screen readers, and a test checks that all the
+  visible text is readable (WCAG contrast) on the main screens in both themes.
 
 ## Tech stack
 
@@ -118,11 +122,13 @@ npm run lint && npm run typecheck && npm test && npm run format:check   # the ch
 npm run test:e2e                                                         # the end-to-end tests
 ```
 
-The last full run (the end of Phase 12):
+The last full run (the end of Phase 18):
 
-- **1,866 unit tests** in 132 files (Vitest), including the SQL security rules run against a real Postgres.
-- **113 end-to-end tests** (Playwright, a real browser): drawing, selecting, undo, saving, sharing between two
-  browsers, roles, branches, diagram to code, the interview, phone touch, keyboard and screen-reader checks, the landing page.
+- **2,089 unit tests** in 154 files (Vitest), including the SQL security rules run against a real Postgres.
+- **188 end-to-end tests** (Playwright, a real browser): drawing, selecting, undo, saving, sharing between two
+  browsers, roles, branches, diagram to code, the interview, sticky notes, phone layouts, touch, keyboard and screen-reader
+  checks, colour contrast, motion (and reduced motion), the landing page. A few heavy ones (two browsers and the pretend
+  servers at once) sometimes need their one automatic retry when the computer is busy.
 - The end-to-end tests talk to _pretend_ copies of Supabase and Groq (`dev-backend/`), so they never touch a real
   account and never spend AI credit.
 
@@ -165,7 +171,7 @@ Frontend on Vercel, the sync server on Render, accounts on Supabase — step by 
 | [docs/interview.md](docs/interview.md)             | The AI interviewer, its limits and the Groq setup     |
 | [docs/performance.md](docs/performance.md)         | The speed numbers                                     |
 | [docs/brand.md](docs/brand.md)                     | The Make IT logo, its files and how to rebuild them   |
-| [docs/design.md](docs/design.md)                   | The look: colours, corners, shadows and how to change |
+| [docs/design.md](docs/design.md)                   | The look: colours, corners, shadows, notes and motion |
 
 ## Pictures
 

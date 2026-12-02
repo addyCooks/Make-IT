@@ -105,13 +105,15 @@ export function SnapshotsDialog() {
           >
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{snapshot.name}</p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 {new Date(snapshot.createdAt).toLocaleString()} · {liveCount(snapshot)} elements
               </p>
             </div>
             {restoring === snapshot.id ? (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-zinc-500">Replace the board on screen?</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                  Replace the board on screen?
+                </span>
                 <button
                   type="button"
                   data-testid="snapshot-restore-confirm"

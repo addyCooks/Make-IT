@@ -31,11 +31,15 @@ export function ShortcutsDialog() {
                   <span className="flex shrink-0 flex-wrap items-center justify-end gap-x-1.5 gap-y-1">
                     {item.keys.map((combination, index) => (
                       <Fragment key={combination.join("+")}>
-                        {index > 0 && <span className="text-xs text-zinc-500">or</span>}
+                        {index > 0 && (
+                          <span className="text-xs text-zinc-500 dark:text-zinc-400">or</span>
+                        )}
                         <span className="flex items-center gap-0.5">
                           {combination.map((cap, position) => (
                             <Fragment key={`${cap}-${position}`}>
-                              {position > 0 && <span className="text-xs text-zinc-500">+</span>}
+                              {position > 0 && (
+                                <span className="text-xs text-zinc-500 dark:text-zinc-400">+</span>
+                              )}
                               <Key>{cap}</Key>
                             </Fragment>
                           ))}
@@ -50,7 +54,7 @@ export function ShortcutsDialog() {
         ))}
       </div>
       <div className="mt-5 flex items-center justify-between gap-3">
-        <p className="text-xs text-zinc-500">On a Mac, Ctrl means Cmd.</p>
+        <p className="text-xs text-zinc-500 dark:text-zinc-400">On a Mac, Ctrl means Cmd.</p>
         <button
           type="button"
           data-testid="shortcuts-close"

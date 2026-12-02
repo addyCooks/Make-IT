@@ -21,7 +21,10 @@ export function Toolbar() {
     <div
       role="toolbar"
       aria-label="Drawing tools"
-      className="motion-fade absolute bottom-14 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0 overflow-x-auto rounded-xl border border-zinc-300 bg-white/90 p-0.5 shadow-sm backdrop-blur sm:gap-0.5 sm:p-1 xl:top-4 xl:bottom-auto dark:border-zinc-700 dark:bg-zinc-900/90"
+      className={`motion-fade absolute bottom-14 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0 overflow-x-auto rounded-xl border border-zinc-300 bg-white/90 p-0.5 shadow-sm backdrop-blur sm:gap-0.5 sm:p-1 xl:top-4 xl:bottom-auto dark:border-zinc-700 dark:bg-zinc-900/90 ${
+        // ten 36 px buttons do not fit a narrow phone: two rows of five (a viewer's two tools stay in one row)
+        tools.length > 5 ? "max-[400px]:grid max-[400px]:grid-cols-[repeat(5,2.25rem)]" : ""
+      }`}
     >
       {tools.map(({ tool, label, hint }) => {
         const selected = tool === activeTool;
@@ -41,7 +44,14 @@ export function Toolbar() {
             }`}
           >
             <ToolIcon tool={tool} />
-            <span className="absolute right-1 bottom-0.5 text-[9px] leading-none font-medium text-zinc-500 dark:text-zinc-400">
+            <span
+              className={`absolute right-1 bottom-0.5 text-[9px] leading-none font-medium ${
+                // on the light indigo of the chosen tool, grey is too faint
+                selected
+                  ? "text-indigo-800 dark:text-indigo-200"
+                  : "text-zinc-500 dark:text-zinc-400"
+              }`}
+            >
               {hint}
             </span>
           </button>

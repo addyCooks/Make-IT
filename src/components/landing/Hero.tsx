@@ -56,7 +56,7 @@ export function Hero() {
             See what it does
           </a>
         </div>
-        <p style={delayed(500)} className="motion-rise text-sm text-zinc-500">
+        <p style={delayed(500)} className="motion-rise text-sm text-zinc-500 dark:text-zinc-400">
           No account needed to start drawing.
         </p>
       </div>

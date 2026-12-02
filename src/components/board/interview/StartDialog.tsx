@@ -114,7 +114,7 @@ export function StartDialog() {
             {error}
           </p>
         )}
-        <p className="mb-3 text-xs text-zinc-500">
+        <p className="mb-3 text-xs text-zinc-500 dark:text-zinc-400">
           The AI reads a written description of your board (its boxes, arrows and words), not a
           picture. It is sent to the AI service when you press “Ask interviewer” or end the
           interview.

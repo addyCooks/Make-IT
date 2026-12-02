@@ -106,7 +106,9 @@ export function ExportDialog() {
             className="max-h-full max-w-full object-contain"
           />
         ) : (
-          <p className="text-sm text-zinc-500">Nothing to export: the board is empty.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            Nothing to export: the board is empty.
+          </p>
         )}
       </div>
 

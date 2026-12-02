@@ -61,7 +61,7 @@ function Version({
         />
         <span>
           <strong>{title}</strong>
-          <span className="text-zinc-500">
+          <span className="text-zinc-500 dark:text-zinc-400">
             {" "}
             — {element ? `as it is on ${who}` : `removed on ${who}`}
           </span>
@@ -103,7 +103,7 @@ export function ConflictRow({
     <li data-testid="conflict-row" data-conflict-kind={conflict.kind} className="py-3">
       <p className="mb-2 text-sm">
         <strong>{label}</strong>
-        <span className="text-zinc-500"> — {WHAT_HAPPENED[conflict.kind]}</span>
+        <span className="text-zinc-500 dark:text-zinc-400"> — {WHAT_HAPPENED[conflict.kind]}</span>
         {choice === undefined && (
           <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900 dark:bg-amber-900 dark:text-amber-100">
             choose one

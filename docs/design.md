@@ -120,6 +120,23 @@ Things ease, pop and float instead of jumping, and **none of it moves for someon
   the cards and the closing panel fade up as they scroll into view (`motion-reveal`, a scroll-driven animation, where the
   browser supports it) and the feature cards, the small cards and the buttons lift a little under the pointer.
 
+## Phones and readability (Phase 18)
+
+- **Phone widths.** `e2e/phone.spec.ts` opens the board at 320, 360 and 390 px wide and checks that every button is on the
+  screen, at least 36 px each way, not covered and not on top of another, that the toolbar does not scroll sideways, and that
+  the landing page, "My boards", "My interviews" and an invite page do not scroll sideways. Ten 36 px tools do not fit in less
+  than about 380 px, so below 400 px the toolbar is a grid of two rows of five (`Toolbar.tsx`); a viewer's two tools stay in
+  one row.
+- **Contrast.** `e2e/contrast.spec.ts` goes through the main screens in both themes (the landing page, the board with the style
+  panel, a note, the menu, the shortcuts, the code panel, the interview start screen and the running interview, the export
+  dialog, the branches menu, "My boards" and "My interviews" signed out). For every piece of visible text it takes the colour
+  the browser draws it in and mixes the see-through layers behind it down to one colour, then needs 4.5 : 1 (3 : 1 for large
+  text). Hidden and decorative things are skipped, and so are disabled controls, which the WCAG rules exempt. It found the
+  grey shortcut number on the chosen tool in the light theme (now dark indigo) and sixteen grey texts that had no dark-theme
+  colour (they now use `dark:text-zinc-400`). When a new grey text is added, give it a dark colour too.
+- **The landing pictures.** The three animations and their still posters in `public/landing/` were taken again with the new
+  look (`npm run media:capture`, then `python scripts/media/make_gifs.py`).
+
 ## What comes next
 
-Phase 18 polish and shipping (the phone layout, an accessibility and contrast check, new landing pictures, docs, push).
+Nothing is planned. The design refresh (Phases 13 to 18) is finished; see "Known issues" in docs/PROGRESS.md for what is left.

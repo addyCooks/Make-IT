@@ -28,7 +28,7 @@ They are inspiration only: no text, logo or artwork is copied.
 - [x] Phase 16 — Sticky notes (a new tool: colourful notes with text, a tilt and a colour choice; saved, shared and exported)
 - [x] Phase 17 — Motion (transitions and animations everywhere: buttons, panels, dialogs, toasts, theme change, shapes and notes
       popping in, the landing page; all of it switched off for people who ask for less motion)
-- [ ] Phase 18 — Polish and ship (phone layout, accessibility and contrast check, new landing pictures, docs, push)
+- [x] Phase 18 — Polish and ship (phone layout, accessibility and contrast check, new landing pictures, docs, push)
 
 ## Notes
 
@@ -472,3 +472,25 @@ They are inspiration only: no text, logo or artwork is copied.
   test checks the classes exist). (2) Things only animate in, not out: a closed dialog or panel simply goes. (3) Scroll-driven
   fades need a recent browser (Chrome, Edge); elsewhere the cards just show. (4) The three landing pictures still show the old
   look (Phase 18). (5) Moving between pages (landing, board, boards) is still an instant cut.
+
+### Phase 18 - done
+
+- Built: (1) the phone toolbar: at 320 and 360 px wide the toolbar was cut off (ten 36 px tools need about 380 px), so below
+  400 px it is now two rows of five; the board, the landing page, "My boards", "My interviews" and the invite page are checked
+  at 320, 360 and 390 px. (2) A contrast audit of what is really drawn, in both themes: it found the grey shortcut number on
+  the chosen tool in the light theme (4.31 : 1) and sixteen grey texts with no dark-theme colour (3.2 to 3.5 : 1), now fixed.
+  (3) The three landing animations and their still posters were taken again with the new look. (4) The README (sticky notes,
+  motion, the new test counts) and `docs/design.md` ("Phones and readability") are up to date.
+- Tests: 42 new end-to-end tests: `e2e/phone.spec.ts` (18: three widths) and `e2e/contrast.spec.ts` (24: twelve screens in two
+  themes). They were written before the fixes and failed first (RED: 4 phone tests, and 5 light-theme and 3 dark-theme contrast
+  tests), then passed (GREEN). No new unit tests: the colour tokens already had them. Final numbers: 2,089 unit tests (all
+  pass) and 188 end-to-end tests. The full end-to-end run was 184 passed, 3 flaky (they pass on retry) and 1 failed twice
+  ("the owner removes somebody, who is then cut off"). Run again with one worker and no retries, the `accounts` and `collab`
+  files passed 25 of 25, so these are the known load-sensitive tests (two workers sharing the pretend backend), not a fault of
+  the phase. One unit test (`bigBoard`) failed once in a busy run and passed every time on its own.
+- Known issues: (1) the heavy two-browser end-to-end tests (`accounts` roles, `collab`, the saved interview) still sometimes
+  fail when the computer is busy; lower `workers` in `playwright.config.ts` if that bothers you. (2) The contrast audit covers
+  twelve main screens, not every state (hover and focus colours, and every dialog, are not checked). (3) Nothing was tried on a
+  real phone: the phone tests use a desktop browser with touch. (4) The toolbar's two rows on a narrow phone cover a little
+  more of the board. (5) The landing animations show the stand-in AI's wording, not a real AI's. (6) The motion limits of Phase 17
+  still stand (things animate in but not out; page changes are instant cuts).

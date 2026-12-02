@@ -133,7 +133,11 @@ export function BranchButton() {
                     {branch.id === active.id ? "✓ " : ""}
                     {branch.name}
                   </span>
-                  {from && <span className="shrink-0 text-xs text-zinc-500">from {from.name}</span>}
+                  {from && (
+                    <span className="shrink-0 text-xs text-zinc-500 dark:text-zinc-400">
+                      from {from.name}
+                    </span>
+                  )}
                 </button>
               );
             })}

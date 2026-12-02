@@ -51,7 +51,7 @@ export function SavedInterviewView({
       <section aria-label="Chat">
         <h3 className="mb-1 text-sm font-semibold">The conversation</h3>
         {interview.chat.length === 0 ? (
-          <p className="text-sm text-zinc-500">Nothing was said in the chat.</p>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">Nothing was said in the chat.</p>
         ) : (
           <ul className="flex flex-col gap-1.5">
             {interview.chat.map((line) => (
@@ -99,7 +99,9 @@ export function SavedInterviewView({
             Download the board (.makeit)
           </button>
         ) : (
-          <span className="text-xs text-zinc-500">No copy of the board was kept.</span>
+          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+            No copy of the board was kept.
+          </span>
         )}
         {confirming ? (
           <span className="flex items-center gap-2 text-sm">
