@@ -28,4 +28,4 @@ export const MAX_EDGE_LABEL_LENGTH = 60;
 export const MAX_ID_LENGTH = 64;
 
 /** Ids are words an agent can type easily. No ":" or ">" because the pieces of a node are named with them. */
-export const NODE_ID_PATTERN = /^[\p{L}\p{N}_][\p{L}\p{N}_ .-]*$/u;
+export const NODE_ID_PATTERN = /^[\p{L}\p{N}_](?:[\p{L}\p{N}_ .-]*[\p{L}\p{N}_])?$/u;
