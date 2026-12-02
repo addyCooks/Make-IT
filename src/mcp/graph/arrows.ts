@@ -100,3 +100,13 @@ export function detourAround(start: Spot, end: Spot, obstacles: readonly Box[]):
   }
   return [];
 }
+
+/** Which way an arrow bows (from the straight line between its ends to its bend), or null for a straight arrow. */
+export function bulgeOf(points: readonly Spot[]): Spot | null {
+  if (points.length < 3) return null;
+  const first = points[0];
+  const last = points[points.length - 1];
+  const via = points.length === 3 ? points[1] : middleOfPath(points).at;
+  const out = { x: via.x - (first.x + last.x) / 2, y: via.y - (first.y + last.y) / 2 };
+  return Math.hypot(out.x, out.y) < 1 ? null : out;
+}

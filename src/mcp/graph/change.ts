@@ -4,11 +4,11 @@ import { toAbsolutePoints } from "@/lib/elements/linear";
 import type { SceneElement, StickyElement, TextElement } from "@/lib/elements/types";
 import { applyPatches } from "@/lib/scene/patch";
 import { ToolError } from "../errors";
-import { middleOfPath } from "./arrows";
+import { bulgeOf } from "./arrows";
 import { obstaclesFor, placeArrowLabel } from "./labels";
 import { FILL } from "./build";
 import { labelId, seedFor } from "./connect";
-import type { Box, Spot } from "./layout";
+import type { Box } from "./layout";
 import { charsThatFit, labelLines, labelSize, shapeSize } from "./measure";
 import type { BoardGraph } from "./read";
 import type { NodeKind } from "./types";
@@ -28,16 +28,6 @@ export interface NodeChangeResult {
 
 /** The empty space kept between a box that grows and the boxes round it. */
 const BREATHING = 16;
-
-/** Which way an arrow bows (from the straight line between its ends to its bend), or null for a straight arrow. */
-function bulge(points: readonly Spot[]): Spot | null {
-  if (points.length < 3) return null;
-  const first = points[0];
-  const last = points[points.length - 1];
-  const via = points.length === 3 ? points[1] : middleOfPath(points).at;
-  const out = { x: via.x - (first.x + last.x) / 2, y: via.y - (first.y + last.y) / 2 };
-  return Math.hypot(out.x, out.y) < 1 ? null : out;
-}
 
 const isBoxLike = (element: SceneElement) =>
   !element.isDeleted &&
@@ -233,7 +223,7 @@ export function changeNode(
     const corner = placeArrowLabel(
       points,
       word,
-      bulge(points),
+      bulgeOf(points),
       obstaclesFor(moved, arrow.id, new Set(edge.labelIds)),
     );
     moved = applyPatches(moved, [{ id: word.id, changes: corner }]) as SceneElement[];

@@ -1,13 +1,14 @@
 import { updateBoundArrows } from "@/lib/elements/binding";
-import { createElement } from "@/lib/elements/create";
+import { createElement, updateElement } from "@/lib/elements/create";
 import { normalizePoints, toAbsolutePoints } from "@/lib/elements/linear";
 import type { LinearElement, SceneElement } from "@/lib/elements/types";
 import { applyPatches } from "@/lib/scene/patch";
 import { ToolError } from "../errors";
-import { ARROW_LABEL_FONT_SIZE, bowPoint, detourAround } from "./arrows";
+import { ARROW_LABEL_FONT_SIZE, bowPoint, bulgeOf, detourAround } from "./arrows";
 import { obstaclesFor, placeArrowLabel } from "./labels";
 import { edgeKey, type Box, type Spot } from "./layout";
 import { labelLines, labelSize } from "./measure";
+import { readGraph } from "./read";
 import type { EdgeSpec } from "./types";
 
 /** The id of the arrow from one box to another. Box ids never hold ">" or ":", so these never clash with them. */
@@ -32,8 +33,9 @@ const isBox = (element: SceneElement) =>
  * New arrows (and the words along them) between boxes that are on `world`, ready to be added to it. An arrow is stuck
  * to its two boxes and ends on their outlines. It runs straight when it can; goes round a box that is in its way; and
  * bows out when another arrow already runs the opposite way between the same two boxes. `bends` gives the route of an
- * arrow that is already worked out (the layout does this for a new diagram). Only the new elements are returned: the
- * arrows first, then their words.
+ * arrow that is already worked out (the layout does this for a new diagram). The new elements are returned, the arrows
+ * first, then their words; after them come the words of arrows that were already there and had to move, because a new
+ * arrow came so close that the board would have read them as its own (see `withConnected`).
  */
 export function connectNodes(
   edges: readonly EdgeSpec[],
@@ -129,5 +131,40 @@ export function connectNodes(
       }),
     );
   });
-  return [...placed, ...words];
+
+  // a new arrow can come so close to the words of an arrow that is already there that the board would read them as the
+  // new arrow's: those words move to a place that reads back right
+  const added = [...placed, ...words];
+  const board = [...live, ...added];
+  const now = new Map(readGraph(board).edges.map((edge) => [edge.id, edge]));
+  const moved: SceneElement[] = [];
+  for (const edge of readGraph(live).edges) {
+    const first = edge.labelIds[0];
+    if (first === undefined || now.get(edge.id)?.label === edge.label) continue;
+    const arrow = byId.get(edge.id);
+    const word = byId.get(first);
+    if (arrow?.type !== "arrow" || word?.type !== "text") continue;
+    const points = toAbsolutePoints(arrow);
+    const corner = placeArrowLabel(
+      points,
+      word,
+      bulgeOf(points),
+      obstaclesFor(board, arrow.id, new Set(edge.labelIds)),
+    );
+    moved.push(updateElement(word, corner));
+  }
+  return [...added, ...moved];
+}
+
+/** The board with what `connectNodes` made put on it: an element with an id that is already there replaces it. */
+export function withConnected(
+  board: readonly SceneElement[],
+  made: readonly SceneElement[],
+): SceneElement[] {
+  const replacements = new Map(made.map((element) => [element.id, element]));
+  const have = new Set(board.map((element) => element.id));
+  return [
+    ...board.map((element) => replacements.get(element.id) ?? element),
+    ...made.filter((element) => !have.has(element.id)),
+  ];
 }

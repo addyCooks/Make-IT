@@ -192,3 +192,55 @@ describe("add_nodes", () => {
     expect(addNodes.description).toMatch(/below/);
   });
 });
+
+describe("adding to a board that has words on its arrows", () => {
+  it("never takes the words of an arrow that is already there for the new arrow", async () => {
+    await addNodes.execute(access, {
+      path: "shop.makeit",
+      nodes: [{ id: "cache", label: "Redis cache", kind: "ellipse" }],
+      edges: [{ from: "api", to: "cache", label: "reads" }],
+    });
+    await addEdges.execute(access, {
+      path: "shop.makeit",
+      edges: [{ from: "web", to: "db", label: "reports" }],
+    });
+    const edges = (await graph()).edges.map((e) => [e.from, e.to, e.label]);
+    expect(edges).toContainEqual(["api", "cache", "reads"]);
+    expect(edges).toContainEqual(["web", "db", "reports"]);
+  });
+
+  it("keeps every arrow's own words when many arrows are added one after another", async () => {
+    await addNodes.execute(access, {
+      path: "shop.makeit",
+      nodes: [
+        { id: "cache", label: "Redis cache", kind: "ellipse" },
+        { id: "queue", label: "Job queue" },
+      ],
+      edges: [
+        { from: "api", to: "cache", label: "reads" },
+        { from: "api", to: "queue", label: "enqueues" },
+      ],
+    });
+    for (const edge of [
+      { from: "web", to: "db", label: "reports" },
+      { from: "web", to: "queue", label: "jobs" },
+      { from: "queue", to: "db", label: "results" },
+      { from: "cache", to: "db", label: "misses" },
+    ]) {
+      await addEdges.execute(access, { path: "shop.makeit", edges: [edge] });
+    }
+    const labels = new Map((await graph()).edges.map((e) => [`${e.from}>${e.to}`, e.label]));
+    for (const [key, label] of [
+      ["web>api", ""],
+      ["api>db", ""],
+      ["api>cache", "reads"],
+      ["api>queue", "enqueues"],
+      ["web>db", "reports"],
+      ["web>queue", "jobs"],
+      ["queue>db", "results"],
+      ["cache>db", "misses"],
+    ]) {
+      expect(labels.get(key), key).toBe(label);
+    }
+  });
+});

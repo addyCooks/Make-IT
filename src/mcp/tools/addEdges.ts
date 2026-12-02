@@ -1,5 +1,5 @@
 import { checkNewGraph } from "../graph/checks";
-import { connectNodes } from "../graph/connect";
+import { connectNodes, withConnected } from "../graph/connect";
 import { readGraph } from "../graph/read";
 import { loadBoard, totals } from "./board";
 import { defineTool } from "./define";
@@ -21,7 +21,7 @@ export const addEdges = defineTool({
   async run({ path, edges }, access) {
     const { elements, known, knownEdges } = await loadBoard(access, path);
     checkNewGraph({ nodes: [], edges, known, knownEdges });
-    const next = [...elements, ...connectNodes(edges, elements)];
+    const next = withConnected(elements, connectNodes(edges, elements));
     await access.writeBoard(path, next, { overwrite: true });
     return `Added ${plural(edges.length, "edge")} to ${path}. The board now has ${totals(readGraph(next))}.`;
   },

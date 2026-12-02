@@ -1,6 +1,6 @@
 import { buildDiagram } from "../graph/build";
 import { checkNewGraph } from "../graph/checks";
-import { labelId } from "../graph/connect";
+import { labelId, withConnected } from "../graph/connect";
 import { ToolError } from "../errors";
 import { readGraph } from "../graph/read";
 import { loadBoard, totals } from "./board";
@@ -34,7 +34,7 @@ export const addNodes = defineTool({
         );
       }
     }
-    const next = [...elements, ...buildDiagram(nodes, edges, elements)];
+    const next = withConnected(elements, buildDiagram(nodes, edges, elements));
     await access.writeBoard(path, next, { overwrite: true });
     return [
       `Added ${plural(nodes.length, "node")} and ${plural(edges.length, "edge")} to ${path}. The board now has ${totals(readGraph(next))}.`,
