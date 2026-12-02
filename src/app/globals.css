@@ -59,6 +59,25 @@
   --shadow-lg: 0 4px 8px rgb(30 28 40 / 0.06), 0 16px 40px rgb(30 28 40 / 0.14);
 }
 
+/* A page of faint dots, like the board's grid. It fades out towards the bottom so it never fights the cards. */
+.bg-dots {
+  background-image: radial-gradient(
+    circle at center,
+    rgb(110 107 101 / 0.3) 1.2px,
+    transparent 1.7px
+  );
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to bottom, black 75%, transparent);
+}
+
+.dark .bg-dots {
+  background-image: radial-gradient(
+    circle at center,
+    rgb(255 255 255 / 0.16) 1.2px,
+    transparent 1.7px
+  );
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

@@ -31,7 +31,16 @@ branch pictures match the screen. Exports keep a white paper.
   round corners, soft shadows, and CSS pastels that match the code's palette.
 - `src/lib/a11y/contrast.ts` measures contrast; `e2e/look.spec.ts` checks the look in a real browser.
 
+## The landing page (Phase 14)
+
+`src/app/page.tsx` only puts the pieces in `src/components/landing/` together: `LandingNav` (the floating top bar), `Hero`
+(the headline on a dotted page, with `DecorItem`s: pastel shapes and sticky notes), `FeatureCard` (the three standout
+features), `AlsoCards` (six pastel cards), and `CallToAction` and `LandingFooter`. Every word, link and decoration (its
+colour, side, tilt and whether a phone shows it) is in `content.ts`, which has its own tests. The decorations are only
+decoration: hidden from screen readers and from the mouse, and they stay beside the headline, never on top of it. The
+dotted page is the `.bg-dots` layer in `globals.css`; it is its own layer so that fading it out does not fade the notes.
+
 ## What comes next
 
-Phase 14 the landing page, 15 colourful shapes, 16 sticky notes, 17 motion (all of it switched off for people who ask for
+Phase 15 colourful shapes, 16 sticky notes, 17 motion (all of it switched off for people who ask for
 less motion), 18 polish and shipping.

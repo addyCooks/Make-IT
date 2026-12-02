@@ -1,8 +1,25 @@
 import { expect, test } from "@playwright/test";
 
-test("home page shows the Make IT heading", async ({ page }) => {
+test("home page opens with a big headline, with the key words in the accent colour", async ({
+  page,
+}) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Make IT" })).toBeVisible();
+  const headline = page.getByRole("heading", { level: 1 });
+  await expect(headline).toBeVisible();
+  await expect(headline).toContainText("Draw the design");
+  const accent = headline.getByTestId("headline-accent");
+  await expect(accent).toHaveText("Make it real.");
+  // the accent words are not in the same colour as the rest of the headline
+  const colours = await page.evaluate(() => {
+    const h1 = document.querySelector("h1")!;
+    return [h1, h1.querySelector('[data-testid="headline-accent"]')!].map(
+      (element) => getComputedStyle(element).color,
+    );
+  });
+  expect(colours[0]).not.toBe(colours[1]);
+  expect(
+    await headline.evaluate((h1) => Number.parseFloat(getComputedStyle(h1).fontSize)),
+  ).toBeGreaterThanOrEqual(48);
 });
 
 test("home page has the Make IT title", async ({ page }) => {
@@ -90,9 +107,11 @@ test("the landing page shows the Make IT logo, and the light-on-dark one in the 
   page,
 }) => {
   await page.goto("/");
-  const heading = page.getByRole("heading", { level: 1, name: "Make IT" });
-  const light = heading.locator('img[src="/brand/make-it-logo.svg"]');
-  const dark = heading.locator('img[src="/brand/make-it-logo-on-dark.svg"]');
+  const home = page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "Make IT" });
+  const light = home.locator('img[src="/brand/make-it-logo.svg"]');
+  const dark = home.locator('img[src="/brand/make-it-logo-on-dark.svg"]');
   await expect(light).toBeVisible();
   await expect(dark).toBeHidden();
   await expect
@@ -105,4 +124,121 @@ test("the landing page shows the Make IT logo, and the light-on-dark one in the 
   await expect
     .poll(() => dark.evaluate((image: HTMLImageElement) => image.naturalWidth))
     .toBeGreaterThan(0);
+});
+
+test("the top bar has the logo, a link to each feature, and the buttons to open the board", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const bar = page.getByRole("navigation", { name: "Main" });
+  await expect(bar.getByRole("link", { name: "Make IT" })).toHaveAttribute("href", "/");
+  for (const [name, hash] of [
+    ["Practice interviews", "#interview"],
+    ["Diagram to code", "#code"],
+    ["Branches", "#branches"],
+  ]) {
+    await expect(bar.getByRole("link", { name })).toHaveAttribute("href", hash);
+  }
+  await expect(bar.getByRole("link", { name: "My boards" })).toHaveAttribute("href", "/boards");
+  await expect(bar.getByTestId("open-board")).toHaveAttribute("href", "/board");
+
+  await bar.getByRole("link", { name: "Branches" }).click();
+  await expect(page).toHaveURL(/#branches$/);
+  await expect(page.locator("#branches")).toBeInViewport();
+});
+
+test("coloured shapes and sticky notes float around the headline", async ({ page }) => {
+  await page.goto("/");
+  const decor = page.getByTestId("hero-decor");
+  expect(await decor.count()).toBeGreaterThanOrEqual(6);
+  for (let i = 0; i < (await decor.count()); i++) {
+    await expect(decor.nth(i)).toHaveAttribute("aria-hidden", "true"); // decoration: screen readers skip it
+  }
+  await expect(decor.first()).toBeVisible();
+  // the decoration never covers the headline: it lets clicks through, and it sits outside the headline's box
+  const headline = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  for (let i = 0; i < (await decor.count()); i++) {
+    const box = await decor.nth(i).boundingBox();
+    if (!box) continue; // hidden on this screen
+    expect(box.x + box.width <= headline.x + 4 || box.x >= headline.x + headline.width - 4).toBe(
+      true,
+    );
+  }
+  // and the colours really differ from one another
+  const colours = await decor.evaluateAll((items) =>
+    items.map(
+      (item) => getComputedStyle(item.querySelector("[data-fill]") ?? item).backgroundColor,
+    ),
+  );
+  expect(
+    new Set(colours.filter((colour) => colour !== "rgba(0, 0, 0, 0)")).size,
+  ).toBeGreaterThanOrEqual(5);
+});
+
+test("the headline sits on a dotted page, like the board", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("hero")).toBeVisible();
+  const dots = page.getByTestId("hero-dots");
+  const image = await dots.evaluate((element) => getComputedStyle(element).backgroundImage);
+  expect(image).toContain("radial-gradient");
+  // the dots fade out at the bottom on their own layer, so the sticky notes on top of it stay fully solid
+  const notes = page.getByTestId("hero-decor");
+  const opacity = await notes.last().evaluate((element) => {
+    let value = 1;
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      if (getComputedStyle(node).maskImage !== "none") return 0; // a mask on the notes or above them would fade them
+      value *= Number(getComputedStyle(node).opacity);
+    }
+    return value;
+  });
+  expect(opacity).toBe(1);
+});
+
+test("the three features are white rounded cards with a coloured tag", async ({ page }) => {
+  await page.goto("/");
+  const features = page.getByTestId("feature");
+  await expect(features).toHaveCount(3);
+  const tags = new Set<string>();
+  for (let i = 0; i < 3; i++) {
+    const card = features.nth(i);
+    const radius = await card.evaluate((element) =>
+      Number.parseFloat(getComputedStyle(element).borderTopLeftRadius),
+    );
+    expect(radius).toBeGreaterThanOrEqual(24);
+    tags.add(
+      await card
+        .getByTestId("feature-tag")
+        .evaluate((tag) => getComputedStyle(tag).backgroundColor),
+    );
+  }
+  expect(tags.size).toBe(3);
+});
+
+test("six smaller features sit on six different pastel cards", async ({ page }) => {
+  await page.goto("/");
+  const cards = page.getByTestId("also-card");
+  await expect(cards).toHaveCount(6);
+  const colours = await cards.evaluateAll((items) =>
+    items.map((item) => getComputedStyle(item).backgroundColor),
+  );
+  expect(new Set(colours).size).toBe(6);
+  await expect(page.getByTestId("also-card").first()).toContainText("Hand-drawn look");
+});
+
+test("on a phone only a few shapes float, the top bar still fits, and the page is in one column", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto("/");
+  const decor = page.getByTestId("hero-decor");
+  let shown = 0;
+  for (let i = 0; i < (await decor.count()); i++) if (await decor.nth(i).isVisible()) shown++;
+  expect(shown).toBeGreaterThanOrEqual(1);
+  expect(shown).toBeLessThanOrEqual(3);
+  const bar = page.getByRole("navigation", { name: "Main" });
+  await expect(bar.getByTestId("open-board")).toBeVisible();
+  const box = (await bar.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await context.close();
 });

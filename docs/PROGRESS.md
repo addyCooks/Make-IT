@@ -23,7 +23,7 @@ one or two blue words, floating colourful shapes and sticky notes, white rounded
 They are inspiration only: no text, logo or artwork is copied.
 
 - [x] Phase 13 — New look: colours, shapes and type (design tokens; the board, panels, menus and dialogs in the soft look, light and dark)
-- [ ] Phase 14 — New landing page (nav bar, big headline, floating colourful shapes and notes, feature cards)
+- [x] Phase 14 — New landing page (nav bar, big headline, floating colourful shapes and notes, feature cards)
 - [ ] Phase 15 — Colourful shapes (new shapes get random pastel colours; a new palette in the style panel)
 - [ ] Phase 16 — Sticky notes (a new tool: colourful notes with text, a tilt and a colour choice; saved, shared and exported)
 - [ ] Phase 17 — Motion (transitions and animations everywhere: buttons, panels, dialogs, toasts, theme change, shapes and notes
@@ -384,3 +384,21 @@ They are inspiration only: no text, logo or artwork is copied.
   white paper and the dark paper stays `#121212`. (3) The brand colour is still the logo's indigo, not the bright blue of the
   pictures: that is one token to change if wanted. (4) Components still hold some one-off `bg-white` and `indigo-*` classes; a
   full cleanup into named styles is not done.
+
+### Phase 14 - done
+
+- Built: a new landing page in the new look (`src/components/landing/`, with `src/app/page.tsx` now only putting the pieces
+  together): a floating pill-shaped top bar (logo, a jump to each feature, "My boards", "Open the board"); a huge headline,
+  "Draw the design. Make it real.", with the key words in the accent colour, on a dotted page; seven floating pastel shapes and
+  sticky notes beside it (on a phone only two sit in a row above the headline); the three standout features as white rounded
+  cards with a coloured tag and the picture; six smaller features as pastel cards; a closing indigo call to action and a new
+  footer. The words and the decorations live in `content.ts`, away from the markup, so they can be tested.
+- Tests: 11 new unit tests (the content and the decorations: pastel colours, never on top of the headline, few on a phone)
+  and 6 new end-to-end tests (the headline and its accent colour, the top bar and its links, the floating shapes, the dotted page
+  with notes that stay solid, the rounded cards with three tag colours, six different pastels, and the phone layout); the logo
+  and heading tests were rewritten for the new layout. Each was written first and failed before the page existed. I also
+  looked at screenshots on a laptop, in the dark theme and on a phone, and found and fixed one thing (the fade of the dots was
+  also fading the notes).
+- Known issues: (1) nothing moves yet: the floating shapes and notes are still (Phase 17). (2) The three pictures inside the
+  feature cards were captured before the new look, so they show the old board style (Phase 18 captures them again). (3) The
+  decorations hide from `xl` (1280 px) down to a row of two, so a laptop narrower than 1280 px sees fewer floating shapes.
