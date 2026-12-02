@@ -5,7 +5,13 @@ import { fontStack, fontString } from "@/lib/render/fonts";
 import { getPenOutline, outlineToPath } from "@/lib/render/penPath";
 import { createDrawables, type ShapeGenerator } from "@/lib/render/shapeDrawables";
 import { layoutText, lineOffsetX } from "@/lib/render/textLayout";
-import { DARK_BACKGROUND, LIGHT_BACKGROUND, themeColor, type Theme } from "@/lib/style/theme";
+import {
+  DARK_BACKGROUND,
+  LIGHT_BACKGROUND,
+  themeColor,
+  themeFill,
+  type Theme,
+} from "@/lib/style/theme";
 import { EXPORT_PADDING, exportBounds } from "./bounds";
 
 /** The browser-dependent pieces, passed in so this stays a pure function (tests pass fakes for the measuring). */
@@ -50,7 +56,7 @@ function roughTags(element: SceneElement, deps: SvgDeps, theme: Theme): string[]
   const themed = {
     ...element,
     strokeColor: themeColor(element.strokeColor, theme),
-    backgroundColor: themeColor(element.backgroundColor, theme),
+    backgroundColor: themeFill(element.backgroundColor, theme),
   };
   const tags: string[] = [];
   for (const drawable of createDrawables(deps.generator, themed)) {

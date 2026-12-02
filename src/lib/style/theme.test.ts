@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DARK_BACKGROUND, LIGHT_BACKGROUND, themeColor } from "./theme";
+import { contrastRatio, relativeLuminance } from "@/lib/a11y/contrast";
+import { PASTEL_COLORS, PASTEL_NAMES } from "./palette";
+import { DARK_BACKGROUND, LIGHT_BACKGROUND, themeColor, themeFill } from "./theme";
 
 /** Hue (0-360), saturation and lightness (0-1) of a #rrggbb colour, worked out independently of the code under test. */
 function hsl(hex: string) {
@@ -74,5 +76,63 @@ describe("themeColor", () => {
     expect(LIGHT_BACKGROUND).toBe("#ffffff");
     expect(DARK_BACKGROUND).toBe("#121212");
     expect(themeColor(LIGHT_BACKGROUND, "dark")).toBe(DARK_BACKGROUND);
+  });
+});
+
+describe("themeFill (the colour a shape's background is drawn in)", () => {
+  const pastels = PASTEL_NAMES.map((name) => PASTEL_COLORS[name]);
+
+  it("leaves every colour alone in the light theme", () => {
+    for (const color of ["#fff1a8", "#ffffff", "transparent", "red"]) {
+      expect(themeFill(color, "light")).toBe(color);
+    }
+  });
+
+  it("leaves transparent and things that are not hex colours alone in the dark theme", () => {
+    for (const color of ["transparent", "red", "", "#12"]) {
+      expect(themeFill(color, "dark")).toBe(color);
+    }
+  });
+
+  it("turns white and greys into dark ones, like the ink does, so the paper colour matches", () => {
+    expect(themeFill("#ffffff", "dark")).toBe(DARK_BACKGROUND);
+    expect(themeFill("#777777", "dark")).toBe(themeColor("#777777", "dark"));
+    expect(themeFill("#000000", "dark")).toBe(themeColor("#000000", "dark"));
+  });
+
+  it("keeps each pastel's hue, so yellow stays yellow and pink stays pink", () => {
+    for (const color of pastels) {
+      const before = hsl(color);
+      const after = hsl(themeFill(color, "dark"));
+      expect(Math.abs(after.h - before.h), color).toBeLessThan(4);
+    }
+  });
+
+  it("keeps the pastels colourful in the dark theme, not muddy brown and grey", () => {
+    for (const color of pastels) {
+      expect(hsl(themeFill(color, "dark")).s, color).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+
+  it("draws every pastel at the same brightness, dark enough for light ink to be easy to read on it", () => {
+    const ink = themeColor("#1e1e1e", "dark"); // the light ink of the dark theme
+    for (const color of pastels) {
+      const fill = themeFill(color, "dark");
+      expect(relativeLuminance(fill), color).toBeGreaterThan(0.08);
+      expect(relativeLuminance(fill), color).toBeLessThan(0.13);
+      expect(contrastRatio(ink, fill), color).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(fill, DARK_BACKGROUND), color).toBeGreaterThanOrEqual(2); // and it stands out from the paper
+    }
+  });
+
+  it("keeps the six pastels different from one another", () => {
+    const fills = pastels.map((color) => themeFill(color, "dark"));
+    expect(new Set(fills).size).toBe(fills.length);
+  });
+
+  it("always gives a #rrggbb code", () => {
+    for (const color of ["#e03131", "#abc", "#00ff7f", ...pastels]) {
+      expect(themeFill(color, "dark")).toMatch(/^#[0-9a-f]{6}$/);
+    }
   });
 });

@@ -1,7 +1,7 @@
 import type { Drawable } from "roughjs/bin/core";
 import type { SceneElement } from "@/lib/elements/types";
 import type { Box } from "@/lib/geometry/box";
-import { themeColor, type Theme } from "@/lib/style/theme";
+import { themeColor, themeFill, type Theme } from "@/lib/style/theme";
 import { visibleElements } from "./culling";
 import { getPenOutline, outlineToPath } from "./penPath";
 import { fontString } from "./fonts";
@@ -76,7 +76,7 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
         : {
             ...el,
             strokeColor: themeColor(el.strokeColor, theme),
-            backgroundColor: themeColor(el.backgroundColor, theme),
+            backgroundColor: themeFill(el.backgroundColor, theme),
           },
     ),
   );

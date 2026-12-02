@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createElement, updateElement } from "@/lib/elements/create";
 import { normalizePoints } from "@/lib/elements/linear";
 import type { SceneElement } from "@/lib/elements/types";
-import { themeColor } from "@/lib/style/theme";
+import { themeFill } from "@/lib/style/theme";
 import { createElementRenderer } from "./elementRenderer";
 import { fontString } from "./fonts";
 import type { DrawingContext } from "./renderBoard";
@@ -209,7 +209,7 @@ describe("createElementRenderer", () => {
       ]);
       expect(strokeOptionsOf(generator)).toMatchObject({
         stroke: "#e3e3e3",
-        fill: themeColor("#ffc9c9", "dark"),
+        fill: themeFill("#ffc9c9", "dark"),
       });
     });
 

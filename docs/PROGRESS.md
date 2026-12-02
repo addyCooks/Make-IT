@@ -24,7 +24,7 @@ They are inspiration only: no text, logo or artwork is copied.
 
 - [x] Phase 13 — New look: colours, shapes and type (design tokens; the board, panels, menus and dialogs in the soft look, light and dark)
 - [x] Phase 14 — New landing page (nav bar, big headline, floating colourful shapes and notes, feature cards)
-- [ ] Phase 15 — Colourful shapes (new shapes get random pastel colours; a new palette in the style panel)
+- [x] Phase 15 — Colourful shapes (new shapes get random pastel colours; a new palette in the style panel)
 - [ ] Phase 16 — Sticky notes (a new tool: colourful notes with text, a tilt and a colour choice; saved, shared and exported)
 - [ ] Phase 17 — Motion (transitions and animations everywhere: buttons, panels, dialogs, toasts, theme change, shapes and notes
       popping in, the landing page; all of it switched off for people who ask for less motion)
@@ -402,3 +402,22 @@ They are inspiration only: no text, logo or artwork is copied.
 - Known issues: (1) nothing moves yet: the floating shapes and notes are still (Phase 17). (2) The three pictures inside the
   feature cards were captured before the new look, so they show the old board style (Phase 18 captures them again). (3) The
   decorations hide from `xl` (1280 px) down to a row of two, so a laptop narrower than 1280 px sees fewer floating shapes.
+
+### Phase 15 - done
+
+- Built: new rectangles, diamonds and ellipses get a random pastel fill from the six colours (never the same twice in a
+  row); the style panel's Background row is now "none", the six pastels, a warm grey and white, plus a rainbow **Random**
+  swatch. Choosing any background switches the random fill off (the next shapes take that colour); Random switches it back on
+  and, with shapes selected, gives each its own new pastel as one undo step. In the dark theme a new `themeFill` draws every
+  colour at one even dark brightness with its hue and saturation kept, so the pastels stay colourful and light ink on top stays
+  readable (before, they turned into muddy brown and maroon). Used by the canvas, the SVG export and the panel swatches.
+  See `docs/design.md`.
+- Tests: 32 new unit tests (the random picker, the fill logic, the store setting and the Random action, the swatch list, the
+  dark fills with readability and colourfulness) and 5 new end-to-end tests in `e2e/colours.spec.ts`. Each was written first
+  and failed before the code. Three older end-to-end tests had to change because new shapes are no longer see-through (the
+  properties test used old swatch colours and a fill row that is now always visible, and the theme test sampled ink brightness
+  through a pastel). I also looked at screenshots in light and dark, and found and fixed the muddy dark fills.
+- Known issues: (1) the random setting is not saved with the board: a reload starts random again, and shapes already on a
+  board keep their colours. (2) Pastel shapes are filled, so clicking inside one picks it (clicking the empty middle of a
+  see-through shape does not): that is the board's existing rule for filled shapes. (3) The stroke colours are unchanged. (4)
+  Pictures of the board on the landing page still show the old look (Phase 18).

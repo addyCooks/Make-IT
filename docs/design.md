@@ -40,7 +40,25 @@ colour, side, tilt and whether a phone shows it) is in `content.ts`, which has i
 decoration: hidden from screen readers and from the mouse, and they stay beside the headline, never on top of it. The
 dotted page is the `.bg-dots` layer in `globals.css`; it is its own layer so that fading it out does not fade the notes.
 
+## Colourful shapes (Phase 15)
+
+New rectangles, diamonds and ellipses get a random pastel fill (the six colours of `src/lib/style/palette.ts`), and
+`pickPastel` never gives the same colour twice in a row. Arrows, lines, pen strokes and text have no fill, so they stay
+as they were. The fill style is the one used last (solid unless somebody picked hatching), so a filled shape can be picked
+by clicking inside it.
+
+- **The setting.** `randomFill` in the UI store is on at the start. Choosing any background in the style panel (a pastel,
+  grey, white or "none") switches it off, and the next shapes take that colour. The rainbow **Random** swatch at the end of
+  the Background row switches it back on; with shapes selected it also gives each of them a new pastel of its own, as one
+  undo step (`applyRandomFill` in `src/store/styleActions.ts`). It is not saved with the board: a reload starts random again.
+- **The palette.** The Background row is "none", the six pastels, a warm grey and white (`BACKGROUND_COLORS` in
+  `src/lib/style/options.ts`), plus the Random swatch.
+- **Dark theme.** `themeFill` (in `src/lib/style/theme.ts`) draws a background in the dark theme. White and greys flip like
+  ink, but a real colour keeps its hue and saturation and is drawn at one even dark brightness, so every pastel stays
+  colourful and light ink on top stays readable (contrast 4.5 or more). It is used by the canvas, the SVG export and the
+  panel's swatches. Flipping the lightness, as ink does, had turned the pastels into muddy brown and maroon.
+
 ## What comes next
 
-Phase 15 colourful shapes, 16 sticky notes, 17 motion (all of it switched off for people who ask for
+Phase 16 sticky notes, 17 motion (all of it switched off for people who ask for
 less motion), 18 polish and shipping.

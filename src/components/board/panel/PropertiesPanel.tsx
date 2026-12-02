@@ -15,13 +15,14 @@ import {
 } from "@/lib/style/options";
 import {
   commonStyle,
+  MIXED,
   newElementStyle,
   type StyleChange,
   type StyleSummary,
 } from "@/lib/style/properties";
 import { elementTypeForTool } from "@/lib/tools/tools";
 import { useSceneStore } from "@/store/sceneStore";
-import { applyStyle } from "@/store/styleActions";
+import { applyRandomFill, applyStyle } from "@/store/styleActions";
 import { useUiStore } from "@/store/uiStore";
 import { ColorField } from "./ColorField";
 import { OpacitySlider, OptionRow } from "./PanelControls";
@@ -36,21 +37,26 @@ export function PropertiesPanel() {
   const tool = useUiStore((state) => state.activeTool);
   const selectedIds = useUiStore((state) => state.selectedIds);
   const lastStyle = useUiStore((state) => state.lastStyle);
+  const randomFill = useUiStore((state) => state.randomFill);
   const elements = useSceneStore((state) => state.elements);
   const measure = useMemo(() => createTextMeasurer(), []);
   // on a phone the panel would cover the drawing, so it stays shut until the "Style" button is pressed
   const [openOnPhone, setOpenOnPhone] = useState(false);
 
-  const summary: StyleSummary | null = useMemo(() => {
+  // `choosing` is true when the panel is setting the style of the next shape (a tool is picked, nothing is selected)
+  const { summary, choosing }: { summary: StyleSummary | null; choosing: boolean } = useMemo(() => {
     const chosen = new Set(selectedIds);
     const selected = elements.filter((el) => !el.isDeleted && chosen.has(el.id));
-    if (selected.length > 0) return commonStyle(selected);
+    if (selected.length > 0) return { summary: commonStyle(selected), choosing: false };
     const type = elementTypeForTool(tool);
-    return type ? newElementStyle(type, lastStyle) : null;
+    return { summary: type ? newElementStyle(type, lastStyle) : null, choosing: true };
   }, [elements, selectedIds, tool, lastStyle]);
 
   if (!summary) return null;
   const change = (next: StyleChange) => applyStyle(next, measure);
+  // while the next shapes are random, no single background is "the" background, so no swatch is pressed
+  const randomNext = choosing && randomFill;
+  const background = randomNext ? MIXED : summary.backgroundColor;
 
   return (
     <>
@@ -85,11 +91,12 @@ export function PropertiesPanel() {
             label="Background"
             testPrefix="background"
             colors={BACKGROUND_COLORS}
-            value={summary.backgroundColor}
+            value={background ?? MIXED}
             onChange={(backgroundColor) => change({ backgroundColor })}
+            randomSwatch={{ pressed: randomNext, onChoose: () => applyRandomFill() }}
           />
         )}
-        {summary.fillStyle !== undefined && summary.backgroundColor !== "transparent" && (
+        {summary.fillStyle !== undefined && background !== "transparent" && (
           <OptionRow
             label="Fill"
             property="fillStyle"

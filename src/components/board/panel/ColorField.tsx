@@ -2,9 +2,17 @@
 
 import { useState } from "react";
 import { normalizeHex } from "@/lib/style/color";
+import { PASTEL_COLORS, PASTEL_NAMES } from "@/lib/style/palette";
 import { MIXED } from "@/lib/style/properties";
-import { themeColor } from "@/lib/style/theme";
+import { themeColor, themeFill } from "@/lib/style/theme";
 import { useThemeStore } from "@/store/themeStore";
+
+/** The Random button's face: the six pastels, one after the other round a circle. */
+const RAINBOW = `conic-gradient(${PASTEL_NAMES.map((name, index) => {
+  const start = Math.round((index / PASTEL_NAMES.length) * 100);
+  const end = Math.round(((index + 1) / PASTEL_NAMES.length) * 100);
+  return `${PASTEL_COLORS[name]} ${start}% ${end}%`;
+}).join(", ")})`;
 
 interface ColorFieldProps {
   label: string;
@@ -14,6 +22,8 @@ interface ColorFieldProps {
   /** The colour all selected elements share, MIXED when they differ. */
   value: string | typeof MIXED;
   onChange: (color: string) => void;
+  /** An extra "Random" button after the colours: it is pressed while the random choice is on. */
+  randomSwatch?: { pressed: boolean; onChoose: () => void };
 }
 
 /** The hex code box. It is remounted (see `key`) whenever the colour changes from outside. */
@@ -63,9 +73,17 @@ function HexInput({
 }
 
 /** A row of colour swatches and a box for typing any colour code. */
-export function ColorField({ label, testPrefix, colors, value, onChange }: ColorFieldProps) {
-  // a swatch shows the colour as it will look on the board in the current theme
+export function ColorField({
+  label,
+  testPrefix,
+  colors,
+  value,
+  onChange,
+  randomSwatch,
+}: ColorFieldProps) {
+  // a swatch shows the colour as it will look on the board in the current theme (a background is drawn differently from ink)
   const theme = useThemeStore((state) => state.theme);
+  const fillSwatch = testPrefix === "background";
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -97,7 +115,11 @@ export function ColorField({ label, testPrefix, colors, value, onChange }: Color
                       backgroundImage:
                         "linear-gradient(135deg, transparent 45%, #e03131 45%, #e03131 55%, transparent 55%)",
                     }
-                  : { backgroundColor: themeColor(color, theme) }
+                  : {
+                      backgroundColor: fillSwatch
+                        ? themeFill(color, theme)
+                        : themeColor(color, theme),
+                    }
               }
               className={`size-[22px] rounded-md border focus-visible:outline-2 focus-visible:outline-indigo-500 ${
                 pressed
@@ -107,6 +129,22 @@ export function ColorField({ label, testPrefix, colors, value, onChange }: Color
             />
           );
         })}
+        {randomSwatch && (
+          <button
+            type="button"
+            data-testid={`${testPrefix}-swatch-random`}
+            aria-pressed={randomSwatch.pressed}
+            aria-label={`${label}: random pastel colours`}
+            title="Random pastel colours"
+            onClick={randomSwatch.onChoose}
+            style={{ backgroundImage: RAINBOW }}
+            className={`size-[22px] rounded-md border focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+              randomSwatch.pressed
+                ? "border-indigo-500 ring-2 ring-indigo-400"
+                : "border-zinc-300 dark:border-zinc-600"
+            }`}
+          />
+        )}
       </div>
     </div>
   );

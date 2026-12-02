@@ -1,3 +1,4 @@
+import { relativeLuminance } from "@/lib/a11y/contrast";
 import { normalizeHex } from "./color";
 
 export type Theme = "light" | "dark";
@@ -60,4 +61,32 @@ export function themeColor(color: string, theme: Theme): string {
   if (hex === null) return color;
   const [h, s, l] = hexToHsl(hex);
   return hslToHex(h, s, 1 - FLIP * l);
+}
+
+/** How bright (0 dark to 1 white) every coloured fill is drawn in the dark theme: dark enough for light ink on top. */
+const DARK_FILL_LUMINANCE = 0.1;
+
+/**
+ * The colour to draw a shape's background in for a stored colour. The light theme draws it as stored. In the dark theme
+ * white and greys flip like the ink does (so white matches the dark paper), but a real colour keeps its hue and stays
+ * colourful: every pastel is drawn at the same dark brightness, so light ink on top is easy to read and the six pastels
+ * still look like six different colours (flipping their lightness, as `themeColor` does, turned them into muddy
+ * brown and maroon). The stored drawing is never changed.
+ */
+export function themeFill(color: string, theme: Theme): string {
+  if (theme === "light") return color;
+  const hex = normalizeHex(color);
+  if (hex === null) return color;
+  const [hue, saturation] = hexToHsl(hex);
+  if (saturation < 0.12) return themeColor(color, theme);
+
+  // find, by halving the range, the lightness at which this colour has the target brightness
+  let low = 0.04;
+  let high = 0.7;
+  for (let step = 0; step < 24; step++) {
+    const middle = (low + high) / 2;
+    if (relativeLuminance(hslToHex(hue, saturation, middle)) < DARK_FILL_LUMINANCE) low = middle;
+    else high = middle;
+  }
+  return hslToHex(hue, saturation, (low + high) / 2);
 }

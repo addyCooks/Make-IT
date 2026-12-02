@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Box } from "@/lib/geometry/box";
+import type { PastelName } from "@/lib/style/palette";
 import { DEFAULT_STYLE, type ElementStyle, type StyleChange } from "@/lib/style/properties";
 import type { Tool } from "@/lib/tools/tools";
 import { canEditNow } from "./accessStore";
@@ -39,6 +40,13 @@ interface UiState {
   selectionBox: Box | null;
   /** The style that was used last: new elements start with it (only the settings their kind uses). */
   lastStyle: ElementStyle;
+  /**
+   * New shapes get a random pastel fill. It stays on until somebody chooses a background colour in the style panel
+   * (then new shapes take that colour), and the Random swatch turns it back on.
+   */
+  randomFill: boolean;
+  /** The pastel the last random fill used, so the next one is always a different colour. */
+  lastPastel: PastelName | null;
   /** The dialog that is open (it covers the board until it is closed), or none. */
   dialog: Dialog | null;
 }
@@ -55,6 +63,8 @@ interface UiActions {
   setSelectionBox: (box: Box | null) => void;
   /** Remembers settings that were just chosen, so the next shape looks the same. */
   setLastStyle: (change: StyleChange) => void;
+  setRandomFill: (on: boolean) => void;
+  rememberPastel: (pastel: PastelName | null) => void;
   /** Opens a dialog. Only one is open at a time, so this replaces the one that was. */
   openDialog: (dialog: Dialog) => void;
   closeDialog: () => void;
@@ -66,6 +76,8 @@ export const initialUiState: UiState = {
   selectedIds: [],
   selectionBox: null,
   lastStyle: DEFAULT_STYLE,
+  randomFill: true,
+  lastPastel: null,
   dialog: null,
 };
 
@@ -98,6 +110,8 @@ export const useUiStore = create<UiState & UiActions>((set, get) => ({
   setSelectionBox: (box) => set({ selectionBox: box }),
   openDialog: (dialog) => set({ dialog }),
   closeDialog: () => set({ dialog: null }),
+  setRandomFill: (on) => set({ randomFill: on }),
+  rememberPastel: (pastel) => set({ lastPastel: pastel }),
   setLastStyle: (change) => {
     const current = get().lastStyle;
     const entries = Object.entries(change).filter(

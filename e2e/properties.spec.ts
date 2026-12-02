@@ -64,9 +64,13 @@ test("changes the style of the selected shape with the properties panel", async 
   });
 
   await test.step("background colour, and then the fill style that only makes sense with one", async () => {
-    await expect(button("option-fillStyle-hachure")).toBeHidden(); // no background yet
-    await button("background-swatch-#a5d8ff").click();
-    await expect.poll(async () => (await style()).backgroundColor).toBe("#a5d8ff");
+    // a new shape starts with a random pastel, so it has a background and the fill style shows
+    await expect(button("option-fillStyle-hachure")).toBeVisible();
+    await button("background-swatch-transparent").click();
+    await expect.poll(async () => (await style()).backgroundColor).toBe("transparent");
+    await expect(button("option-fillStyle-hachure")).toBeHidden(); // no background, no fill style
+    await button("background-swatch-#bfe0fd").click();
+    await expect.poll(async () => (await style()).backgroundColor).toBe("#bfe0fd");
     await button("option-fillStyle-hachure").click();
     await expect.poll(async () => (await style()).fillStyle).toBe("hachure");
     await button("option-fillStyle-cross-hatch").click();
@@ -124,7 +128,7 @@ test("changes many shapes at once, and shows when they differ", async ({ page })
 
   await page.keyboard.press("Control+a");
   await button("stroke-swatch-#2f9e44").click();
-  await button("background-swatch-#ffec99").click();
+  await button("background-swatch-#fff1a8").click();
   await button("option-strokeWidth-1").click();
   await expect
     .poll(async () => (await styles()).map((s) => s.strokeColor))
@@ -133,7 +137,7 @@ test("changes many shapes at once, and shows when they differ", async ({ page })
   // the fill only goes to the shapes; the arrow has none
   await expect
     .poll(async () => (await styles()).map((s) => s.backgroundColor))
-    .toEqual(["#ffec99", "#ffec99", "transparent"]);
+    .toEqual(["#fff1a8", "#fff1a8", "transparent"]);
 
   await test.step("a setting the selected shapes do not agree on shows nothing as chosen", async () => {
     await page.mouse.click(150, 250); // just the rectangle
@@ -175,12 +179,12 @@ test("new shapes start with the style that was used last", async ({ page }) => {
     await page.keyboard.press("2");
     await expect(page.getByTestId("properties-panel")).toBeVisible();
     await button("stroke-swatch-#1971c2").click();
-    await button("background-swatch-#ffc9c9").click();
+    await button("background-swatch-#ffc9de").click();
     await button("option-strokeWidth-4").click();
     await drag(page, [150, 150], [300, 250]);
     await expect
       .poll(async () => (await all())[0]?.style)
-      .toMatchObject({ strokeColor: "#1971c2", backgroundColor: "#ffc9c9", strokeWidth: 4 });
+      .toMatchObject({ strokeColor: "#1971c2", backgroundColor: "#ffc9de", strokeWidth: 4 });
   });
 
   await test.step("changing a shape's style also becomes the style of the next one", async () => {
@@ -189,7 +193,7 @@ test("new shapes start with the style that was used last", async ({ page }) => {
     await drag(page, [400, 150], [550, 250]);
     await expect
       .poll(async () => (await all())[1]?.style)
-      .toMatchObject({ strokeColor: "#c2255c", backgroundColor: "#ffc9c9", strokeWidth: 4 });
+      .toMatchObject({ strokeColor: "#c2255c", backgroundColor: "#ffc9de", strokeWidth: 4 });
     // the ellipse has no edges setting, so only what it uses was taken over
     expect((await all())[1].style.edges).toBe("sharp");
   });

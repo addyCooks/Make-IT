@@ -57,6 +57,14 @@ test("switches between the light and the dark theme, and remembers the choice", 
   await expect
     .poll(async () => (await canvas.getAttribute("data-elements"))?.length)
     .toBeGreaterThan(5);
+  // new shapes start with a bright pastel fill: take it off, so what is measured below is only the ink
+  await page.getByTestId("background-swatch-transparent").click();
+  await expect
+    .poll(
+      async () =>
+        JSON.parse((await canvas.getAttribute("data-elements"))!)[0].style.backgroundColor,
+    )
+    .toBe("transparent");
 
   await test.step("the ink is dark on the light page", async () => {
     await page.mouse.click(700, 500); // deselect

@@ -18,3 +18,13 @@ export const PASTEL_COLORS: Record<PastelName, string> = {
 
 /** The dark ink that text on a pastel colour is written in (a test checks it is easy to read on every one). */
 export const NOTE_INK = "#2b2a33";
+
+/**
+ * A random pastel that is not the one used just before it (`previous`, or null for the first), so two shapes in a row
+ * never match. `random` gives a number from 0 up to but not including 1, like Math.random.
+ */
+export function pickPastel(random: () => number, previous: PastelName | null): PastelName {
+  const choices = PASTEL_NAMES.filter((name) => name !== previous);
+  const index = Math.min(choices.length - 1, Math.floor(random() * choices.length));
+  return choices[index];
+}

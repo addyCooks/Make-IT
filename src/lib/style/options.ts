@@ -1,4 +1,5 @@
 import type { Edges, FillStyle, FontFamily, StrokeStyle } from "@/lib/elements/types";
+import { PASTEL_COLORS, PASTEL_NAMES } from "./palette";
 
 /** One choice in a row of buttons: the value that is stored, and its name. */
 export interface Option<T> {
@@ -65,16 +66,13 @@ export const STROKE_COLORS: readonly string[] = [
   "#ffffff",
 ];
 
-/** Colours for filling shapes, lighter than the line colours, starting with "no fill". */
+/**
+ * Colours for filling shapes: "no fill", then the six pastels of the new look (the palette's order), a warm grey and
+ * white. A seventh choice, "Random", sits beside them in the panel: it is a setting, not a colour.
+ */
 export const BACKGROUND_COLORS: readonly string[] = [
   "transparent",
-  "#ffc9c9",
-  "#b2f2bb",
-  "#a5d8ff",
-  "#ffec99",
-  "#d0bfff",
-  "#fcc2d7",
-  "#99e9f2",
-  "#dee2e6",
+  ...PASTEL_NAMES.map((name) => PASTEL_COLORS[name]),
+  "#e7e5de",
   "#ffffff",
 ];

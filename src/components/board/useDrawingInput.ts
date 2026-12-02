@@ -6,7 +6,9 @@ import { createElement, updateElement } from "@/lib/elements/create";
 import type { SceneElement } from "@/lib/elements/types";
 import { screenToScene, type Point } from "@/lib/geometry/viewport";
 import { CLICK_TOLERANCE_PX } from "@/lib/scene/pressTarget";
-import { newElementStyle } from "@/lib/style/properties";
+import { pickPastel } from "@/lib/style/palette";
+import { appliesTo, newElementStyle } from "@/lib/style/properties";
+import { withRandomFill } from "@/lib/style/randomFill";
 import { dragChanges, penChanges, type DragTool } from "@/lib/tools/drawing";
 import { elementTypeForTool } from "@/lib/tools/tools";
 import { useHistoryStore } from "@/store/historyStore";
@@ -18,10 +20,17 @@ type DrawType = DragTool | "pen";
 
 /**
  * The element as it is at the moment the pointer goes down: zero size, or one point. It starts with
- * the style that was used last (only the settings its kind uses).
+ * the style that was used last (only the settings its kind uses). While the random fill is on, a new shape
+ * gets a random pastel (never the one before it) in place of the remembered background.
  */
 function startDraft(type: DrawType, start: Point): SceneElement {
-  const style = newElementStyle(type, useUiStore.getState().lastStyle);
+  const ui = useUiStore.getState();
+  let style = newElementStyle(type, ui.lastStyle);
+  if (ui.randomFill && appliesTo("backgroundColor", type)) {
+    const pastel = pickPastel(Math.random, ui.lastPastel);
+    ui.rememberPastel(pastel);
+    style = withRandomFill(type, style, pastel);
+  }
   if (type === "pen") return createElement("pen", { ...style, ...penChanges([start]) });
   if (type === "line" || type === "arrow") {
     return createElement(type, { ...style, ...dragChanges(type, start, start, false) });
