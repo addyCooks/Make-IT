@@ -21,7 +21,7 @@ export function Toolbar() {
     <div
       role="toolbar"
       aria-label="Drawing tools"
-      className="absolute bottom-14 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0 overflow-x-auto rounded-xl border border-zinc-300 bg-white/90 p-0.5 shadow-sm backdrop-blur sm:gap-0.5 sm:p-1 xl:top-4 xl:bottom-auto dark:border-zinc-700 dark:bg-zinc-900/90"
+      className="motion-fade absolute bottom-14 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0 overflow-x-auto rounded-xl border border-zinc-300 bg-white/90 p-0.5 shadow-sm backdrop-blur sm:gap-0.5 sm:p-1 xl:top-4 xl:bottom-auto dark:border-zinc-700 dark:bg-zinc-900/90"
     >
       {tools.map(({ tool, label, hint }) => {
         const selected = tool === activeTool;

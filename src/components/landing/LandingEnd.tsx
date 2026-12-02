@@ -5,7 +5,7 @@ import { Logo } from "./Logo";
 export function CallToAction() {
   return (
     <section className="mx-auto w-full max-w-6xl px-4 pb-20 sm:px-6">
-      <div className="rounded-3xl bg-indigo-600 px-6 py-14 text-center text-white shadow-lg sm:px-12">
+      <div className="motion-reveal rounded-3xl bg-indigo-600 px-6 py-14 text-center text-white shadow-lg sm:px-12">
         <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">Ready to draw?</h2>
         <p className="mx-auto mt-3 max-w-xl text-indigo-100">
           No account needed to start drawing. Sign in later to keep boards, share them and save your
@@ -14,7 +14,7 @@ export function CallToAction() {
         <Link
           href="/board"
           data-testid="open-board"
-          className="mt-7 inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-indigo-700 shadow-md hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+          className="motion-press mt-7 inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-indigo-700 shadow-md hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
         >
           Open the board
         </Link>

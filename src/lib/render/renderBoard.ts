@@ -22,6 +22,7 @@ export type DrawingContext = Pick<
   | "restore"
   | "translate"
   | "rotate"
+  | "scale"
   | "globalAlpha"
   | "fillText"
   | "font"

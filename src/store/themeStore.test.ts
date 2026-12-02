@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { THEME_FADE_CLASS, THEME_FADE_MS } from "@/lib/style/themeFade";
 import { THEME_STORAGE_KEY } from "@/lib/style/themePreference";
 import { initialThemeState, useThemeStore } from "./themeStore";
 
@@ -15,6 +16,8 @@ function pretendPage(options: { startsDark?: boolean; storageThrows?: boolean } 
       classList: {
         toggle: (name: string, force: boolean) =>
           force ? classes.add(name) : classes.delete(name),
+        add: (name: string) => classes.add(name),
+        remove: (name: string) => classes.delete(name),
         contains: (name: string) => classes.has(name),
       },
     },
@@ -48,6 +51,28 @@ describe("themeStore", () => {
     expect(page.classes.has("dark")).toBe(true);
     expect(page.style.colorScheme).toBe("dark");
     expect(page.saved.get(THEME_STORAGE_KEY)).toBe("dark");
+  });
+
+  it("lets the colours fade while it switches, then lets go", () => {
+    vi.useFakeTimers();
+    try {
+      const page = pretendPage();
+      store().setTheme("dark");
+      expect(page.classes.has(THEME_FADE_CLASS)).toBe(true);
+      vi.advanceTimersByTime(THEME_FADE_MS + 10);
+      expect(page.classes.has(THEME_FADE_CLASS)).toBe(false);
+      expect(page.classes.has("dark")).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not fade for someone who asked for less motion", () => {
+    const page = pretendPage();
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+    store().setTheme("dark");
+    expect(page.classes.has(THEME_FADE_CLASS)).toBe(false);
+    expect(page.classes.has("dark")).toBe(true);
   });
 
   it("switches back to light", () => {

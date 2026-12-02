@@ -1,5 +1,6 @@
 import { NOTE_INK, PASTEL_COLORS } from "@/lib/style/palette";
 import { ALSO } from "./content";
+import { liftOnHover } from "./motion";
 
 /** The smaller features as six pastel cards, like a wall of sticky notes. */
 export function AlsoCards() {
@@ -17,7 +18,7 @@ export function AlsoCards() {
           <li
             key={card.title}
             data-testid="also-card"
-            className="rounded-2xl p-6 shadow-sm"
+            className={`motion-reveal ${liftOnHover} rounded-2xl p-6 shadow-sm`}
             style={{ backgroundColor: PASTEL_COLORS[card.color], color: NOTE_INK }}
           >
             <h3 className="text-lg font-semibold">{card.title}</h3>

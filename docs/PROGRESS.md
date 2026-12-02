@@ -26,7 +26,7 @@ They are inspiration only: no text, logo or artwork is copied.
 - [x] Phase 14 — New landing page (nav bar, big headline, floating colourful shapes and notes, feature cards)
 - [x] Phase 15 — Colourful shapes (new shapes get random pastel colours; a new palette in the style panel)
 - [x] Phase 16 — Sticky notes (a new tool: colourful notes with text, a tilt and a colour choice; saved, shared and exported)
-- [ ] Phase 17 — Motion (transitions and animations everywhere: buttons, panels, dialogs, toasts, theme change, shapes and notes
+- [x] Phase 17 — Motion (transitions and animations everywhere: buttons, panels, dialogs, toasts, theme change, shapes and notes
       popping in, the landing page; all of it switched off for people who ask for less motion)
 - [ ] Phase 18 — Polish and ship (phone layout, accessibility and contrast check, new landing pictures, docs, push)
 
@@ -449,3 +449,26 @@ They are inspiration only: no text, logo or artwork is copied.
   the editor closes. (3) A note cannot be made smaller than 2 units by dragging a handle (the board's general limit), so a tiny
   note shows no words. (4) A custom colour typed into the hex box is kept as it is, and the ink turns white on paper that is too
   dark for dark ink. (5) The three landing pictures still show the old look (Phase 18).
+
+### Phase 17 - done
+
+- Built: motion everywhere, all of it off for people who ask for less motion (one rule in `globals.css` turns every animation and
+  transition off; the board's own animation checks the same setting). Buttons and links ease and sink when pressed; dialogs,
+  menus and the toast pop or slide in; the code, interview and style panels slide in; switching theme fades the colours (and
+  the board) instead of jumping; a new note pops and a new box settles into place on the board (the canvas draws one more
+  frame only while something is arriving, so an idle board still costs nothing); the landing page rises into place, its shapes
+  bob each at their own pace, and its cards fade up on scroll and lift under the pointer. See "Motion" in `docs/design.md`.
+- Tests: 50 new unit tests (the pop and settle looks, the arrival tracker, drawing a scaled element, the theme fade, and the
+  stylesheet's tokens, keyframes and reduced-motion rule) and 8 new end-to-end tests in `e2e/motion.spec.ts` (menu, dialog,
+  buttons, panel, theme fade, new box and note, the landing page, and the same pages with less motion). The unit tests were
+  written first and failed before the code (RED), then passed (GREEN); the end-to-end tests were written after the code. The
+  existing end-to-end tests now run with reduced motion on, so nothing is caught half-way through an animation. Four old
+  `themeStore` tests needed their pretend page taught `classList.add/remove`, because switching theme now touches the page's
+  classes twice. I looked at screenshots of the landing page and of a new note. The full end-to-end run was 143 passed, 1 flaky (the saved-interview test, passes on retry) and 2 failed twice (the
+  `accounts` roles tests "the owner removes somebody" and "an invite that was switched off"); run again on their own they passed
+  (3 of 3 for the first, and the second in a re-run of the whole group), and the same group also fails on the code from before
+  this phase when the two test workers load the pretend backend together, so I count them as the known flaky ones.
+- Known issues: (1) the toast and the Share dialog have the motion classes but no end-to-end test of their own (the stylesheet
+  test checks the classes exist). (2) Things only animate in, not out: a closed dialog or panel simply goes. (3) Scroll-driven
+  fades need a recent browser (Chrome, Edge); elsewhere the cards just show. (4) The three landing pictures still show the old
+  look (Phase 18). (5) Moving between pages (landing, board, boards) is still an instant cut.

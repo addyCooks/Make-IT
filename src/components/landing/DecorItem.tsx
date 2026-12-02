@@ -91,18 +91,39 @@ function Shape({ item }: { item: Decoration }) {
  * One floating shape or note. It is decoration only: hidden from screen readers and from the mouse. Placed with
  * `floating`, it sits at its spot in the top section; without it, it just takes its place in a row.
  */
-export function DecorItem({ item, floating }: { item: Decoration; floating: boolean }) {
-  const style: CSSProperties = floating
-    ? { [item.side]: `${item.offset}%`, top: `${item.top}%`, rotate: `${item.rotate}deg` }
-    : { rotate: `${item.rotate}deg`, scale: "0.6" };
+export function DecorItem({
+  item,
+  floating,
+  index,
+}: {
+  item: Decoration;
+  floating: boolean;
+  /** Where it is in the list: each one pops in a little after the one before, and bobs at its own pace. */
+  index: number;
+}) {
+  const style = (
+    floating
+      ? {
+          [item.side]: `${item.offset}%`,
+          top: `${item.top}%`,
+          rotate: `${item.rotate}deg`,
+          // a negative delay starts each one part-way through its bob, so they never move in step
+          "--motion-float-time": `${6 + (index % 4) * 1.4}s`,
+          "--motion-delay": `-${(index * 1.7).toFixed(1)}s`,
+        }
+      : { rotate: `${item.rotate}deg`, scale: "0.6" }
+  ) as CSSProperties;
   return (
     <div
       data-testid="hero-decor"
       aria-hidden="true"
-      className={`pointer-events-none ${floating ? "absolute" : ""}`}
+      className={`pointer-events-none ${floating ? "motion-float absolute" : ""}`}
       style={style}
     >
-      <Shape item={item} />
+      {/* the pop-in is on its own layer, so that it does not fight the bobbing of the layer outside */}
+      <div className="motion-pop" style={{ animationDelay: `${250 + index * 90}ms` }}>
+        <Shape item={item} />
+      </div>
     </div>
   );
 }

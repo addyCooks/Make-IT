@@ -34,6 +34,11 @@ export interface RenderOptions {
   visible?: Box;
   /** One more element to draw on top of the list, such as the shape that is being drawn right now. */
   extra?: SceneElement | null;
+  /**
+   * Elements that are arriving right now (by id): drawn scaled around their middle and this solid, on top of
+   * their own opacity. Used for the pop-in of new shapes and notes.
+   */
+  appear?: ReadonlyMap<string, { scale: number; opacity: number }>;
 }
 
 export interface ElementRenderer {
@@ -171,10 +176,16 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
         if (el.isDeleted || hiddenIds?.has(el.id)) return;
         drawnCount++;
         ctx.save();
-        ctx.globalAlpha = el.opacity / 100;
+        const arriving = options?.appear?.get(el.id);
+        ctx.globalAlpha = (el.opacity / 100) * (arriving?.opacity ?? 1);
+        const cx = el.x + el.width / 2;
+        const cy = el.y + el.height / 2;
+        if (arriving) {
+          ctx.translate(cx, cy);
+          ctx.scale(arriving.scale, arriving.scale);
+          ctx.translate(-cx, -cy);
+        }
         if (el.angle !== 0) {
-          const cx = el.x + el.width / 2;
-          const cy = el.y + el.height / 2;
           ctx.translate(cx, cy);
           ctx.rotate(el.angle);
           ctx.translate(-cx, -cy);

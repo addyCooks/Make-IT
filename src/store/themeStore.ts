@@ -1,5 +1,7 @@
 import { create } from "zustand";
+import { prefersReducedMotion } from "@/lib/motion/reduced";
 import type { Theme } from "@/lib/style/theme";
+import { fadeTheme } from "@/lib/style/themeFade";
 import { THEME_STORAGE_KEY } from "@/lib/style/themePreference";
 
 interface ThemeState {
@@ -25,6 +27,7 @@ export const initialThemeState: ThemeState = { theme: "light" };
 function applyToPage(theme: Theme): void {
   if (typeof document !== "undefined") {
     const root = document.documentElement;
+    fadeTheme(root, prefersReducedMotion()); // the colours ease over instead of jumping
     root.classList.toggle("dark", theme === "dark");
     root.style.colorScheme = theme;
   }

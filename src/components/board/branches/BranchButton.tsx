@@ -110,7 +110,7 @@ export function BranchButton() {
         <div
           role="menu"
           data-testid="branch-menu"
-          className="absolute top-12 left-0 z-30 w-72 rounded-xl border border-zinc-300 bg-white p-1.5 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+          className="motion-pop absolute top-12 left-0 z-30 w-72 origin-top-left rounded-xl border border-zinc-300 bg-white p-1.5 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
         >
           <p className="px-3 pt-1 pb-1 text-xs font-medium text-zinc-500 uppercase dark:text-zinc-400">
             Branches

@@ -88,7 +88,8 @@ export function NoteEditor({
   return (
     <div
       data-testid="note-editor-paper"
-      className="absolute"
+      // a brand-new note pops onto the board when it is made (an existing one just opens for editing)
+      className={editing.elementId ? "absolute" : "motion-pop absolute"}
       style={{
         left: origin.x,
         top: origin.y,
@@ -97,8 +98,9 @@ export function NoteEditor({
         borderRadius: NOTE_RADIUS * zoom,
         backgroundColor: paper,
         boxShadow: `0 ${NOTE_SHADOW.offsetY * zoom}px ${NOTE_SHADOW.blur * zoom}px ${NOTE_SHADOW.color}`,
-        // turns about its own middle, like the note on the canvas
-        transform: `rotate(${editing.note.angle}rad)`,
+        // turns about its own middle, like the note on the canvas (the separate `rotate` property, so the pop-in's
+        // transform does not undo it)
+        rotate: `${editing.note.angle}rad`,
         transformOrigin: "50% 50%",
       }}
     >

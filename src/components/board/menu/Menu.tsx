@@ -87,7 +87,7 @@ export function Menu({
         <div
           role="menu"
           data-testid="menu"
-          className="absolute top-12 left-0 z-30 w-56 rounded-xl border border-zinc-300 bg-white p-1.5 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+          className="motion-pop absolute top-12 left-0 z-30 w-56 origin-top-left rounded-xl border border-zinc-300 bg-white p-1.5 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
         >
           <Item testId="menu-open" onClick={pickFile}>
             Open file…

@@ -54,7 +54,7 @@ export function Modal({ title, testId, onClose, wide = false, children }: ModalP
 
   return (
     <div
-      className="absolute inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
+      className="motion-fade absolute inset-0 z-40 flex items-center justify-center bg-black/40 p-4"
       onPointerDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -66,7 +66,7 @@ export function Modal({ title, testId, onClose, wide = false, children }: ModalP
         aria-labelledby={titleId}
         data-testid={testId}
         tabIndex={-1}
-        className={`max-h-full w-full ${wide ? "max-w-4xl" : "max-w-md"} overflow-y-auto rounded-2xl border border-zinc-300 bg-white p-5 text-zinc-900 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100`}
+        className={`motion-pop max-h-full w-full ${wide ? "max-w-4xl" : "max-w-md"} overflow-y-auto rounded-2xl border border-zinc-300 bg-white p-5 text-zinc-900 shadow-xl outline-none dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100`}
       >
         <h2 id={titleId} className="mb-3 text-base font-semibold">
           {title}

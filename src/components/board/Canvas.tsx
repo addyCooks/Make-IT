@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import type { SceneElement } from "@/lib/elements/types";
 import { getCanvasPixelSize } from "@/lib/geometry/canvasSize";
+import { createAppearTracker } from "@/lib/motion/appear";
+import { prefersReducedMotion } from "@/lib/motion/reduced";
 import { createBrowserRenderer } from "@/lib/render/browserRenderer";
 import { visibleSceneBox } from "@/lib/render/culling";
 import { ensureFontsLoaded } from "@/lib/render/fontLoader";
@@ -60,9 +62,25 @@ export function Canvas() {
     let publishedElements: readonly SceneElement[] | null = null;
     let publishedSelection: readonly string[] | null = null;
 
+    // new shapes and notes pop or settle in; this notices which are new (and does nothing for reduced motion)
+    const arrivals = createAppearTracker({
+      now: () => performance.now(),
+      reduced: prefersReducedMotion,
+    });
+    let arrivalsSeen: readonly SceneElement[] | null = null;
+    let wasEditing = false;
+
     const draw = () => {
       const { viewport, gridEnabled } = useViewportStore.getState();
       const scene = useSceneStore.getState();
+      // A note or text that has just been typed was on screen in its editor a moment ago, so it must not pop again.
+      const editingNow = useUiStore.getState().textEditing !== null;
+      if (scene.elements !== arrivalsSeen) {
+        arrivalsSeen = scene.elements;
+        arrivals.update(scene.elements, { quiet: editingNow || wasEditing });
+      }
+      wasEditing = editingNow;
+      const appear = arrivals.looks();
       const ui = useUiStore.getState();
       const { theme } = useThemeStore.getState();
       renderer.setTheme(theme); // does nothing unless the theme changed
@@ -92,6 +110,7 @@ export function Canvas() {
           drawn = renderer.renderElements(sceneCtx, scene.elements, hidden, {
             visible,
             extra: scene.draft,
+            appear,
           });
         },
         drawOverlay: (overlayCtx) => drawOverlay(overlayCtx, overlay),
@@ -100,6 +119,9 @@ export function Canvas() {
       canvas.dataset.viewport = JSON.stringify(viewport);
       canvas.dataset.theme = theme;
       canvas.dataset.drawn = String(drawn);
+      canvas.dataset.animating = String(appear.size > 0);
+      // something is still arriving: draw the next frame too (an idle board draws nothing)
+      if (appear.size > 0) scheduler.requestRender();
       canvas.dataset.handles = JSON.stringify(summarizeHandles(overlay));
       if (scene.elements !== publishedElements || ui.selectedIds !== publishedSelection) {
         publishedElements = scene.elements;

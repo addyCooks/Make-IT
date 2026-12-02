@@ -86,7 +86,40 @@ taking out all the words deletes it.
 - **Elsewhere.** Arrows can stick to notes. The branch compare calls them "Sticky note". The AI interviewer's board text lists a
   note among the notes (never as the label of a box or an arrow), or as a component when an arrow points at it.
 
+## Motion (Phase 17)
+
+Things ease, pop and float instead of jumping, and **none of it moves for someone who asked their device for less motion**
+(the system setting `prefers-reduced-motion`). One place decides each kind:
+
+- **The rule that switches it off.** The last block of `src/app/globals.css` says, for `prefers-reduced-motion: reduce`, that
+  every animation and every transition is `none !important`. Everything that moves is a CSS class or transition, so that one
+  rule covers all of it, including pieces added later. The board's own animation (below) asks the same question
+  (`prefersReducedMotion` in `src/lib/motion/reduced.ts`) and does nothing. The end-to-end tests run with reduced motion on,
+  so that nothing is ever caught half-way; `e2e/motion.spec.ts` switches it on and off for itself.
+- **Tokens.** `--motion-fast` (150 ms, colour changes), `--motion-base` (220 ms, things arriving) and `--motion-slow`
+  (520 ms, the landing page), and the curve `--ease-out`.
+- **Buttons and links.** A base rule eases colours, borders, shadows and opacity, and a pressed button (and menu item, and the
+  landing pills through `motion-press`) sinks to 96 %.
+- **Things that arrive.** `motion-fade` (the dark layer behind a dialog, the toolbar), `motion-pop` (dialogs, menus, a new
+  note's paper in its editor), `motion-slide-down` (the toast, the landing top bar), `motion-slide-in` (the code, interview
+  and style panels) and `motion-rise` (the landing headline, one piece after another with `--motion-delay`). They are
+  "from" animations that play when the thing is first drawn and animate only `transform` and `opacity`, so they never fight
+  Tailwind's `translate`, `rotate` and `scale` properties. Leaving has no animation (the piece simply goes).
+- **Changing theme.** `fadeTheme` (`src/lib/style/themeFade.ts`) puts the class `theme-fading` on the page for 400 ms around
+  the switch; while it is there every colour, border and shadow eases to its new value, and the canvas fades up from 55 %. The
+  class is gone the rest of the time so ordinary changes are not slowed down.
+- **Shapes and notes on the board.** `createAppearTracker` (`src/lib/motion/appear.ts`) notices which elements are new since the
+  last draw. A new note or text **pops** (from 60 % and see-through, past 100 %, back to 100 %, 280 ms); a new box, diamond or
+  ellipse **settles** (from 105 % to 100 %, 200 ms); strokes and lines do not animate. The canvas draws the element scaled
+  about its middle (`appear` in `RenderOptions`) and asks for another frame only while something is arriving, so an idle
+  board still uses no processor time (`data-animating` on the canvas shows whether one is). Nothing animates for what was
+  already on the board, for more than three elements arriving at once (opening a board, a big paste, someone else's whole
+  board), or for a note or text the person has just typed, which was on screen in its editor a moment ago.
+- **The landing page.** The headline, text and buttons rise one after another; the floating shapes pop in and then bob, each at
+  its own pace (`motion-float` with a different duration and a negative start delay per shape, so they never move in step);
+  the cards and the closing panel fade up as they scroll into view (`motion-reveal`, a scroll-driven animation, where the
+  browser supports it) and the feature cards, the small cards and the buttons lift a little under the pointer.
+
 ## What comes next
 
-Phase 17 motion (all of it switched off for people who ask for less motion; notes and shapes will pop in), 18 polish and
-shipping.
+Phase 18 polish and shipping (the phone layout, an accessibility and contrast check, new landing pictures, docs, push).

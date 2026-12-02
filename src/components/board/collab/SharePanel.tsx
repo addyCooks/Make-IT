@@ -65,13 +65,13 @@ export function SharePanel({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-4">
+    <div className="motion-fade fixed inset-0 z-40 flex items-center justify-center bg-black/40 px-4">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-title"
         data-testid="share-panel"
-        className="flex max-h-[90vh] w-full max-w-lg flex-col gap-5 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+        className="motion-pop flex max-h-[90vh] w-full max-w-lg flex-col gap-5 overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
       >
         <div className="flex items-start justify-between gap-4">
           <h2 id="share-title" className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">

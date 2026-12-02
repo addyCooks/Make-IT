@@ -1,5 +1,6 @@
 import { NOTE_INK, PASTEL_COLORS } from "@/lib/style/palette";
 import type { Feature } from "./content";
+import { liftOnHover } from "./motion";
 
 /**
  * One standout feature as a white rounded card: a coloured tag, the words, and a picture of it working.
@@ -12,7 +13,7 @@ export function FeatureCard({ feature, index }: { feature: Feature; index: numbe
       id={feature.id}
       data-testid="feature"
       aria-labelledby={`feature-${feature.picture}`}
-      className="scroll-mt-28 rounded-3xl border border-zinc-200 bg-white p-6 shadow-md md:p-10 dark:border-zinc-800 dark:bg-zinc-900"
+      className={`motion-reveal ${liftOnHover} scroll-mt-28 rounded-3xl border border-zinc-200 bg-white p-6 shadow-md md:p-10 dark:border-zinc-800 dark:bg-zinc-900`}
     >
       <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
         <div className={`flex flex-col gap-4 ${flip ? "md:order-2" : ""}`}>

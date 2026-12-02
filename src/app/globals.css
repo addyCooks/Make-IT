@@ -19,6 +19,12 @@
   --pastel-purple: #ddd0ff;
   --pastel-orange: #ffd6b0;
   --note-ink: #2b2a33;
+
+  /* how fast things move (see "Motion" in docs/design.md): small changes, things arriving, big gestures */
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 520ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark {
@@ -82,4 +88,141 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/*
+ * Motion. Everything that moves is here, so that one rule at the bottom can switch all of it off.
+ * The pieces only play when something arrives (they are put on a dialog, a menu, a toast), and they animate
+ * "transform" and "opacity" only: Tailwind's -translate-x-1/2 and rotate/scale utilities use the separate
+ * translate, rotate and scale properties, which a transform animation does not disturb.
+ */
+@layer base {
+  /* colours and shadows ease between states, and a pressed button sinks a little */
+  button,
+  a,
+  summary,
+  input,
+  select,
+  textarea,
+  [role="menuitem"],
+  [role="button"] {
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+    transition-duration: var(--motion-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  button:not(:disabled):active,
+  [role="menuitem"]:active,
+  .motion-press:active {
+    scale: 0.96;
+  }
+}
+
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(6px);
+  }
+}
+
+@keyframes motion-slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes motion-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+
+@keyframes motion-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes motion-canvas-fade {
+  from {
+    opacity: 0.55;
+  }
+}
+
+.motion-fade {
+  animation: motion-fade var(--motion-base) var(--ease-out) backwards;
+}
+
+.motion-pop {
+  animation: motion-pop var(--motion-base) var(--ease-out) backwards;
+}
+
+.motion-slide-down {
+  animation: motion-slide-down var(--motion-base) var(--ease-out) backwards;
+}
+
+.motion-slide-in {
+  animation: motion-slide-in var(--motion-base) var(--ease-out) backwards;
+}
+
+/* `--motion-delay` makes things arrive one after another */
+.motion-rise {
+  animation: motion-rise var(--motion-slow) var(--ease-out) var(--motion-delay, 0ms) backwards;
+}
+
+.motion-float {
+  animation: motion-float var(--motion-float-time, 7s) ease-in-out var(--motion-delay, 0s) infinite;
+}
+
+/* Switching theme: for a moment every colour eases to its new value (the class is added by src/lib/style/themeFade.ts). */
+.theme-fading,
+.theme-fading *,
+.theme-fading *::before,
+.theme-fading *::after {
+  transition-property: color, background-color, border-color, fill, stroke, box-shadow !important;
+  transition-duration: var(--motion-base) !important;
+  transition-timing-function: ease !important;
+}
+
+.theme-fading canvas {
+  animation: motion-canvas-fade var(--motion-base) var(--ease-out);
+}
+
+/* Landing page cards fade up as they scroll into view, where the browser can tie an animation to scrolling. */
+@supports (animation-timeline: view()) {
+  .motion-reveal {
+    animation: motion-rise linear backwards;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+}
+
+/* For people who asked their device for less motion: nothing moves, fades or floats. Things just appear. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
