@@ -33,7 +33,7 @@ They are inspiration only: no text, logo or artwork is copied.
 The MCP server (so AI agents can create and edit Make IT diagrams). Step 1 is local; live rooms, saved boards, branch-writing
 tools and a hosted server come in later phases.
 
-- [ ] Phase 19 — Make IT MCP server (step 1: local, works on .makeit files)
+- [x] Phase 19 — Make IT MCP server (step 1: local, works on .makeit files)
 
 ## Notes
 
@@ -499,3 +499,10 @@ tools and a hosted server come in later phases.
   real phone: the phone tests use a desktop browser with touch. (4) The toolbar's two rows on a narrow phone cover a little
   more of the board. (5) The landing animations show the stand-in AI's wording, not a real AI's. (6) The motion limits of Phase 17
   still stand (things animate in but not out; page changes are instant cuts).
+
+### Phase 19 - done
+
+- Built: a local MCP server in `src/mcp/` with nine tools (`create_board`, `describe_board`, `add_nodes`, `add_edges`, `update_node`, `remove_node`, `export_svg`, `board_to_code`, `compare_boards`). An agent gives nodes and edges, never coordinates; a pure layout (dagre does the layering) places them with no overlaps, arrows stay stuck to their shapes, and the words of each arrow are placed so the board reads back correctly. It reuses the app's own pure code (file format, SVG export, interviewer text, diagram to code, branch compare); a test fails if anything under `src/mcp` reaches React or the DOM. Files are only read and written inside one folder; nothing is replaced unless told to; tools run one at a time. Start it with `node scripts/mcp.mjs <folder>` (`npm run --silent mcp -- <folder>`); `docs/mcp.md` has the Claude Desktop settings, the `claude mcp add` command, every tool, limits and security notes.
+- Tests: 269 new unit tests in 20 files, all written first and shown failing (RED) before the code (GREEN), including an end-to-end test that starts the real server over stdio and calls the tools like a client (a board built step by step, checked as a valid file). Four bugs turned up while checking the work and each was fixed with a test: words of one arrow read back on another arrow (seen in a rendered picture, and again in the stdio test), starting from another folder (the `@/` imports failed), and two calls at once overwriting each other. Final: 2,358 unit tests, all pass. The end-to-end browser tests were not run (the app is untouched).
+- Known issues: (1) local files only: no live rooms, saved boards or accounts, no branch-writing tools, no hosted server (listed as next steps in `docs/mcp.md`). (2) New nodes go below a board and old ones never move, so a board edited many times gets untidy; there is no move or re-layout tool, and no colours or groups. (3) Text size is a careful guess without real fonts (Make IT measures again on open); in a very crowded diagram an arrow can pass over a box and an arrow's words can touch its line; a label that has no room keeps its box size and the answer warns. (4) An edit does not keep the saved view (scroll position, grid) of a file Make IT saved itself.
+- Known issues, continued: (5) This computer has only about 0.5 GB of memory free; with seven test workers a test sometimes stalls for tens of seconds and times out (the old `bigBoard` test and, once each, two MCP tests); run `vitest run --maxWorkers=3` if it happens. (6) `npm audit` reports one critical issue (`cross-spawn`) that was already in the lockfile; it was left alone. (7) The first start of the server takes a few seconds because the TypeScript is compiled as it starts; nothing was tried in the real Claude Desktop yet, only the same protocol through the official client.
