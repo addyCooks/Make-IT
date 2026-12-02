@@ -1,0 +1,125 @@
+import { updateBoundArrows } from "@/lib/elements/binding";
+import { createElement } from "@/lib/elements/create";
+import { normalizePoints, toAbsolutePoints } from "@/lib/elements/linear";
+import type { LinearElement, SceneElement } from "@/lib/elements/types";
+import { applyPatches } from "@/lib/scene/patch";
+import { ToolError } from "../errors";
+import { ARROW_LABEL_FONT_SIZE, arrowLabelCorner, bowPoint, detourAround } from "./arrows";
+import { edgeKey, type Box, type Spot } from "./layout";
+import { labelLines, labelSize } from "./measure";
+import type { EdgeSpec } from "./types";
+
+/** The id of the arrow from one box to another. Box ids never hold ">" or ":", so these never clash with them. */
+export const arrowId = (from: string, to: string) => `${from}>${to}`;
+/** The id of the words written in a box or along an arrow. */
+export const labelId = (id: string) => `${id}:label`;
+
+/** The same id always gives the same number, so the same diagram is always drawn with the same wobble. */
+export function seedFor(id: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
+  return (hash >>> 0) % 2 ** 31;
+}
+
+const isBox = (element: SceneElement) =>
+  element.type === "rectangle" ||
+  element.type === "diamond" ||
+  element.type === "ellipse" ||
+  element.type === "sticky";
+
+/**
+ * New arrows (and the words along them) between boxes that are on `world`, ready to be added to it. An arrow is stuck
+ * to its two boxes and ends on their outlines. It runs straight when it can; goes round a box that is in its way; and
+ * bows out when another arrow already runs the opposite way between the same two boxes. `bends` gives the route of an
+ * arrow that is already worked out (the layout does this for a new diagram). Only the new elements are returned: the
+ * arrows first, then their words.
+ */
+export function connectNodes(
+  edges: readonly EdgeSpec[],
+  world: readonly SceneElement[],
+  bends: ReadonlyMap<string, readonly Spot[]> = new Map(),
+): SceneElement[] {
+  const live = world.filter((element) => !element.isDeleted);
+  const byId = new Map(live.map((element) => [element.id, element]));
+  const middleOf = (element: SceneElement): Spot => ({
+    x: element.x + element.width / 2,
+    y: element.y + element.height / 2,
+  });
+
+  // arrows that go one way along a pair of boxes, so an arrow the other way knows to bow
+  const along = new Set(edges.map((edge) => edgeKey(edge.from, edge.to)));
+  for (const element of live) {
+    if (element.type === "arrow" && element.startBinding && element.endBinding) {
+      along.add(edgeKey(element.startBinding.elementId, element.endBinding.elementId));
+    }
+  }
+
+  const taken = new Set(world.map((element) => element.id));
+  const claim = (wanted: string) => {
+    let id = wanted;
+    for (let n = 2; taken.has(id); n++) id = `${wanted}~${n}`;
+    taken.add(id);
+    return id;
+  };
+  const outward = new Map<string, Spot>();
+
+  const arrows = edges.map((edge) => {
+    const from = byId.get(edge.from);
+    const to = byId.get(edge.to);
+    if (!from || !to) {
+      const missing = from ? edge.to : edge.from;
+      throw new ToolError(
+        `'${missing}' is not on the board, so the arrow from '${edge.from}' to '${edge.to}' can not be drawn.`,
+      );
+    }
+    const start = middleOf(from);
+    const end = middleOf(to);
+    const id = claim(arrowId(edge.from, edge.to));
+    const key = edgeKey(edge.from, edge.to);
+    let route = [...(bends.get(key) ?? [])];
+    if (route.length === 0 && along.has(edgeKey(edge.to, edge.from))) {
+      const bow = bowPoint(start, end, 1);
+      route = [bow];
+      outward.set(id, { x: bow.x - (start.x + end.x) / 2, y: bow.y - (start.y + end.y) / 2 });
+    } else if (route.length === 0 && !bends.has(key)) {
+      const obstacles: Box[] = live
+        .filter((element) => isBox(element) && element !== from && element !== to)
+        .map(({ x, y, width, height }) => ({ x, y, width, height }));
+      route = detourAround(start, end, obstacles);
+    }
+    return createElement("arrow", {
+      id,
+      ...normalizePoints([start, ...route, end]),
+      startBinding: { elementId: edge.from },
+      endBinding: { elementId: edge.to },
+      seed: seedFor(id),
+    });
+  });
+
+  // the ends of the arrows go onto the outlines of their boxes
+  const arrowIds = new Set(arrows.map((arrow) => arrow.id));
+  const patches = updateBoundArrows([...live, ...arrows], null).filter((patch) =>
+    arrowIds.has(patch.id),
+  );
+  const placed = applyPatches(arrows, patches) as LinearElement[];
+
+  const words = placed.flatMap((arrow, i) => {
+    if (!edges[i].label) return [];
+    const lines = labelLines(edges[i].label);
+    const size = labelSize(lines, ARROW_LABEL_FONT_SIZE);
+    const corner = arrowLabelCorner(toAbsolutePoints(arrow), size, outward.get(arrow.id) ?? null);
+    const id = claim(labelId(arrow.id));
+    return [
+      createElement("text", {
+        id,
+        ...corner,
+        ...size,
+        text: lines.join("\n"),
+        fontSize: ARROW_LABEL_FONT_SIZE,
+        textAlign: "center",
+        seed: seedFor(id),
+      }),
+    ];
+  });
+  return [...placed, ...words];
+}

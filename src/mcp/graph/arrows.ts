@@ -1,4 +1,4 @@
-import type { Spot } from "./layout";
+import { CLEARANCE, segmentTouchesBox, type Box, type Spot } from "./layout";
 
 // The geometry of arrows: where a pair of arrows bows out, and where the words of an arrow go. Pure functions.
 
@@ -9,14 +9,14 @@ export const ARROW_LABEL_FONT_SIZE = 16;
 /** The most the centre of an arrow's words may be from the arrow: the reader of the board looks this far. */
 const LABEL_REACH = 34;
 
-/** A point that lies off to one side of the straight line between two points, halfway along it. `side` is 1 or -1. */
-export function bowPoint(from: Spot, to: Spot, side: 1 | -1): Spot {
+/** A point that lies `distance` off to one side of the straight line between two points, halfway along it. `side` is 1 or -1. */
+export function bowPoint(from: Spot, to: Spot, side: 1 | -1, distance: number = BOW): Spot {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length = Math.hypot(dx, dy) || 1;
   return {
-    x: (from.x + to.x) / 2 + (-dy / length) * BOW * side,
-    y: (from.y + to.y) / 2 + (dx / length) * BOW * side,
+    x: (from.x + to.x) / 2 + (-dy / length) * distance * side,
+    y: (from.y + to.y) / 2 + (dx / length) * distance * side,
   };
 }
 
@@ -62,4 +62,25 @@ export function arrowLabelCorner(
     x: Math.round(at.x + normal.x * reach - size.width / 2),
     y: Math.round(at.y + normal.y * reach - size.height / 2),
   };
+}
+
+/** How far out, one after the other, to try a detour round boxes that are in the way. */
+const DETOURS = [70, 140, 210, 280];
+
+/**
+ * The point to bend through so an arrow from `start` to `end` does not run through any of `obstacles`: none when the
+ * straight line is clear, the nearest clear detour (either side, a little further out each time) when it is not, and
+ * none again when no detour is clear (the arrow then runs straight, over the box).
+ */
+export function detourAround(start: Spot, end: Spot, obstacles: readonly Box[]): Spot[] {
+  const clear = (a: Spot, b: Spot) =>
+    obstacles.every((box) => !segmentTouchesBox(a, b, box, CLEARANCE));
+  if (clear(start, end)) return [];
+  for (const distance of DETOURS) {
+    for (const side of [1, -1] as const) {
+      const via = bowPoint(start, end, side, distance);
+      if (clear(start, via) && clear(via, end)) return [via];
+    }
+  }
+  return [];
 }

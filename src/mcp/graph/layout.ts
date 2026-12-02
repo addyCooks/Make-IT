@@ -37,13 +37,13 @@ export interface Diagram {
 
 export const DEFAULT_GAPS: Gaps = { layer: 100, node: 40 };
 
-/** How far from a box an arrow has to stay when it goes around it. */
-const CLEARANCE = 8;
+/** How far from a box an arrow has to stay when it goes round it. */
+export const CLEARANCE = 8;
 
 /** The name of an arrow in `Diagram.bends`. */
 export const edgeKey = (from: string, to: string) => `${from}\u0000${to}`;
 
-interface Box {
+export interface Box {
   x: number;
   y: number;
   width: number;
@@ -51,7 +51,7 @@ interface Box {
 }
 
 /** Does the straight piece from p to q touch the box, grown by `pad` on every side? */
-function touches(p: Spot, q: Spot, box: Box, pad: number): boolean {
+export function segmentTouchesBox(p: Spot, q: Spot, box: Box, pad: number): boolean {
   const dx = q.x - p.x;
   const dy = q.y - p.y;
   const sides: [number, number][] = [
@@ -136,7 +136,7 @@ export function layoutDiagram(
     const start = middleOf(boxes.get(from)!);
     const end = middleOf(boxes.get(to)!);
     const blocked = [...boxes].some(
-      ([id, box]) => id !== from && id !== to && touches(start, end, box, CLEARANCE),
+      ([id, box]) => id !== from && id !== to && segmentTouchesBox(start, end, box, CLEARANCE),
     );
     const route = graph.edge(names.get(from)!, names.get(to)!).points ?? [];
     // the first and last points are on the two boxes; the ones in between are the bends

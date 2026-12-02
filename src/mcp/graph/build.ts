@@ -1,13 +1,10 @@
-import { updateBoundArrows } from "@/lib/elements/binding";
 import { getCommonBounds } from "@/lib/elements/bounds";
 import { createElement } from "@/lib/elements/create";
-import { normalizePoints, toAbsolutePoints } from "@/lib/elements/linear";
-import type { LinearElement, SceneElement } from "@/lib/elements/types";
-import { applyPatches } from "@/lib/scene/patch";
+import type { SceneElement } from "@/lib/elements/types";
 import { PASTEL_COLORS } from "@/lib/style/palette";
-import { ToolError } from "../errors";
-import { ARROW_LABEL_FONT_SIZE, arrowLabelCorner, bowPoint } from "./arrows";
-import { DEFAULT_GAPS, edgeKey, layoutDiagram, type Spot } from "./layout";
+import { ARROW_LABEL_FONT_SIZE } from "./arrows";
+import { connectNodes, labelId, seedFor } from "./connect";
+import { DEFAULT_GAPS, layoutDiagram, type Spot } from "./layout";
 import { labelLines, labelSize, shapeSize } from "./measure";
 import type { EdgeSpec, NodeSpec } from "./types";
 
@@ -17,18 +14,6 @@ const START: Spot = { x: 40, y: 40 };
 const BELOW_GAP = 100;
 /** Space for the words on an arrow, beyond the words themselves. */
 const LABEL_ROOM = 70;
-
-/** The id of the arrow from one box to another. Box ids never hold ">" or ":", so these never clash with them. */
-export const arrowId = (from: string, to: string) => `${from}>${to}`;
-/** The id of the words written in a box or along an arrow. */
-export const labelId = (id: string) => `${id}:label`;
-
-/** The same id always gives the same number, so the same diagram is always drawn with the same wobble. */
-function seedFor(id: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 16777619);
-  return (hash >>> 0) % 2 ** 31;
-}
 
 const FILL = {
   box: PASTEL_COLORS.blue,
@@ -111,60 +96,20 @@ export function buildDiagram(
     ];
   });
 
-  // the arrows: straight, bent round a box that is in the way, or bowed when two go opposite ways
-  const wanted = new Set(edges.map((edge) => edgeKey(edge.from, edge.to)));
-  const outward = new Map<string, Spot>();
-  const arrows = edges.map((edge) => {
-    const start = middles.get(edge.from);
-    const end = middles.get(edge.to);
-    if (!start || !end) {
-      throw new ToolError(
-        `The arrow from '${edge.from}' to '${edge.to}' points at a box that does not exist.`,
-      );
-    }
-    const id = arrowId(edge.from, edge.to);
-    let bends = (diagram.bends.get(edgeKey(edge.from, edge.to)) ?? []).map((point) => ({
-      x: origin.x + point.x,
-      y: origin.y + point.y,
-    }));
-    if (bends.length === 0 && wanted.has(edgeKey(edge.to, edge.from))) {
-      const bow = bowPoint(start, end, 1);
-      bends = [bow];
-      outward.set(id, { x: bow.x - (start.x + end.x) / 2, y: bow.y - (start.y + end.y) / 2 });
-    }
-    return createElement("arrow", {
-      id,
-      ...normalizePoints([start, ...bends, end]),
-      startBinding: { elementId: edge.from },
-      endBinding: { elementId: edge.to },
-      seed: seedFor(id),
-    });
-  });
-
-  // the ends of the arrows go onto the outlines of their boxes
-  const arrowIds = new Set(arrows.map((arrow) => arrow.id));
-  const patches = updateBoundArrows([...live, ...shapes, ...boxLabels, ...arrows], null).filter(
-    (patch) => arrowIds.has(patch.id),
-  );
-  const placed = applyPatches(arrows, patches) as LinearElement[];
-
-  const arrowLabels = placed.flatMap((arrow, i) => {
-    if (!edges[i].label) return [];
-    const words = edgeWords[i];
-    const size = labelSize(words, ARROW_LABEL_FONT_SIZE);
-    const corner = arrowLabelCorner(toAbsolutePoints(arrow), size, outward.get(arrow.id) ?? null);
-    return [
-      createElement("text", {
-        id: labelId(arrow.id),
-        ...corner,
-        ...size,
-        text: words.join("\n"),
-        fontSize: ARROW_LABEL_FONT_SIZE,
-        textAlign: "center",
-        seed: seedFor(labelId(arrow.id)),
-      }),
-    ];
-  });
-
-  return [...shapes, ...placed, ...boxLabels, ...arrowLabels];
+  // the arrows, stuck to their boxes (the layout has already routed the ones that must go round a box)
+  const routes = new Map<string, Spot[]>();
+  for (const [key, points] of diagram.bends) {
+    routes.set(
+      key,
+      points.map((point) => ({ x: origin.x + point.x, y: origin.y + point.y })),
+    );
+  }
+  const connected = connectNodes(edges, [...live, ...shapes, ...boxLabels], routes);
+  const isArrow = (element: SceneElement) => element.type === "arrow";
+  return [
+    ...shapes,
+    ...connected.filter(isArrow),
+    ...boxLabels,
+    ...connected.filter((element) => !isArrow(element)),
+  ];
 }
