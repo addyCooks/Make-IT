@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_GAPS, layoutGraph, type LayoutNode } from "./layout";
+import { DEFAULT_GAPS, edgeKey, layoutDiagram, layoutGraph, type LayoutNode } from "./layout";
 
 const node = (id: string, width = 120, height = 60): LayoutNode => ({ id, width, height });
 
@@ -156,5 +156,84 @@ describe("layoutGraph", () => {
     const placed = layoutGraph(nodes, edges);
     expect(Date.now() - started).toBeLessThan(2000);
     expect(overlaps(nodes, placed, DEFAULT_GAPS.node)).toEqual([]);
+  });
+});
+
+type Spot = { x: number; y: number };
+
+/** Does the straight piece from p to q touch the box (grown by pad on every side)? */
+function crosses(p: Spot, q: Spot, box: { x: number; y: number; w: number; h: number }, pad = 0) {
+  let t0 = 0;
+  let t1 = 1;
+  const d = { x: q.x - p.x, y: q.y - p.y };
+  const sides: [number, number][] = [
+    [-d.x, p.x - (box.x - pad)],
+    [d.x, box.x + box.w + pad - p.x],
+    [-d.y, p.y - (box.y - pad)],
+    [d.y, box.y + box.h + pad - p.y],
+  ];
+  for (const [direction, distance] of sides) {
+    if (direction === 0) {
+      if (distance < 0) return false;
+    } else {
+      const t = distance / direction;
+      if (direction < 0) t0 = Math.max(t0, t);
+      else t1 = Math.min(t1, t);
+      if (t0 > t1) return false;
+    }
+  }
+  return true;
+}
+
+describe("layoutDiagram: where the arrows bend", () => {
+  it("gives the same boxes as layoutGraph", () => {
+    const nodes = [node("a"), node("b"), node("c")];
+    const edges = [
+      { from: "a", to: "b" },
+      { from: "b", to: "c" },
+    ];
+    expect([...layoutDiagram(nodes, edges).nodes]).toEqual([...layoutGraph(nodes, edges)]);
+  });
+
+  it("lets a plain arrow run straight", () => {
+    const nodes = [node("a"), node("b"), node("c")];
+    const edges = [
+      { from: "a", to: "b" },
+      { from: "b", to: "c" },
+    ];
+    const { bends } = layoutDiagram(nodes, edges);
+    expect(bends.get(edgeKey("a", "b"))).toEqual([]);
+    expect(bends.get(edgeKey("b", "c"))).toEqual([]);
+  });
+
+  it("bends an arrow that would run through a box on the way", () => {
+    const nodes = [node("a"), node("b"), node("c")];
+    const edges = [
+      { from: "a", to: "b" },
+      { from: "b", to: "c" },
+      { from: "a", to: "c" },
+    ];
+    const { nodes: placed, bends } = layoutDiagram(nodes, edges);
+    const around = bends.get(edgeKey("a", "c"))!;
+    expect(around.length).toBeGreaterThan(0);
+    const middle = { x: placed.get("b")!.x, y: placed.get("b")!.y, w: 120, h: 60 };
+    const centre = (id: string) => ({ x: placed.get(id)!.x + 60, y: placed.get(id)!.y + 30 });
+    const path = [centre("a"), ...around, centre("c")];
+    for (let i = 0; i + 1 < path.length; i++) {
+      expect(crosses(path[i], path[i + 1], middle, 4)).toBe(false);
+    }
+  });
+
+  it("keeps the bends in the same space as the boxes", () => {
+    const nodes = [node("a"), node("b"), node("c")];
+    const edges = [
+      { from: "a", to: "b" },
+      { from: "b", to: "c" },
+      { from: "a", to: "c" },
+    ];
+    const { nodes: placed, bends } = layoutDiagram(nodes, edges);
+    const [bend] = bends.get(edgeKey("a", "c"))!;
+    expect(bend.x).toBeGreaterThan(placed.get("a")!.x);
+    expect(bend.x).toBeLessThan(placed.get("c")!.x + 120);
   });
 });
