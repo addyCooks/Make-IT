@@ -31,7 +31,7 @@ export const nodeId = z
     "The node's name, used to connect, change and remove it. Short and unique, such as api or user-db.",
   );
 
-const label = z
+export const nodeLabel = z
   .string()
   .trim()
   .min(1, "The label can not be empty.")
@@ -42,7 +42,7 @@ const label = z
 
 export const nodeSpec = z.strictObject({
   id: nodeId,
-  label,
+  label: nodeLabel,
   kind: z
     .enum(NODE_KINDS)
     .default("box")

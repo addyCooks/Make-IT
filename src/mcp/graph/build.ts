@@ -15,7 +15,7 @@ const BELOW_GAP = 100;
 /** Space for the words on an arrow, beyond the words themselves. */
 const LABEL_ROOM = 70;
 
-const FILL = {
+export const FILL = {
   box: PASTEL_COLORS.blue,
   diamond: PASTEL_COLORS.orange,
   ellipse: PASTEL_COLORS.green,

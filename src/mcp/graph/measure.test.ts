@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NOTE_SIZE } from "@/lib/elements/create";
-import { labelLines, labelSize, shapeSize } from "./measure";
+import { charsThatFit, labelLines, labelSize, shapeSize } from "./measure";
 
 describe("labelLines", () => {
   it("keeps a short label on one line", () => {
@@ -91,5 +91,28 @@ describe("shapeSize", () => {
     ]);
     expect(big.width).toBeGreaterThan(NOTE_SIZE);
     expect(big.height).toBe(big.width);
+  });
+});
+
+describe("wrapping to a width", () => {
+  it("wraps a long label at fewer letters when asked", () => {
+    const label = "The public API gateway that every client talks to";
+    const normal = labelLines(label);
+    const narrow = labelLines(label, 12);
+    expect(narrow.length).toBeGreaterThan(normal.length);
+    for (const line of narrow) expect(line.length).toBeLessThanOrEqual(12);
+    expect(narrow.join(" ")).toBe(label);
+  });
+
+  it("wraps a short label too when the width is small", () => {
+    expect(labelLines("Orders API", 6)).toEqual(["Orders", "API"]);
+  });
+
+  it("says how many letters fit in a box of a given width", () => {
+    expect(charsThatFit(120)).toBeGreaterThanOrEqual(6);
+    expect(charsThatFit(400)).toBeGreaterThan(charsThatFit(200));
+    // the words that fit really do fit in a box of that width
+    const letters = charsThatFit(240);
+    expect(shapeSize("box", ["x".repeat(letters)]).width).toBeLessThanOrEqual(240);
   });
 });
