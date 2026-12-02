@@ -3,8 +3,7 @@ import { buildDiagram } from "../graph/build";
 import { checkNewGraph } from "../graph/checks";
 import { defineTool } from "./define";
 import { boardPath, edgeList, nodeList } from "./schemas";
-
-export const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? "" : "s"}`;
+import { plural } from "./text";
 
 export const createBoard = defineTool({
   name: "create_board",
