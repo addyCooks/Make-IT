@@ -1,4 +1,4 @@
--- REA, Phase 8: accounts, saved boards and roles.
+-- Make IT, Phase 8: accounts, saved boards and roles.
 --
 -- Who may do what is decided HERE, by row level security, and not only in the app: a browser that
 -- talks to the database directly gets exactly the same answers as the app does.

@@ -1,4 +1,4 @@
-# REA — progress
+# Make IT — progress
 
 Tick a phase only when it is finished. After ticking, add 3-5 lines of notes under it:
 what was built, and known issues.
@@ -349,3 +349,10 @@ what was built, and known issues.
   saved board stayed on "Connecting..." (Render's log: 401 reading the members) until the secret key was pasted into Render again. Still not tried: a real
   phone, Google sign-in (its button is shown but fails), inviting a second account, the Render Blueprint screen (the service
   was made by hand with the same settings), and a real screen reader.
+- Update, 2 December 2026: **renamed to Make IT** (the old working name is explained in `docs/brand.md`). The project's name is Make IT, so every page title, the landing page
+  (which now shows the new logo as its heading), the file messages, the README, CLAUDE.md and the docs say so, and
+  `src/lib/brand/name.test.ts` fails if the old name comes back. Saved files now end in `.makeit` (named `make-it-board-...`);
+  files saved before the rename (`.rea`, `type: "rea"`) and boards already saved in people's browsers still open. The names the
+  browser stores things under (IndexedDB `rea`, `rea.identity`), the package names and the Render service `rea-sync-server`
+  were kept on purpose, because renaming them would lose people's saved boards or change the server's address. See
+  `docs/brand.md`.

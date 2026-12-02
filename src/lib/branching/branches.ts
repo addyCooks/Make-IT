@@ -1,5 +1,5 @@
 import type { SceneElement } from "@/lib/elements/types";
-import { parseScene, serializeScene, type ReaAppState } from "@/lib/export/file";
+import { parseScene, serializeScene, type BoardAppState } from "@/lib/export/file";
 import {
   CURRENT_KEY,
   loadSavedBoard,
@@ -225,7 +225,7 @@ export function createBranchService(storage: BoardStorage, options: BranchServic
       parentId: string,
       name: string,
       elements: readonly SceneElement[],
-      appState?: ReaAppState,
+      appState?: BoardAppState,
     ): Promise<BranchMeta> {
       const index = await readIndex();
       find(index, parentId);

@@ -1,6 +1,6 @@
 # Excalidraw behaviour notes
 
-Written for REA (Phase 0). **Method:** I used the live site (excalidraw.com) as a normal user on
+Written for Make IT (Phase 0). **Method:** I used the live site (excalidraw.com) as a normal user on
 2026-11-25: I clicked through the menus, read its built-in Help dialog, and drew a few shapes. I did
 **not** read or copy any of its source code (see the golden rule in `CLAUDE.md`).
 
@@ -40,14 +40,14 @@ snapshot, not a spec.
 | Line              | `L` or `6` | Same click-click-click gives a curved line                                                                                                                                            |
 | Draw (pen)        | `P` or `7` | Freehand                                                                                                                                                                              |
 | Text              | `T` or `8` | Double-click a shape or press `Enter` to add a label                                                                                                                                  |
-| Sticky note       | `N`        | New tool, not in REA's plan                                                                                                                                                           |
+| Sticky note       | `N`        | New tool, not in Make IT's plan                                                                                                                                                       |
 | Eraser            | `E` or `0` |                                                                                                                                                                                       |
 | More tools (menu) |            | Insert image `9`, Frame `F`, Web embed, Draw-to-shape `Shift+X`, Laser pointer `K`, Bucket fill `B`, plus three AI/convert items (text to diagram, Mermaid import, wireframe to code) |
 
-**What REA copies the idea of (Phases 2-3):** hand, selection, rectangle, diamond, ellipse, arrow,
+**What Make IT copies the idea of (Phases 2-3):** hand, selection, rectangle, diamond, ellipse, arrow,
 line, pen, text, eraser, lock tool, number shortcuts `1`-`9`/`0`.
-**What REA skips:** sticky note, frames, embeds, laser pointer, bucket fill, and the AI tools
-(REA gets its own AI feature in Phase 11).
+**What Make IT skips:** sticky note, frames, embeds, laser pointer, bucket fill, and the AI tools
+(Make IT gets its own AI feature in Phase 11).
 
 **Tool behaviour I observed:** after drawing one shape the tool jumps back to **Selection** and the
 new shape is **already selected** (unless the lock tool is on).
@@ -104,7 +104,7 @@ Order in the full panel for a shape with a fill:
    background colour is set.** New fills defaulted to **solid** when I picked cyan.
 3. **Stroke width** - Thin / Medium / Bold. Medium looked selected by default.
 4. **Stroke style** - solid / dashed / dotted. Solid by default.
-5. **Sloppiness** - Architect / Artist / Cartoonist (this is the "roughness" setting; REA calls it
+5. **Sloppiness** - Architect / Artist / Cartoonist (this is the "roughness" setting; Make IT calls it
    roughness 0 / 1 / 2). **Artist** (the middle one) was the default.
 6. **Edges** - Sharp / Round. **Round** was the default for the rectangle.
 7. **Opacity** - slider 0 to 100, default 100.
@@ -114,7 +114,7 @@ Order in the full panel for a shape with a fill:
 **Style memory (observed):** the next shape I drew (an ellipse) **took the cyan background** that I
 had just chosen. So new shapes reuse the last used style.
 **Changing a property with several shapes selected** updates all of them (not re-checked, but
-this is the expected behaviour and it is in REA's Phase 4 plan).
+this is the expected behaviour and it is in Make IT's Phase 4 plan).
 
 ## 6. Menu, saving and export (observed)
 
@@ -123,7 +123,7 @@ Command palette `Ctrl+/` - Find on canvas `Ctrl+F` - Help `?` - Reset the canvas
 company's paid product, GitHub, social links - Sign up - Preferences.
 
 **Export image dialog:** toggles for **Background**, **Dark mode**, **Embed scene**; **Scale** 1x /
-2x / 3x; buttons **PNG**, **SVG**, **Copy to clipboard**. (REA Phase 5 matches this, plus a `.rea`
+2x / 3x; buttons **PNG**, **SVG**, **Copy to clipboard**. (Make IT Phase 5 matches this, plus a `.rea`
 JSON file.)
 
 The board is auto-saved in the browser, so a reload keeps the drawing (not re-checked).
@@ -141,12 +141,12 @@ The purple **Share** button opens a dialog with two options:
 During a live session users normally see each other's **named, coloured cursors** and a list of who
 is online (not re-checked today).
 
-**For REA (Phase 7):** share link creates a room, live cursors with name and colour, an online list,
-offline editing that syncs later. REA's server will also check roles (Phase 8), and encryption is
+**For Make IT (Phase 7):** share link creates a room, live cursors with name and colour, an online list,
+offline editing that syncs later. Make IT's server will also check roles (Phase 8), and encryption is
 not planned.
 
-## 8. Things Excalidraw does that REA will not copy
+## 8. Things Excalidraw does that Make IT will not copy
 
 Sticky notes, frames, web embeds, laser pointer, bucket fill, AI conversion tools, a paid "Plus"
-upsell, and anything that uses its name or logo. REA's own extras are the AI interviewer, diagram
+upsell, and anything that uses its name or logo. Make IT's own extras are the AI interviewer, diagram
 to code and Git-style branching.

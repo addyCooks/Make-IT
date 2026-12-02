@@ -1,4 +1,4 @@
-# REA — project rules
+# Make IT — project rules
 
 ## What we are building
 

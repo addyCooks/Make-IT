@@ -8,7 +8,7 @@ import {
   exportableElements,
   loadFontCss,
   savePngFile,
-  saveReaFile,
+  saveBoardFile,
   saveSvgFile,
   svgFor,
 } from "./exportActions";
@@ -49,7 +49,7 @@ function Check({
 
 /**
  * The export dialog: choose the background, the theme, the scale and whether to use only the selected
- * elements, see a preview, and download a PNG, an SVG or a .rea file.
+ * elements, see a preview, and download a PNG, an SVG or a .makeit file.
  */
 export function ExportDialog() {
   const close = useUiStore((state) => state.closeDialog);
@@ -144,9 +144,9 @@ export function ExportDialog() {
           data-testid="export-rea"
           disabled={empty}
           className={secondary}
-          onClick={() => saveReaFile(list, onlySelected)}
+          onClick={() => saveBoardFile(list, onlySelected)}
         >
-          .rea file
+          .makeit file
         </button>
         <button
           type="button"

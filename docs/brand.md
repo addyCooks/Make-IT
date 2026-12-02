@@ -46,5 +46,14 @@ Google says that once an app has a logo, it must be submitted for verification u
 
 ## The name
 
-The logo says **Make IT**. The website itself (page titles, the landing page, the README) still says **REA**, the
-project's working name. Renaming the app is a separate change.
+The project is called **Make IT**. The logo says so, and so does everything a visitor or a reader sees: the page titles,
+the landing page, the messages, the README and the docs. It was first called **REA**, a working name, and
+`src/lib/brand/name.test.ts` fails if that old name creeps back in.
+
+A few internal names still say "rea" **on purpose**, because renaming them would make people lose boards that their
+browsers or servers saved under the old name:
+
+- the browser's IndexedDB database `rea`, the `rea.identity` key and the saved-board databases `rea-room-...`;
+- the sync server's name on Render, `rea-sync-server` (renaming it changes its web address), and the package names;
+- the old file type: boards saved before the rename say `type: "rea"` and end in `.rea`. They still open. New files
+  end in `.makeit` and are named `make-it-board-YYYY-MM-DD.makeit`.

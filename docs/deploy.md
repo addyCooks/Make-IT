@@ -1,6 +1,6 @@
-# Putting REA on the internet
+# Putting Make IT on the internet
 
-REA is three pieces, and each one goes to a different place:
+Make IT is three pieces, and each one goes to a different place:
 
 | Piece                                   | Where it runs | What it needs                                                       |
 | --------------------------------------- | ------------- | ------------------------------------------------------------------- |

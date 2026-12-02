@@ -39,7 +39,7 @@ console.log(
     : "Saved boards are off: set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY to turn them on. Quick rooms work.",
 );
 console.log(
-  `REA sync server listening on ${host}:${listeningOn}` +
+  `Make IT sync server listening on ${host}:${listeningOn}` +
     (allowedOrigins.length > 0
       ? ` (only for ${allowedOrigins.join(", ")})`
       : " (any website may connect: set ALLOWED_ORIGINS in production)"),

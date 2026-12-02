@@ -92,11 +92,11 @@ export function SavedInterviewView({
             onClick={() =>
               saveAsFile(
                 interview.scene!,
-                exportFileName("rea", new Date(interview.startedAt), { selection: false }),
+                exportFileName("makeit", new Date(interview.startedAt), { selection: false }),
               )
             }
           >
-            Download the board (.rea)
+            Download the board (.makeit)
           </button>
         ) : (
           <span className="text-xs text-zinc-500">No copy of the board was kept.</span>

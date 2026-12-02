@@ -309,7 +309,7 @@ test.describe("saved interviews", () => {
       const download = page.waitForEvent("download");
       await page.getByTestId("saved-interview-download").click();
       const file = await download;
-      expect(file.suggestedFilename()).toMatch(/\.rea$/);
+      expect(file.suggestedFilename()).toMatch(/.makeit$/);
       const text = Buffer.concat(await (await file.createReadStream()).toArray()).toString("utf8");
       expect(text).toContain("Rider App");
     });

@@ -1,4 +1,4 @@
--- REA, Phase 11: saved practice interviews.
+-- Make IT, Phase 11: saved practice interviews.
 --
 -- A person's finished interviews (the topic, the chat, the scores and feedback, and optionally a copy of the board)
 -- belong to that person alone. Row level security decides it here, so a browser that talks to the database directly
@@ -25,7 +25,7 @@ create table public.interviews (
   chat jsonb not null default '[]'::jsonb check (jsonb_typeof(chat) = 'array'),
   -- the board as the AI saw it (words, not a picture)
   board_text text not null default '' check (char_length(board_text) <= 20000),
-  -- a copy of the board as a .rea file's text, so it can be opened again; optional
+  -- a copy of the board as a .makeit file's text, so it can be opened again; optional
   scene text check (scene is null or char_length(scene) <= 1000000),
   created_at timestamptz not null default now(),
   check (ended_at >= started_at)

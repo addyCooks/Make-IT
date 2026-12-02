@@ -1,6 +1,6 @@
 # Diagram to code (Phase 10)
 
-REA can read what is drawn on the board and write code from it, with no AI: it is plain logic, so it is fast, it
+Make IT can read what is drawn on the board and write code from it, with no AI: it is plain logic, so it is fast, it
 gives the same answer every time, and every rule is covered by unit tests. Press the `</>` button at the top
 left. A panel opens on the right (in place of the properties panel while it is open) and shows the code, live: it
 is worked out again 0.2 s after the drawing stops changing. The whole board is used, so what the panel shows never

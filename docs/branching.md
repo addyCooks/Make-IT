@@ -33,10 +33,10 @@ All of it goes through the same storage as the autosave (`BoardStorage`, backed 
 | Key              | Holds                                                                               |
 | ---------------- | ----------------------------------------------------------------------------------- |
 | `current`        | the main board, exactly as before Phase 9 (so nobody's old board is lost)           |
-| `branch:<id>`    | another branch's board, as `.rea` text                                              |
+| `branch:<id>`    | another branch's board, as `.makeit` text                                           |
 | `base:<id>`      | the fork point: the parent's board at the moment of the fork (or of the last merge) |
 | `branches`       | the list: `{ active, branches: [{ id, name, parentId, createdAt }] }`               |
-| `snapshots:<id>` | that branch's snapshots (name, time, `.rea` text)                                   |
+| `snapshots:<id>` | that branch's snapshots (name, time, `.makeit` text)                                |
 
 The list is written last when forking, so a fork that is interrupted leaves no half-made branch in the menu. A
 damaged list falls back to "main only" rather than refusing to open the board.
@@ -88,7 +88,7 @@ brings in only what it changed since, and does not undo what the parent changed 
 ## What is not done (on purpose, for now)
 
 - **Only the personal board has branches.** You answered this at the start of the phase: branches live in this
-  browser. Saved boards and quick rooms have none yet. Branches also do not travel with a `.rea` file: saving to a
+  browser. Saved boards and quick rooms have none yet. Branches also do not travel with a `.makeit` file: saving to a
   file saves the board that is open.
 - **No history graph.** The menu is a list ("from main"), not a picture of the tree.
 - **No partial merge.** A merge takes everything that has no conflict. Picking single changes is not possible; the

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SavedBoardView } from "@/components/boards/SavedBoardView";
 
-export const metadata: Metadata = { title: "Board - REA" };
+export const metadata: Metadata = { title: "Board - Make IT" };
 
 async function SavedBoard({ params }: { params: PageProps<"/boards/[id]">["params"] }) {
   const { id } = await params;

@@ -112,7 +112,7 @@ interface Deps {
   getToken: () => Promise<string | null>;
   /** Is somebody signed in (so a finished interview can be saved)? */
   isSignedIn: () => boolean;
-  /** The board on screen as a .rea file's text, to keep a copy with the interview; null for none. */
+  /** The board on screen as a .makeit file's text, to keep a copy with the interview; null for none. */
   boardScene: () => string | null;
   /** Saves a finished interview in the account and gives back its id. */
   save: (interview: InterviewToSave) => Promise<string>;

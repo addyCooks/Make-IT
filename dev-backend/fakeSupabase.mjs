@@ -3,7 +3,7 @@ import http from "node:http";
 import { handleFakeGroq } from "./fakeGroq.mjs";
 
 /**
- * A stand-in for the small part of Supabase that REA uses, for trying accounts without a Supabase
+ * A stand-in for the small part of Supabase that Make IT uses, for trying accounts without a Supabase
  * project and for the end-to-end tests. It keeps everything in memory, offers a pretend "GitHub / Google"
  * sign-in page (the real PKCE flow, so supabase-js works against it unchanged), and answers the same
  * HTTP calls as Supabase (the REST API for boards, members and invites, two functions, and the

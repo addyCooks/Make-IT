@@ -1,7 +1,7 @@
 import type { FontFamily } from "@/lib/elements/types";
 
 /**
- * The handwriting font that comes with REA (Kalam, SIL Open Font License 1.1, from the @fontsource/kalam
+ * The handwriting font that comes with Make IT (Kalam, SIL Open Font License 1.1, from the @fontsource/kalam
  * package, loaded in the page's CSS). Bundling it means text looks the same on every computer and in
  * exports. The sans and mono choices still use whatever the computer has.
  */

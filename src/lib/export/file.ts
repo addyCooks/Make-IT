@@ -4,32 +4,37 @@ import { MAX_ZOOM, MIN_ZOOM } from "@/lib/geometry/zoom";
 import type { Viewport } from "@/lib/geometry/viewport";
 import type { ElementStyle } from "@/lib/style/properties";
 
-/** What kind of file a .rea file is. */
-export const FILE_TYPE = "rea";
-/** The version of the file layout. A newer version number than this one means a newer REA made the file. */
+/** What kind of file a .makeit file is. */
+export const FILE_TYPE = "makeit";
+/**
+ * Files saved before the rename say "rea" (and end in .rea). They keep opening, and the
+ * boards that people's browsers saved before the rename are in this form too.
+ */
+const LEGACY_FILE_TYPE = "rea";
+/** The version of the file layout. A newer version number than this one means a newer Make IT made the file. */
 export const FILE_VERSION = 1;
 
 /**
  * What autosave remembers besides the drawing: where the view was, whether the grid was on, and the
  * style used last. Every part is optional.
  */
-export interface ReaAppState {
+export interface BoardAppState {
   viewport?: Viewport;
   gridEnabled?: boolean;
   lastStyle?: Partial<ElementStyle>;
 }
 
 export type ParseResult =
-  | { ok: true; elements: SceneElement[]; appState: ReaAppState | null }
+  | { ok: true; elements: SceneElement[]; appState: BoardAppState | null }
   | { ok: false; error: string };
 
 /**
- * The text of a .rea file (JSON) for these elements. Deleted elements are left out. `appState` is
+ * The text of a .makeit file (JSON) for these elements. Deleted elements are left out. `appState` is
  * only given when autosaving; a file that is exported to share has no view or style in it.
  */
 export function serializeScene(
   elements: readonly SceneElement[],
-  options: { appState?: ReaAppState; now?: Date } = {},
+  options: { appState?: BoardAppState; now?: Date } = {},
 ): string {
   return JSON.stringify({
     type: FILE_TYPE,
@@ -53,9 +58,9 @@ const NUMBER_RANGES: Record<string, [number, number]> = {
 const COLOR_KEYS = ["strokeColor", "backgroundColor"];
 
 /** Keeps the good parts of the saved view and style and drops the damaged ones, so a bad piece never blocks the file. */
-function readAppState(value: unknown): ReaAppState | null {
+function readAppState(value: unknown): BoardAppState | null {
   if (!isRecord(value)) return null;
-  const state: ReaAppState = {};
+  const state: BoardAppState = {};
 
   const view = value.viewport;
   if (
@@ -86,11 +91,11 @@ function readAppState(value: unknown): ReaAppState | null {
   return Object.keys(state).length > 0 ? state : null;
 }
 
-const NOT_REA =
-  "This file isn't a REA board. Open a file that was saved from REA (it ends in .rea).";
+const NOT_MAKE_IT =
+  "This file isn't a Make IT board. Open a file that was saved from Make IT (it ends in .makeit).";
 
 /**
- * Reads the text of a .rea file. Never throws: a file that cannot be used gives a plain-language
+ * Reads the text of a .makeit file (or an older .rea one). Never throws: a file that cannot be used gives a plain-language
  * message that says what is wrong, ready to show to the person who chose it.
  */
 export function parseScene(text: string): ParseResult {
@@ -101,27 +106,30 @@ export function parseScene(text: string): ParseResult {
     return {
       ok: false,
       error:
-        "This file isn't a REA board: it isn't valid JSON, so it may be damaged or a different kind of file.",
+        "This file isn't a Make IT board: it isn't valid JSON, so it may be damaged or a different kind of file.",
     };
   }
-  if (!isRecord(data) || data.type !== FILE_TYPE) return { ok: false, error: NOT_REA };
+  if (!isRecord(data) || (data.type !== FILE_TYPE && data.type !== LEGACY_FILE_TYPE)) {
+    return { ok: false, error: NOT_MAKE_IT };
+  }
 
   if (!isNumber(data.version) || !Number.isInteger(data.version) || data.version < 1) {
     return {
       ok: false,
-      error: "This REA file doesn't say which version of REA made it, so it can't be opened.",
+      error:
+        "This Make IT file doesn't say which version of Make IT made it, so it can't be opened.",
     };
   }
   if (data.version > FILE_VERSION) {
     return {
       ok: false,
-      error: `This board was saved by a newer version of REA (file version ${data.version}; this REA reads up to version ${FILE_VERSION}). Update REA and try again.`,
+      error: `This board was saved by a newer version of Make IT (file version ${data.version}; this Make IT reads up to version ${FILE_VERSION}). Update Make IT and try again.`,
     };
   }
   if (!Array.isArray(data.elements)) {
     return {
       ok: false,
-      error: "This REA file has no list of elements, so there is nothing to open.",
+      error: "This Make IT file has no list of elements, so there is nothing to open.",
     };
   }
 

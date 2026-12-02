@@ -1,6 +1,6 @@
-# REA architecture
+# Make IT architecture
 
-A plain-language map of how REA fits together. It will grow phase by phase; when a decision
+A plain-language map of how Make IT fits together. It will grow phase by phase; when a decision
 changes, change this file in the same commit.
 
 ## 1. The big idea
@@ -66,7 +66,7 @@ src/
     style/           which settings apply to which elements, changing many at once,
                      the common style of a selection, colour codes, the panel's
                      choices, dark theme colours                               (Phases 4-5)
-    export/          .rea file format and validation, SVG and PNG export, file names (Phase 5)
+    export/          .makeit file format and validation, SVG and PNG export, file names (Phase 5)
     storage/         autosave scheduler, saved-board loading, IndexedDB storage (Phase 5)
     collab/          scene <-> Yjs mapping, the store binding, undo, rooms, presence,
                      identity and connection status                            (Phase 7)
@@ -231,8 +231,9 @@ everyone only undoes their own changes.
 (the shared value, or MIXED). The UI store keeps the **last used style**: every change in the panel is
 remembered, and new shapes and texts start from it, using only the settings their kind has.
 
-**Saving and files (Phase 5).** A board is saved as plain JSON text (the `.rea` format: `type`, `version`,
-the live elements, and, for autosave only, the view, the grid and the last used style). `parseScene` checks
+**Saving and files (Phase 5).** A board is saved as plain JSON text (the `.makeit` format: `type`, `version`,
+the live elements, and, for autosave only, the view, the grid and the last used style). Files saved before the
+project was renamed say `type: "rea"` and end in `.rea`; they still open. `parseScene` checks
 a file field by field and either gives the elements or a plain sentence saying what is wrong ("Element 3
 (rectangle) is broken: x must be a number"); a damaged view or style is dropped piece by piece, never the
 whole file. **Autosave** waits for things to go quiet (0.6 s), saves at least every 5 s during a long drag,
@@ -319,7 +320,7 @@ server too, not only in the UI (Phase 8). How to run and deploy it: `docs/collab
   A saved board does not use the personal board's autosave. Next keeps the page you left hidden for a moment, so
   two boards can be in the page at once; anything that must not be run twice (the seed for a new saved board) is
   written to survive a room being started twice.
-- **Pretend Supabase** (`dev-backend/`). A small Node server that answers the HTTP calls REA uses (REST, two
+- **Pretend Supabase** (`dev-backend/`). A small Node server that answers the HTTP calls Make IT uses (REST, two
   functions, the login check, a PKCE sign-in page) from memory, for development and the end-to-end tests. It repeats
   the rules by hand and is not a security boundary.
 

@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "REA - whiteboard for developers",
+  title: "Make IT - whiteboard for developers",
   description: "A hand-drawn whiteboard for developers. Inspired by Excalidraw.",
 };
 

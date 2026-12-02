@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { JoinInvite } from "@/components/boards/JoinInvite";
 
-export const metadata: Metadata = { title: "Join a board - REA" };
+export const metadata: Metadata = { title: "Join a board - Make IT" };
 
 async function Join({ params }: { params: PageProps<"/join/[token]">["params"] }) {
   const { token } = await params;

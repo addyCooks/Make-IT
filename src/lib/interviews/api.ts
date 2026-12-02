@@ -41,7 +41,7 @@ export interface InterviewToSave {
   chat: readonly SavedChatLine[];
   /** The board as the AI saw it. */
   boardText: string;
-  /** The board as a .rea file's text, so it can be opened again; null to keep none. */
+  /** The board as a .makeit file's text, so it can be opened again; null to keep none. */
   scene: string | null;
 }
 

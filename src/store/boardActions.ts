@@ -2,7 +2,7 @@ import { getCommonBounds } from "@/lib/elements/bounds";
 import type { SceneElement } from "@/lib/elements/types";
 import { fitViewport } from "@/lib/geometry/fit";
 import type { Size } from "@/lib/geometry/viewport";
-import type { ReaAppState } from "@/lib/export/file";
+import type { BoardAppState } from "@/lib/export/file";
 import { restoreElements } from "@/lib/history/restore";
 import { useHistoryStore } from "./historyStore";
 import { useSceneStore } from "./sceneStore";
@@ -14,7 +14,7 @@ import { useViewportStore } from "./viewportStore";
  * that was saved in this browser): the view, the grid and the style used last come back as they were
  * saved, the selection is cleared and there is nothing to undo.
  */
-export function showBoard(elements: readonly SceneElement[], appState: ReaAppState | null): void {
+export function showBoard(elements: readonly SceneElement[], appState: BoardAppState | null): void {
   useSceneStore.getState().replaceElements(elements);
   useHistoryStore.getState().clear();
   useUiStore.getState().clearSelection();

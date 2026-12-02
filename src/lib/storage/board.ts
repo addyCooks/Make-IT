@@ -1,5 +1,5 @@
 import type { SceneElement } from "@/lib/elements/types";
-import { parseScene, type ReaAppState } from "@/lib/export/file";
+import { parseScene, type BoardAppState } from "@/lib/export/file";
 
 /** Somewhere to keep named pieces of text. IndexedDB in the browser, a plain map in tests. */
 export interface BoardStorage {
@@ -24,8 +24,8 @@ export function createMemoryStorage(): BoardStorage {
 
 export type LoadedBoard =
   | { status: "empty" }
-  | { status: "ok"; elements: SceneElement[]; appState: ReaAppState | null }
-  /** Something was saved, but it cannot be read (damaged, or made by a newer REA). `raw` is the saved text. */
+  | { status: "ok"; elements: SceneElement[]; appState: BoardAppState | null }
+  /** Something was saved, but it cannot be read (damaged, or made by a newer Make IT). `raw` is the saved text. */
   | { status: "broken"; error: string; raw: string }
   /** Storage itself could not be read (blocked by the browser, for example). */
   | { status: "unavailable"; message: string };

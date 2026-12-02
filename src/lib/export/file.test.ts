@@ -28,7 +28,7 @@ const text = createElement("text", {
 
 /** A file as text, built by hand so a test can break one part of it. */
 const file = (changes: Record<string, unknown> = {}) =>
-  JSON.stringify({ type: "rea", version: FILE_VERSION, elements: [rect("a")], ...changes });
+  JSON.stringify({ type: "makeit", version: FILE_VERSION, elements: [rect("a")], ...changes });
 
 const errorOf = (text: string) => {
   const result = parseScene(text);
@@ -52,10 +52,15 @@ describe("serializeScene and parseScene", () => {
   it("marks the file with its kind, its version and when it was made", () => {
     const data = JSON.parse(serializeScene([rect("a")], { now: new Date("2026-01-02T03:04:05Z") }));
     expect(data).toMatchObject({
-      type: "rea",
+      type: "makeit",
       version: FILE_VERSION,
       exportedAt: "2026-01-02T03:04:05.000Z",
     });
+  });
+
+  it("still opens a file saved before the app was called Make IT (it says type rea)", () => {
+    const old = parseScene(file({ type: "rea" }));
+    expect(old.ok && old.elements.map((e) => e.id)).toEqual(["a"]);
   });
 
   it("can save an empty board", () => {
@@ -121,20 +126,31 @@ describe("serializeScene and parseScene", () => {
 
   describe("friendly errors", () => {
     it("for text that is not JSON at all", () => {
-      expect(errorOf("hello")).toMatch(/isn't a REA board/i);
-      expect(errorOf("")).toMatch(/isn't a REA board/i);
-      expect(errorOf('{"type": "rea", ')).toMatch(/damaged|valid/i);
+      expect(errorOf("hello")).toMatch(/isn't a Make IT board/i);
+      expect(errorOf("")).toMatch(/isn't a Make IT board/i);
+      expect(errorOf('{"type": "makeit", ')).toMatch(/damaged|valid/i);
     });
 
-    it("for JSON that is not a REA file", () => {
-      expect(errorOf("[1, 2, 3]")).toMatch(/isn't a REA board/i);
+    it("for JSON that is not a Make IT file", () => {
+      expect(errorOf("[1, 2, 3]")).toMatch(/isn't a Make IT board/i);
       expect(errorOf('{"type":"excalidraw","version":2,"elements":[]}')).toMatch(
-        /isn't a REA board/i,
+        /isn't a Make IT board/i,
       );
-      expect(errorOf("null")).toMatch(/isn't a REA board/i);
+      expect(errorOf("null")).toMatch(/isn't a Make IT board/i);
     });
 
-    it("for a file from a newer version of REA", () => {
+    it("never calls the app REA, and says the new file ending", () => {
+      const messages = [
+        errorOf("hello"),
+        errorOf(file({ version: FILE_VERSION + 1 })),
+        errorOf(file({ version: "one" })),
+        errorOf(file({ elements: undefined })),
+      ];
+      for (const message of messages) expect(message).not.toMatch(/\bREA\b/);
+      expect(errorOf("[1, 2, 3]")).toContain(".makeit"); // valid JSON that is not a board
+    });
+
+    it("for a file from a newer version of Make IT", () => {
       const message = errorOf(file({ version: FILE_VERSION + 1 }));
       expect(message).toMatch(/newer version/i);
       expect(message).toContain(String(FILE_VERSION + 1));

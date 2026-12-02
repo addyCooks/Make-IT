@@ -62,7 +62,7 @@ export function validateElement(value: unknown): ValidationResult {
   if (typeof value.id !== "string" || value.id === "") return fail("it has no id");
   if (typeof value.type !== "string") return fail("its type is missing");
   if (!ELEMENT_TYPES.has(value.type))
-    return fail(`"${value.type}" is not a kind of element REA knows`);
+    return fail(`"${value.type}" is not a kind of element Make IT knows`);
 
   for (const key of ["x", "y", "width", "height"]) {
     if (!isNumber(value[key])) return fail(`${key} must be a number`);
@@ -78,7 +78,7 @@ export function validateElement(value: unknown): ValidationResult {
   }
   for (const [key, allowed] of Object.entries(CHOICES)) {
     if (key in value && !allowed.includes(value[key])) {
-      return fail(`${key} has a value REA does not know`);
+      return fail(`${key} has a value Make IT does not know`);
     }
   }
   if ("groupIds" in value) {

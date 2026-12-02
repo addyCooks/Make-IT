@@ -68,7 +68,25 @@ export default function Home() {
     <div className="flex flex-1 flex-col">
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-20 px-4 py-12 sm:px-6 sm:py-20">
         <section className="flex flex-col items-center gap-4 text-center">
-          <h1 className="text-6xl font-bold tracking-tight">REA</h1>
+          {/* the logo is the heading; the picture's own words ("Make IT") are the heading's name, and the matching dark-theme picture is shown instead in the dark theme */}
+          <h1 className="flex justify-center">
+            {/* eslint-disable-next-line @next/next/no-img-element -- an SVG logo: the image optimiser has nothing to do */}
+            <img
+              src="/brand/make-it-logo.svg"
+              alt="Make IT"
+              width={312}
+              height={104}
+              className="h-20 w-auto sm:h-24 dark:hidden"
+            />
+            {/* eslint-disable-next-line @next/next/no-img-element -- an SVG logo: the image optimiser has nothing to do */}
+            <img
+              src="/brand/make-it-logo-on-dark.svg"
+              alt="Make IT"
+              width={312}
+              height={104}
+              className="hidden h-20 w-auto sm:h-24 dark:block"
+            />
+          </h1>
           <p className="max-w-xl text-xl text-zinc-700 dark:text-zinc-300">
             A hand-drawn whiteboard for developers.
           </p>
@@ -145,7 +163,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-zinc-200 px-4 py-6 text-center text-sm text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-        Inspired by Excalidraw. REA is an independent project with its own code.
+        Inspired by Excalidraw. Make IT is an independent project with its own code.
       </footer>
     </div>
   );

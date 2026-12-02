@@ -17,7 +17,7 @@ one free Groq key, there are no paid plans yet (see "What comes later").
    things done well** and **three to improve**.
 5. If you are signed in, the interview is **saved to your account** by itself. **My past interviews** (or
    `/interviews`) lists them: open one to see its score, the whole chat and the board as the AI read it, download the
-   board as a `.rea` file to open again, or delete it.
+   board as a `.makeit` file to open again, or delete it.
 
 Hiding the panel does not end the interview, and a reload brings it back (the chat, the clock and the result are kept
 in this browser as it goes).

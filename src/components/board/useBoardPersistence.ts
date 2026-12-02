@@ -53,7 +53,7 @@ export function useBoardPersistence(personal = true): SaveStatus {
         messages.show({
           kind: "error",
           tag: "save",
-          text: `Couldn't save your board in this browser (${next.message}). Export it as a .rea file so you don't lose it.`,
+          text: `Couldn't save your board in this browser (${next.message}). Export it as a .makeit file so you don't lose it.`,
         });
       }
     };

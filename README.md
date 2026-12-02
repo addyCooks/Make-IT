@@ -1,4 +1,4 @@
-# REA
+# Make IT
 
 **A hand-drawn whiteboard for developers** — with three things an ordinary whiteboard does not do:
 
@@ -9,7 +9,7 @@
 3. **Branch your board like code.** Fork the board, try an idea, compare the two versions shape by shape, and merge it
    back (with conflicts you resolve by hand).
 
-> Inspired by Excalidraw. REA studies how Excalidraw behaves, but every line of code in this repository was written
+> Inspired by Excalidraw. Make IT studies how Excalidraw behaves, but every line of code in this repository was written
 > fresh; no Excalidraw source code is used, and its name and logo are not in the app.
 
 |               |                                                                                                                                                                                                                                                                                |
@@ -28,7 +28,7 @@
 - Arrows that stay stuck to the shapes they join. Select, move, resize, rotate, group, layers, copy and paste.
 - Undo and redo, a style panel (colour, fill, stroke, roughness, fonts), light and dark theme.
 - An infinite canvas with pan and zoom. It stays at 60 frames per second with 5,000 shapes ([numbers below](#performance)).
-- Saves in the browser by itself. Export to PNG, SVG or a `.rea` file; open a `.rea` file again.
+- Saves in the browser by itself. Export to PNG, SVG or a `.makeit` file; open a `.makeit` file again (older `.rea` files still open).
 
 **Together**
 
@@ -185,5 +185,5 @@ is the stand-in's, not a real AI's.
 
 ## Inspired by Excalidraw
 
-REA exists because [Excalidraw](https://excalidraw.com) showed how good a hand-drawn whiteboard can feel. This is an
+Make IT exists because [Excalidraw](https://excalidraw.com) showed how good a hand-drawn whiteboard can feel. This is an
 independent project with its own code.

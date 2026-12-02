@@ -87,12 +87,12 @@ export function svgFor(
   return elementsToSvg(elements, options, createBrowserSvgDeps(fontCss));
 }
 
-/** Saves the elements as a .rea file (what can be opened again later). */
-export function saveReaFile(elements: readonly SceneElement[], selectionOnly: boolean): void {
+/** Saves the elements as a .makeit file (what can be opened again later). */
+export function saveBoardFile(elements: readonly SceneElement[], selectionOnly: boolean): void {
   const text = serializeScene(elements);
   download(
     new Blob([text], { type: "application/json" }),
-    exportFileName("rea", new Date(), { selection: selectionOnly }),
+    exportFileName("makeit", new Date(), { selection: selectionOnly }),
   );
 }
 
@@ -131,8 +131,8 @@ export async function savePngFile(
   }, "image/png");
 }
 
-/** Reads a file the person chose and, if it is a REA board, shows it. Otherwise says what is wrong. */
-export async function importReaFile(file: File, screen: Size | null): Promise<void> {
+/** Reads a file the person chose and, if it is a Make IT board, shows it. Otherwise says what is wrong. */
+export async function importBoardFile(file: File, screen: Size | null): Promise<void> {
   const messages = useMessageStore.getState();
   if (file.size > MAX_FILE_BYTES) {
     return showError(

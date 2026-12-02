@@ -62,7 +62,7 @@ async function openExportDialog(page: Page) {
   await expect(page.getByTestId("export-dialog")).toBeVisible();
 }
 
-test("saves the board to a .rea file, clears it with a confirmation, and opens the file again", async ({
+test("saves the board to a .makeit file, clears it with a confirmation, and opens the file again", async ({
   page,
 }) => {
   await page.goto("/board");
@@ -82,12 +82,12 @@ test("saves the board to a .rea file, clears it with a confirmation, and opens t
   const original = withoutSelection(await all());
 
   let file: string;
-  await test.step("Save to file downloads a .rea file with the three elements in it", async () => {
+  await test.step("Save to file downloads a .makeit file with the three elements in it", async () => {
     await openMenu(page);
     const { download, bytes } = await downloadFrom(page, page.getByTestId("menu-save"));
-    expect(download.suggestedFilename()).toMatch(/^rea-board-\d{4}-\d{2}-\d{2}\.rea$/);
+    expect(download.suggestedFilename()).toMatch(/^make-it-board-\d{4}-\d{2}-\d{2}.makeit$/);
     const data = JSON.parse(bytes.toString("utf8"));
-    expect(data).toMatchObject({ type: "rea", version: 1 });
+    expect(data).toMatchObject({ type: "makeit", version: 1 });
     expect(data.elements.map((e: { type: string }) => e.type)).toEqual([
       "rectangle",
       "ellipse",
@@ -141,25 +141,25 @@ test("says clearly what is wrong with a file that cannot be opened, and leaves t
     input.setInputFiles({ name, mimeType: "application/json", buffer: Buffer.from(content) });
 
   await test.step("a file that is not JSON", async () => {
-    await upload("notes.rea", "just some words");
+    await upload("notes.makeit", "just some words");
     await expect(toast).toBeVisible();
-    await expect(toast).toContainText(/isn't a REA board/i);
-    await expect(toast).toContainText(/notes\.rea/);
+    await expect(toast).toContainText(/isn't a Make IT board/i);
+    await expect(toast).toContainText(/notes\.makeit/);
   });
 
-  await test.step("a REA file with one broken element says which", async () => {
+  await test.step("a Make IT file with one broken element says which", async () => {
     const broken = JSON.stringify({
-      type: "rea",
+      type: "makeit",
       version: 1,
       elements: [{ id: "a", type: "rectangle", x: "left", y: 0, width: 10, height: 10 }],
     });
-    await upload("broken.rea", broken);
+    await upload("broken.makeit", broken);
     await expect(toast).toContainText(/element 1/i);
     await expect(toast).toContainText(/x must be a number/i);
   });
 
-  await test.step("a file from a newer version of REA", async () => {
-    await upload("future.rea", JSON.stringify({ type: "rea", version: 42, elements: [] }));
+  await test.step("a file from a newer version of Make IT", async () => {
+    await upload("future.makeit", JSON.stringify({ type: "makeit", version: 42, elements: [] }));
     await expect(toast).toContainText(/newer version/i);
   });
 
@@ -188,7 +188,7 @@ test("exports a PNG at 1x, 2x and 3x, with or without the background, in either 
     for (const scale of [1, 2, 3]) {
       await page.getByTestId(`export-scale-${scale}`).check();
       const { download, bytes } = await downloadFrom(page, png);
-      expect(download.suggestedFilename()).toMatch(/^rea-board-\d{4}-\d{2}-\d{2}\.png$/);
+      expect(download.suggestedFilename()).toMatch(/^make-it-board-\d{4}-\d{2}-\d{2}\.png$/);
       const info = await pngInfo(page, bytes);
       sizes.push([info.width, info.height]);
     }
@@ -255,7 +255,7 @@ test("exports an SVG, and can export only what is selected", async ({ page }) =>
   await test.step("only the selected shape", async () => {
     await page.getByTestId("export-selected").check();
     const { download, bytes } = await downloadFrom(page, svgButton);
-    expect(download.suggestedFilename()).toMatch(/^rea-selection-/);
+    expect(download.suggestedFilename()).toMatch(/^make-it-selection-/);
     const only = bytes.toString("utf8");
     expect(groups(only)).toBe(1);
     expect(only).not.toContain("label");

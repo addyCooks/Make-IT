@@ -1,16 +1,16 @@
 import { expect, test } from "@playwright/test";
 
-test("home page shows the REA heading", async ({ page }) => {
+test("home page shows the Make IT heading", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "REA" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Make IT" })).toBeVisible();
 });
 
-test("home page has the REA title", async ({ page }) => {
+test("home page has the Make IT title", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle(/REA/);
+  await expect(page).toHaveTitle(/Make IT/);
 });
 
-test("the landing page says what REA is and leads to the board", async ({ page }) => {
+test("the landing page says what Make IT is and leads to the board", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Inspired by Excalidraw").first()).toBeVisible();
   const open = page.getByTestId("open-board").first();
@@ -75,4 +75,34 @@ test("on a phone the landing page fits the screen without sideways scrolling", a
   }));
   expect(widths.page).toBeLessThanOrEqual(widths.screen);
   await context.close();
+});
+
+test("the old name REA is nowhere on the landing page or in a page title", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("body")).not.toContainText(/\bREA\b/);
+  await expect(page).not.toHaveTitle(/\bREA\b/);
+  await page.goto("/board");
+  await expect(page).toHaveTitle(/Make IT/);
+  await expect(page).not.toHaveTitle(/\bREA\b/);
+});
+
+test("the landing page shows the Make IT logo, and the light-on-dark one in the dark theme", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const heading = page.getByRole("heading", { level: 1, name: "Make IT" });
+  const light = heading.locator('img[src="/brand/make-it-logo.svg"]');
+  const dark = heading.locator('img[src="/brand/make-it-logo-on-dark.svg"]');
+  await expect(light).toBeVisible();
+  await expect(dark).toBeHidden();
+  await expect
+    .poll(() => light.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0); // the picture really loaded
+
+  await page.evaluate(() => document.documentElement.classList.add("dark"));
+  await expect(dark).toBeVisible();
+  await expect(light).toBeHidden();
+  await expect
+    .poll(() => dark.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
 });

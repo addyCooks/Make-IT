@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { useUiStore } from "@/store/uiStore";
 import { useMenuKeys } from "../useMenuKeys";
-import { exportableElements, importReaFile, saveReaFile } from "./exportActions";
+import { exportableElements, importBoardFile, saveBoardFile } from "./exportActions";
 
 const itemClass =
   "flex w-full items-center rounded-lg px-3 py-2 text-left text-sm text-zinc-800 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-100 dark:hover:bg-zinc-800";
@@ -31,7 +31,7 @@ function Item({
 }
 
 /**
- * The menu at the top left: open a .rea file, save to a file, export an image and clear the board.
+ * The menu at the top left: open a .makeit file, save to a file, export an image and clear the board.
  * (Opening a file is a hidden file input that the "Open" item clicks.)
  */
 export function Menu({
@@ -94,7 +94,7 @@ export function Menu({
           </Item>
           <Item
             testId="menu-save"
-            onClick={choose(() => saveReaFile(exportableElements(false), false))}
+            onClick={choose(() => saveBoardFile(exportableElements(false), false))}
           >
             Save to file
           </Item>
@@ -114,14 +114,14 @@ export function Menu({
       <input
         ref={fileRef}
         type="file"
-        accept=".rea,.json,application/json"
+        accept=".makeit,.rea,.json,application/json"
         data-testid="import-input"
         className="hidden"
         tabIndex={-1}
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = ""; // so the same file can be chosen again
-          if (file) void importReaFile(file, getScreenSize());
+          if (file) void importBoardFile(file, getScreenSize());
         }}
       />
     </div>
