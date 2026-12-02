@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NOTE_SIZE } from "@/lib/elements/create";
-import { charsThatFit, labelLines, labelSize, shapeSize } from "./measure";
+import { charsThatFit, labelLines, labelSize, shapeSize, textWidth } from "./measure";
 
 describe("labelLines", () => {
   it("keeps a short label on one line", () => {
@@ -114,5 +114,17 @@ describe("wrapping to a width", () => {
     // the words that fit really do fit in a box of that width
     const letters = charsThatFit(240);
     expect(shapeSize("box", ["x".repeat(letters)]).width).toBeLessThanOrEqual(240);
+  });
+});
+
+describe("textWidth", () => {
+  it("is wider for more letters and for a bigger font, and zero for nothing", () => {
+    expect(textWidth("", 20)).toBe(0);
+    expect(textWidth("abcd", 20)).toBeGreaterThan(textWidth("ab", 20));
+    expect(textWidth("abcd", 30)).toBeGreaterThan(textWidth("abcd", 20));
+  });
+
+  it("agrees with the width of a one-line label", () => {
+    expect(textWidth("Web app", 20)).toBe(labelSize(["Web app"]).width);
   });
 });

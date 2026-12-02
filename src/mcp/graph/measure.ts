@@ -83,3 +83,8 @@ export function shapeSize(
 export function charsThatFit(boxWidth: number): number {
   return Math.max(1, Math.floor((boxWidth - 44) / (LABEL_FONT_SIZE * LETTER_WIDTH)));
 }
+
+/** How wide a line of text is when written in this font size (a careful guess: there are no real fonts here). */
+export function textWidth(text: string, fontSize: number): number {
+  return Math.ceil(text.length * fontSize * LETTER_WIDTH);
+}
