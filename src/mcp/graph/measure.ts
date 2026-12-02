@@ -1,0 +1,77 @@
+import { NOTE_SIZE, TEXT_DEFAULTS } from "@/lib/elements/create";
+import type { NodeKind } from "./types";
+
+// There is no browser here, so no real fonts to measure with. These sizes are a careful guess for the handwriting font
+// (a little on the wide side, so words never spill out of their shape). When a board is opened in Make IT its texts are
+// measured again with the real font (see lib/elements/refit), so a small error here never shows.
+
+export const LABEL_FONT_SIZE = TEXT_DEFAULTS.fontSize;
+const LINE_HEIGHT = TEXT_DEFAULTS.lineHeight;
+/** The width of an average letter, as a part of the font size. */
+const LETTER_WIDTH = 0.56;
+/** A single-line label longer than this is split into lines at spaces. */
+const WRAP_AT = 30;
+
+const roundUp = (value: number) => Math.ceil(value / 10) * 10;
+
+/**
+ * The lines of a label. Lines the writer chose (with a line break) are kept as they are, because an entity table or a
+ * component's details depend on them. A long single line is wrapped at spaces, so a shape does not get very wide.
+ */
+export function labelLines(label: string): string[] {
+  const written = label
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+  if (written.length !== 1 || written[0].length <= WRAP_AT) return written;
+
+  const lines: string[] = [];
+  for (const word of written[0].split(/\s+/)) {
+    const last = lines[lines.length - 1];
+    if (last !== undefined && last.length + 1 + word.length <= WRAP_AT)
+      lines[lines.length - 1] = `${last} ${word}`;
+    else lines.push(word);
+  }
+  return lines;
+}
+
+/** How much room these lines take when written, in board units. */
+export function labelSize(lines: readonly string[]): { width: number; height: number } {
+  const longest = Math.max(0, ...lines.map((line) => line.length));
+  return {
+    width: Math.ceil(longest * LABEL_FONT_SIZE * LETTER_WIDTH),
+    height: Math.ceil(lines.length * LABEL_FONT_SIZE * LINE_HEIGHT),
+  };
+}
+
+/** The size of a shape (or note) that holds these lines comfortably. Whole numbers, in steps of ten. */
+export function shapeSize(
+  kind: NodeKind,
+  lines: readonly string[],
+): { width: number; height: number } {
+  const text = labelSize(lines);
+  switch (kind) {
+    case "box":
+      return {
+        width: roundUp(Math.max(120, text.width + 44)),
+        height: roundUp(Math.max(60, text.height + 36)),
+      };
+    case "ellipse":
+      return {
+        width: roundUp(Math.max(130, text.width * 1.35 + 40)),
+        height: roundUp(Math.max(76, text.height * 1.5 + 30)),
+      };
+    case "diamond":
+      // the words only fit in the middle half of a diamond, so it needs twice the room
+      return {
+        width: roundUp(Math.max(150, text.width * 2 + 40)),
+        height: roundUp(Math.max(100, text.height * 2 + 36)),
+      };
+    case "note": {
+      const letters = lines.join(" ").length;
+      const side = letters <= 70 ? NOTE_SIZE : letters <= 150 ? 240 : 300;
+      return { width: side, height: side };
+    }
+  }
+}
