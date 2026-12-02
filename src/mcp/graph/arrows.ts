@@ -1,0 +1,65 @@
+import type { Spot } from "./layout";
+
+// The geometry of arrows: where a pair of arrows bows out, and where the words of an arrow go. Pure functions.
+
+/** How far two arrows that go opposite ways between the same boxes bow away from each other. */
+export const BOW = 34;
+/** The font size of the words along an arrow (a little smaller than the words in a box). */
+export const ARROW_LABEL_FONT_SIZE = 16;
+/** The most the centre of an arrow's words may be from the arrow: the reader of the board looks this far. */
+const LABEL_REACH = 34;
+
+/** A point that lies off to one side of the straight line between two points, halfway along it. `side` is 1 or -1. */
+export function bowPoint(from: Spot, to: Spot, side: 1 | -1): Spot {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const length = Math.hypot(dx, dy) || 1;
+  return {
+    x: (from.x + to.x) / 2 + (-dy / length) * BOW * side,
+    y: (from.y + to.y) / 2 + (dx / length) * BOW * side,
+  };
+}
+
+/** The point halfway along a path, and the direction the path runs there (a unit vector). */
+export function middleOfPath(points: readonly Spot[]): { at: Spot; direction: Spot } {
+  const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
+  let remaining = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  for (let i = 0; i < lengths.length; i++) {
+    if (remaining <= lengths[i] || i === lengths.length - 1) {
+      const t = lengths[i] === 0 ? 0 : Math.min(1, remaining / lengths[i]);
+      const a = points[i];
+      const b = points[i + 1];
+      const length = lengths[i] || 1;
+      return {
+        at: { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t },
+        direction: { x: (b.x - a.x) / length, y: (b.y - a.y) / length },
+      };
+    }
+    remaining -= lengths[i];
+  }
+  return { at: points[0], direction: { x: 1, y: 0 } };
+}
+
+/**
+ * The top-left corner for the words of an arrow, `size` big. They sit just off the arrow, on its upper side (or, for
+ * an arrow that bows, on the outside of the bow), never on top of it, and never so far that they stop belonging to it.
+ */
+export function arrowLabelCorner(
+  points: readonly Spot[],
+  size: { width: number; height: number },
+  outward: Spot | null,
+): Spot {
+  const { at, direction } = middleOfPath(points);
+  let normal = { x: -direction.y, y: direction.x };
+  if (outward) {
+    if (normal.x * outward.x + normal.y * outward.y < 0) normal = { x: -normal.x, y: -normal.y };
+  } else if (normal.y > 0 || (normal.y === 0 && normal.x < 0)) {
+    normal = { x: -normal.x, y: -normal.y }; // upwards (or to the right, for an arrow that runs straight up or down)
+  }
+  const room = Math.abs(normal.x) * (size.width / 2) + Math.abs(normal.y) * (size.height / 2) + 6;
+  const reach = Math.min(LABEL_REACH, room);
+  return {
+    x: Math.round(at.x + normal.x * reach - size.width / 2),
+    y: Math.round(at.y + normal.y * reach - size.height / 2),
+  };
+}

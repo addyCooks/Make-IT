@@ -41,6 +41,13 @@ describe("labelSize", () => {
     expect(tall.height).toBeGreaterThan(short.height);
     expect(tall.width).toBe(short.width);
   });
+
+  it("takes a font size, for the smaller words written along an arrow", () => {
+    const normal = labelSize(["hello world"]);
+    const small = labelSize(["hello world"], 16);
+    expect(small.width).toBeLessThan(normal.width);
+    expect(small.height).toBeLessThan(normal.height);
+  });
 });
 
 describe("shapeSize", () => {

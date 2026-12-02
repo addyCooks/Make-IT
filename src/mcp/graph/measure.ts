@@ -37,11 +37,14 @@ export function labelLines(label: string): string[] {
 }
 
 /** How much room these lines take when written, in board units. */
-export function labelSize(lines: readonly string[]): { width: number; height: number } {
+export function labelSize(
+  lines: readonly string[],
+  fontSize: number = LABEL_FONT_SIZE,
+): { width: number; height: number } {
   const longest = Math.max(0, ...lines.map((line) => line.length));
   return {
-    width: Math.ceil(longest * LABEL_FONT_SIZE * LETTER_WIDTH),
-    height: Math.ceil(lines.length * LABEL_FONT_SIZE * LINE_HEIGHT),
+    width: Math.ceil(longest * fontSize * LETTER_WIDTH),
+    height: Math.ceil(lines.length * fontSize * LINE_HEIGHT),
   };
 }
 
