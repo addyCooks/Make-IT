@@ -20,12 +20,19 @@ import {
   type StyleChange,
   type StyleSummary,
 } from "@/lib/style/properties";
+import { NOTE_COLORS } from "@/lib/style/notes";
 import { elementTypeForTool } from "@/lib/tools/tools";
 import { useSceneStore } from "@/store/sceneStore";
 import { applyRandomFill, applyStyle } from "@/store/styleActions";
 import { useUiStore } from "@/store/uiStore";
 import { ColorField } from "./ColorField";
 import { OpacitySlider, OptionRow } from "./PanelControls";
+
+interface PanelModel {
+  summary: StyleSummary | null;
+  choosing: boolean;
+  notesOnly: boolean;
+}
 
 /**
  * The panel on the right for changing how things look. With elements selected it changes all of them
@@ -43,13 +50,24 @@ export function PropertiesPanel() {
   // on a phone the panel would cover the drawing, so it stays shut until the "Style" button is pressed
   const [openOnPhone, setOpenOnPhone] = useState(false);
 
-  // `choosing` is true when the panel is setting the style of the next shape (a tool is picked, nothing is selected)
-  const { summary, choosing }: { summary: StyleSummary | null; choosing: boolean } = useMemo(() => {
+  // `choosing` is true when the panel is setting the style of the next shape (a tool is picked, nothing is selected);
+  // `notesOnly` when everything it changes is a sticky note, which has the six pastel papers and no stroke
+  const { summary, choosing, notesOnly }: PanelModel = useMemo(() => {
     const chosen = new Set(selectedIds);
     const selected = elements.filter((el) => !el.isDeleted && chosen.has(el.id));
-    if (selected.length > 0) return { summary: commonStyle(selected), choosing: false };
+    if (selected.length > 0) {
+      return {
+        summary: commonStyle(selected),
+        choosing: false,
+        notesOnly: selected.every((el) => el.type === "sticky"),
+      };
+    }
     const type = elementTypeForTool(tool);
-    return { summary: type ? newElementStyle(type, lastStyle) : null, choosing: true };
+    return {
+      summary: type ? newElementStyle(type, lastStyle) : null,
+      choosing: true,
+      notesOnly: type === "sticky",
+    };
   }, [elements, selectedIds, tool, lastStyle]);
 
   if (!summary) return null;
@@ -90,7 +108,8 @@ export function PropertiesPanel() {
           <ColorField
             label="Background"
             testPrefix="background"
-            colors={BACKGROUND_COLORS}
+            colors={notesOnly ? NOTE_COLORS : BACKGROUND_COLORS}
+            plain={notesOnly}
             value={background ?? MIXED}
             onChange={(backgroundColor) => change({ backgroundColor })}
             randomSwatch={{ pressed: randomNext, onChoose: () => applyRandomFill() }}

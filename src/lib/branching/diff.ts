@@ -133,14 +133,15 @@ const TYPE_NAMES: Record<SceneElement["type"], string> = {
   arrow: "Arrow",
   pen: "Pen stroke",
   text: "Text",
+  sticky: "Sticky note",
 };
 
-/** "Rectangle", or `Text "Users"` for a text with words in it. */
+/** "Rectangle", or `Text "Users"` for a text (or a sticky note) with words in it. */
 export function elementLabel(element: SceneElement): string {
-  if (element.type !== "text") return TYPE_NAMES[element.type];
+  if (element.type !== "text" && element.type !== "sticky") return TYPE_NAMES[element.type];
   const words = element.text.replace(/\s+/g, " ").trim();
-  if (words === "") return TYPE_NAMES.text;
-  return `Text "${words.length > 24 ? `${words.slice(0, 23)}…` : words}"`;
+  if (words === "") return TYPE_NAMES[element.type];
+  return `${TYPE_NAMES[element.type]} "${words.length > 24 ? `${words.slice(0, 23)}…` : words}"`;
 }
 
 /** One line about one change: "Rectangle added", "Arrow moved, reshaped". */

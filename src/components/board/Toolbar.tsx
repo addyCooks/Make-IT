@@ -21,7 +21,7 @@ export function Toolbar() {
     <div
       role="toolbar"
       aria-label="Drawing tools"
-      className="absolute bottom-14 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto rounded-xl border border-zinc-300 bg-white/90 p-1 shadow-sm backdrop-blur xl:top-4 xl:bottom-auto dark:border-zinc-700 dark:bg-zinc-900/90"
+      className="absolute bottom-14 left-1/2 flex max-w-[calc(100%-1rem)] -translate-x-1/2 items-center gap-0 overflow-x-auto rounded-xl border border-zinc-300 bg-white/90 p-0.5 shadow-sm backdrop-blur sm:gap-0.5 sm:p-1 xl:top-4 xl:bottom-auto dark:border-zinc-700 dark:bg-zinc-900/90"
     >
       {tools.map(({ tool, label, hint }) => {
         const selected = tool === activeTool;
@@ -34,7 +34,7 @@ export function Toolbar() {
             aria-label={`${label}, shortcut ${hint}`}
             title={`${label} — ${hint}`}
             onClick={() => setActiveTool(tool)}
-            className={`relative flex size-9 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-indigo-500 ${
+            className={`relative flex size-9 shrink-0 items-center justify-center rounded-lg focus-visible:outline-2 focus-visible:outline-indigo-500 ${
               selected
                 ? "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/25 dark:text-indigo-200"
                 : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"

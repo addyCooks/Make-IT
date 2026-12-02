@@ -28,9 +28,10 @@ export function summarize(elements: readonly SceneElement[], selectedIds: readon
         edges: el.edges,
         opacity: el.opacity,
         ...(el.type === "text" ? { fontSize: el.fontSize, fontFamily: el.fontFamily } : {}),
+        ...(el.type === "sticky" ? { fontFamily: el.fontFamily } : {}),
       },
       ...("points" in el ? { points: el.points.length } : {}),
-      ...(el.type === "text" ? { text: el.text } : {}),
+      ...(el.type === "text" || el.type === "sticky" ? { text: el.text } : {}),
       ...(el.type === "arrow" || el.type === "line"
         ? { bound: [el.startBinding !== null, el.endBinding !== null] }
         : {}),

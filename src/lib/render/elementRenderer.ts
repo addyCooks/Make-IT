@@ -5,6 +5,8 @@ import { themeColor, themeFill, type Theme } from "@/lib/style/theme";
 import { visibleElements } from "./culling";
 import { getPenOutline, outlineToPath } from "./penPath";
 import { fontString } from "./fonts";
+import { drawNote } from "./notePaint";
+import { layoutNote, type NoteLayout } from "./noteText";
 import type { DrawingContext } from "./renderBoard";
 import { createDrawables, type ShapeGenerator } from "./shapeDrawables";
 import { layoutText, lineOffsetX, type TextLayout } from "./textLayout";
@@ -92,6 +94,14 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
     return layoutText(el.text, el.fontSize, el.lineHeight, (line) => deps.measureText(line, font));
   });
 
+  // where the words of a sticky note go: wrapped to its paper, in the biggest letters that fit
+  const noteCache = createVersionCache<NoteLayout | null>((el) => {
+    if (el.type !== "sticky") return null;
+    return layoutNote(el.text, el, (line, size) =>
+      deps.measureText(line, fontString(el.fontFamily, size)),
+    );
+  });
+
   function drawText(ctx: DrawingContext, el: SceneElement): void {
     const layout = textCache.get(el);
     if (el.type !== "text" || !layout) return;
@@ -125,12 +135,17 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
       case "text":
         drawText(ctx, el);
         return;
+      case "sticky": {
+        const layout = noteCache.get(el);
+        if (layout) drawNote(ctx, el, layout, deps.fontMetrics);
+        return;
+      }
       default:
         for (const drawable of shapeCache.get(el)) deps.drawDrawable(drawable);
     }
   }
 
-  const cacheSize = () => shapeCache.size + penCache.size + textCache.size;
+  const cacheSize = () => shapeCache.size + penCache.size + textCache.size + noteCache.size;
 
   return {
     invalidate() {
@@ -138,6 +153,7 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
       shapeCache.prune(none);
       penCache.prune(none);
       textCache.prune(none);
+      noteCache.prune(none);
     },
     setTheme(next) {
       if (next === theme) return;
@@ -177,6 +193,7 @@ export function createElementRenderer(deps: ElementRendererDeps): ElementRendere
         shapeCache.prune(liveIds);
         penCache.prune(liveIds);
         textCache.prune(liveIds);
+        noteCache.prune(liveIds);
       }
       return drawnCount;
     },

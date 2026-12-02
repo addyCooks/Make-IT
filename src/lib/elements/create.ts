@@ -1,3 +1,4 @@
+import { PASTEL_COLORS } from "@/lib/style/palette";
 import type {
   BaseElement,
   ElementOf,
@@ -6,6 +7,7 @@ import type {
   PenElement,
   RectangleElement,
   SceneElement,
+  StickyElement,
   TextElement,
 } from "./types";
 
@@ -24,7 +26,8 @@ export type AnyElementChanges =
   | ElementChanges<RectangleElement>
   | ElementChanges<LinearElement>
   | ElementChanges<PenElement>
-  | ElementChanges<TextElement>;
+  | ElementChanges<TextElement>
+  | ElementChanges<StickyElement>;
 
 /** A new unique id. `crypto.randomUUID` only exists on secure pages, so there is a fallback. */
 export function createId(): string {
@@ -42,6 +45,16 @@ export const TEXT_DEFAULTS = {
   fontFamily: "hand",
   textAlign: "left",
   lineHeight: 1.25,
+} as const;
+
+/** How big a new sticky note is (a square, in scene units) and what it looks like before anyone chooses a colour. */
+export const NOTE_SIZE = 180;
+export const NOTE_DEFAULTS = {
+  width: NOTE_SIZE,
+  height: NOTE_SIZE,
+  backgroundColor: PASTEL_COLORS.yellow,
+  fontFamily: "hand",
+  text: "",
 } as const;
 
 function createSeed(): number {
@@ -71,6 +84,8 @@ function typeDefaults(type: ElementType): Record<string, unknown> {
       return { points: [] };
     case "text":
       return { text: "", ...TEXT_DEFAULTS };
+    case "sticky":
+      return { ...NOTE_DEFAULTS };
     default:
       return {};
   }

@@ -19,7 +19,7 @@ import type { SceneElement } from "./types";
  * - Shapes: on the outline, or anywhere inside when they have a background colour. An unfilled
  *   shape is only hit on its outline, so you can click through it to what is behind.
  * - Lines, arrows and pen strokes: near the path.
- * - Text: anywhere inside its box.
+ * - Text and sticky notes: anywhere inside their box (a note is solid paper).
  *
  * The line itself counts as half the stroke width on each side, and `tolerance` (in scene units)
  * makes thin lines easier to hit; the caller usually passes a few screen pixels divided by the zoom.
@@ -59,6 +59,7 @@ export function hitTestElement(element: SceneElement, point: Point, tolerance = 
       return distanceToPolyline(local, toAbsolutePoints(element)) <= reach;
 
     case "text":
+    case "sticky":
       return isInsideBox(local, {
         x: box.x - tolerance,
         y: box.y - tolerance,

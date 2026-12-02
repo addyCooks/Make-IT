@@ -57,7 +57,7 @@ function linearDrawables(
 /**
  * Builds the rough.js drawing(s) for an element, in scene coordinates (the renderer sets up the
  * viewport and rotation). This is the slow step, which is why the result is cached per element
- * version. Pen strokes and text are not drawn by rough.js, so they give an empty list.
+ * version. Pen strokes, text and sticky notes are not drawn by rough.js, so they give an empty list.
  */
 export function createDrawables(generator: ShapeGenerator, element: SceneElement): Drawable[] {
   const options = roughOptionsFor(element);
@@ -103,6 +103,7 @@ export function createDrawables(generator: ShapeGenerator, element: SceneElement
 
     case "pen":
     case "text":
+    case "sticky":
       return [];
   }
 }

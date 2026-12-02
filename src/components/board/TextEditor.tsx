@@ -15,15 +15,16 @@ import { useSceneStore } from "@/store/sceneStore";
 import { useThemeStore } from "@/store/themeStore";
 import { useUiStore, type TextEditing } from "@/store/uiStore";
 import { useViewportStore } from "@/store/viewportStore";
+import { NoteEditor } from "./NoteEditor";
 
-/** The editor that appears on top of the canvas while text is being typed. */
+/** The editor that appears on top of the canvas while text (or a sticky note) is being typed. */
 export function TextEditor() {
   const editing = useUiStore((state) => state.textEditing);
   if (!editing) return null;
   // a new key for every edit, so each one starts with fresh state
-  return (
-    <TextField key={`${editing.elementId ?? "new"}:${editing.x}:${editing.y}`} editing={editing} />
-  );
+  const key = `${editing.elementId ?? "new"}:${editing.x}:${editing.y}`;
+  if (editing.note) return <NoteEditor key={key} editing={{ ...editing, note: editing.note }} />;
+  return <TextField key={key} editing={editing} />;
 }
 
 function TextField({ editing }: { editing: TextEditing }) {

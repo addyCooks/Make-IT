@@ -1,6 +1,7 @@
 import type { Point } from "@/lib/geometry/viewport";
 
-export type ElementType = "rectangle" | "diamond" | "ellipse" | "line" | "arrow" | "pen" | "text";
+export type ElementType =
+  "rectangle" | "diamond" | "ellipse" | "line" | "arrow" | "pen" | "text" | "sticky";
 
 export type FillStyle = "hachure" | "cross-hatch" | "solid";
 export type StrokeStyle = "solid" | "dashed" | "dotted";
@@ -96,8 +97,26 @@ export interface TextElement extends BaseElement {
   lineHeight: number;
 }
 
+/**
+ * A coloured sticky note. Its paper colour is `backgroundColor` (a pastel), its tilt is `angle`, and the words
+ * are fitted to the paper when it is drawn: the letters get smaller as there are more words (see lib/render/noteText),
+ * so no font size is stored. The ink is always the same dark colour, in both themes.
+ */
+export interface StickyElement extends BaseElement {
+  type: "sticky";
+  /** The words, lines separated by "\n". Long lines are wrapped to the note's width when it is drawn. */
+  text: string;
+  fontFamily: FontFamily;
+}
+
 export type SceneElement =
-  RectangleElement | DiamondElement | EllipseElement | LinearElement | PenElement | TextElement;
+  | RectangleElement
+  | DiamondElement
+  | EllipseElement
+  | LinearElement
+  | PenElement
+  | TextElement
+  | StickyElement;
 
 /**
  * The element interface that goes with a given `type` string, for example ElementOf<"arrow"> is a

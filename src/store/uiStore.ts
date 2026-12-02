@@ -29,6 +29,11 @@ export interface TextEditing {
   y: number;
   /** What is in the editor when it opens. */
   initialText: string;
+  /**
+   * Set when the editor is for a sticky note (which then has the note's paper, and x and y are the note's top-left corner):
+   * the paper colour and the tilt. A new note has them chosen before it exists; an existing note shows its own.
+   */
+  note?: { background: string; angle: number };
 }
 
 interface UiState {

@@ -24,6 +24,8 @@ interface ColorFieldProps {
   onChange: (color: string) => void;
   /** An extra "Random" button after the colours: it is pressed while the random choice is on. */
   randomSwatch?: { pressed: boolean; onChoose: () => void };
+  /** The colours are drawn as they are in both themes (sticky notes keep their paper colour), so the swatches are not darkened either. */
+  plain?: boolean;
 }
 
 /** The hex code box. It is remounted (see `key`) whenever the colour changes from outside. */
@@ -80,6 +82,7 @@ export function ColorField({
   value,
   onChange,
   randomSwatch,
+  plain = false,
 }: ColorFieldProps) {
   // a swatch shows the colour as it will look on the board in the current theme (a background is drawn differently from ink)
   const theme = useThemeStore((state) => state.theme);
@@ -116,9 +119,11 @@ export function ColorField({
                         "linear-gradient(135deg, transparent 45%, #e03131 45%, #e03131 55%, transparent 55%)",
                     }
                   : {
-                      backgroundColor: fillSwatch
-                        ? themeFill(color, theme)
-                        : themeColor(color, theme),
+                      backgroundColor: plain
+                        ? color
+                        : fillSwatch
+                          ? themeFill(color, theme)
+                          : themeColor(color, theme),
                     }
               }
               className={`size-[22px] rounded-md border focus-visible:outline-2 focus-visible:outline-indigo-500 ${

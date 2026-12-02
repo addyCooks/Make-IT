@@ -27,6 +27,10 @@ export type DrawingContext = Pick<
   | "font"
   | "textAlign"
   | "textBaseline"
+  | "shadowColor"
+  | "shadowBlur"
+  | "shadowOffsetX"
+  | "shadowOffsetY"
 >;
 
 export interface BoardRenderParams {

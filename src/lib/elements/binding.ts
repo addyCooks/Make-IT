@@ -17,14 +17,15 @@ export const BIND_GAP = 4;
 /** Two points closer than this count as the same point. */
 const SAME_POINT = 1e-6;
 
-/** Arrows can stick to shapes and to text, not to lines, other arrows or pen strokes. */
+/** Arrows can stick to shapes, text and sticky notes, not to lines, other arrows or pen strokes. */
 export function isBindable(element: SceneElement): boolean {
   if (element.isDeleted) return false;
   return (
     element.type === "rectangle" ||
     element.type === "diamond" ||
     element.type === "ellipse" ||
-    element.type === "text"
+    element.type === "text" ||
+    element.type === "sticky"
   );
 }
 

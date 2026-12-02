@@ -1,7 +1,10 @@
 import type { RoughGenerator } from "roughjs/bin/generator";
 import { boxCenter } from "@/lib/geometry/box";
-import type { FontFamily, SceneElement, TextElement } from "@/lib/elements/types";
+import type { FontFamily, SceneElement, StickyElement, TextElement } from "@/lib/elements/types";
 import { fontStack, fontString } from "@/lib/render/fonts";
+import { NOTE_RADIUS } from "@/lib/render/notePaint";
+import { NOTE_PADDING, layoutNote } from "@/lib/render/noteText";
+import { noteInk, paperColor } from "@/lib/style/notes";
 import { getPenOutline, outlineToPath } from "@/lib/render/penPath";
 import { createDrawables, type ShapeGenerator } from "@/lib/render/shapeDrawables";
 import { layoutText, lineOffsetX } from "@/lib/render/textLayout";
@@ -102,6 +105,42 @@ function textTags(element: TextElement, deps: SvgDeps, theme: Theme): string[] {
   return tags;
 }
 
+/**
+ * A sticky note: two faint see-through shapes for the shadow (a blurred shadow would not look the same in every program that
+ * opens an SVG), the coloured paper, and the words in the ink, wrapped like on the canvas. The colours do not change
+ * with the theme: a paper note stays a paper note on a dark board.
+ */
+function stickyTags(element: StickyElement, deps: SvgDeps): string[] {
+  const { x, y, width, height } = element;
+  const rx = Math.min(NOTE_RADIUS, width / 2, height / 2);
+  const paper = paperColor(element.backgroundColor);
+  const rect = (dx: number, dy: number, grow: number, attributes: string) =>
+    `<rect x="${fmt(x + dx - grow)}" y="${fmt(y + dy - grow)}" width="${fmt(width + 2 * grow)}" height="${fmt(height + 2 * grow)}" rx="${fmt(rx + grow)}" ${attributes}/>`;
+  const tags = [
+    rect(0, 5, 3, 'fill="#1e1b3c" fill-opacity="0.06"'),
+    rect(0, 5, 0, 'fill="#1e1b3c" fill-opacity="0.12"'),
+    rect(0, 0, 0, `fill="${escapeXml(paper)}"`),
+  ];
+
+  const layout = layoutNote(element.text, element, (line, size) =>
+    deps.measureText(line, fontString(element.fontFamily, size)),
+  );
+  if (layout.lines.length === 0) return tags;
+  const font = fontString(element.fontFamily, layout.fontSize);
+  const { ascent, descent } = deps.fontMetrics(font);
+  const baseline = (layout.lineHeightPx - (ascent + descent)) / 2 + ascent;
+  const family = escapeXml(fontStack(element.fontFamily).replace(/"/g, "'"));
+  const ink = escapeXml(noteInk(paper));
+  layout.lines.forEach((line, index) => {
+    if (line === "") return;
+    const textY = y + NOTE_PADDING + index * layout.lineHeightPx + baseline;
+    tags.push(
+      `<text x="${fmt(x + NOTE_PADDING)}" y="${fmt(textY)}" font-family="${family}" font-size="${fmt(layout.fontSize)}" fill="${ink}" xml:space="preserve">${escapeXml(line)}</text>`,
+    );
+  });
+  return tags;
+}
+
 function elementTags(element: SceneElement, deps: SvgDeps, theme: Theme): string[] {
   switch (element.type) {
     case "pen": {
@@ -111,6 +150,8 @@ function elementTags(element: SceneElement, deps: SvgDeps, theme: Theme): string
     }
     case "text":
       return textTags(element, deps, theme);
+    case "sticky":
+      return stickyTags(element, deps);
     default:
       return roughTags(element, deps, theme);
   }
@@ -147,7 +188,9 @@ export function elementsToSvg(
   // fonts that some text in the picture uses, carried inside the file
   const used = new Set<FontFamily>();
   for (const element of elements) {
-    if (!element.isDeleted && element.type === "text") used.add(element.fontFamily);
+    if (!element.isDeleted && (element.type === "text" || element.type === "sticky")) {
+      used.add(element.fontFamily);
+    }
   }
   const fontCss = [...used].map((family) => deps.fontCss?.[family]).filter(Boolean);
   if (fontCss.length > 0)

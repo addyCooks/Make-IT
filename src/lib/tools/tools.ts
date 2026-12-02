@@ -2,7 +2,16 @@ import type { ElementType } from "@/lib/elements/types";
 
 /** Everything the toolbar can switch to. */
 export type Tool =
-  "select" | "hand" | "rectangle" | "diamond" | "ellipse" | "line" | "arrow" | "pen" | "text";
+  | "select"
+  | "hand"
+  | "rectangle"
+  | "diamond"
+  | "ellipse"
+  | "line"
+  | "arrow"
+  | "pen"
+  | "text"
+  | "note";
 
 export interface ToolInfo {
   tool: Tool;
@@ -13,7 +22,7 @@ export interface ToolInfo {
   keys: string[];
 }
 
-/** The toolbar, left to right. Number keys follow the order of the drawing tools (1 = select ... 8 = text). */
+/** The toolbar, left to right. Number keys follow the order of the drawing tools (1 = select ... 9 = sticky note). */
 export const TOOLS: readonly ToolInfo[] = [
   { tool: "hand", label: "Hand (pan)", hint: "H", keys: ["h"] },
   { tool: "select", label: "Selection", hint: "1", keys: ["v", "1"] },
@@ -24,10 +33,11 @@ export const TOOLS: readonly ToolInfo[] = [
   { tool: "line", label: "Line", hint: "6", keys: ["l", "6"] },
   { tool: "pen", label: "Pen", hint: "7", keys: ["p", "7"] },
   { tool: "text", label: "Text", hint: "8", keys: ["t", "8"] },
+  { tool: "note", label: "Sticky note", hint: "9", keys: ["n", "9"] },
 ];
 
 /**
- * Which tool a key press picks, or null. Keys 9 and 0 are kept free for tools that come later (image, eraser).
+ * Which tool a key press picks, or null. Key 0 is kept free for a tool that comes later (the eraser).
  * Pressing a key together with Ctrl, Cmd or Alt never picks a tool, so browser shortcuts keep working.
  */
 export function toolForKey(event: {
@@ -52,6 +62,8 @@ export function elementTypeForTool(tool: Tool): ElementType | null {
     case "pen":
     case "text":
       return tool;
+    case "note":
+      return "sticky";
     case "select":
     case "hand":
       return null;

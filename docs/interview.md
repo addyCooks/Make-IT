@@ -61,7 +61,8 @@ Connections:
 ```
 
 Boxes (rectangle, diamond, ellipse) are named by the words inside them; arrows have a direction (from the
-arrowheads), and words next to an arrow are its label; groups, loose notes and what could not be read (freehand
+arrowheads), and words next to an arrow are its label; groups, loose notes (text on its own, and sticky notes, which
+are listed as notes unless an arrow points at one, and then it is a component) and what could not be read (freehand
 drawings, plain lines) are listed too. This text, the topic, the time left and the chat are what is sent to Groq when
 you press "Ask interviewer" or end the interview. (The app says so on the start screen.)
 

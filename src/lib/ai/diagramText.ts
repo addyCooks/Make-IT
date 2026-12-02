@@ -1,6 +1,6 @@
 import { distanceToSegment } from "@/lib/geometry/points";
 import { toAbsolutePoints } from "@/lib/elements/linear";
-import type { LinearElement, SceneElement, TextElement } from "@/lib/elements/types";
+import type { LinearElement, SceneElement, StickyElement, TextElement } from "@/lib/elements/types";
 
 /** The most of each list that is written out, so a huge board does not make a huge request. */
 const MAX_COMPONENTS = 120;
@@ -36,7 +36,10 @@ function tidy(text: string, max: number): string {
 const contains = (shape: SceneElement, x: number, y: number) =>
   x >= shape.x && x <= shape.x + shape.width && y >= shape.y && y <= shape.y + shape.height;
 
-const textLines = (text: TextElement) =>
+/** Words on the board: a text, or a sticky note (which is never the label of a shape or of an arrow). */
+type Words = TextElement | StickyElement;
+
+const textLines = (text: Words) =>
   text.text
     .split("\n")
     .map((line) => line.trim())
@@ -53,6 +56,7 @@ export function describeDiagram(elements: readonly SceneElement[]): string {
     (el): el is Shape => el.type === "rectangle" || el.type === "diamond" || el.type === "ellipse",
   );
   const texts = live.filter((el): el is TextElement => el.type === "text");
+  const stickies = live.filter((el): el is StickyElement => el.type === "sticky");
   const arrows = live.filter((el): el is LinearElement => el.type === "arrow");
   const pens = live.filter((el) => el.type === "pen").length;
   const lines = live.filter((el) => el.type === "line").length;
@@ -61,7 +65,7 @@ export function describeDiagram(elements: readonly SceneElement[]): string {
   // each text with words in it belongs to the smallest shape round its middle
   const shapeOfText = new Map<string, Shape>();
   const textsOfShape = new Map<string, TextElement[]>();
-  const free: TextElement[] = [];
+  const free: Words[] = [];
   for (const text of texts) {
     if (textLines(text).length === 0) continue;
     const cx = text.x + text.width / 2;
@@ -78,6 +82,8 @@ export function describeDiagram(elements: readonly SceneElement[]): string {
       free.push(text);
     }
   }
+  // a sticky note with words on it stands on its own, wherever it lies
+  for (const sticky of stickies) if (textLines(sticky).length > 0) free.push(sticky);
 
   // words on their own that an arrow sticks to are a part of the diagram, not a note
   const stuckTo = new Set(
@@ -112,20 +118,24 @@ export function describeDiagram(elements: readonly SceneElement[]): string {
     nodes.push(node);
     nodeById.set(shape.id, node);
   }
-  const notes: TextElement[] = [];
+  const notes: Words[] = [];
   const arrowLabels = new Map<string, string[]>();
   for (const text of free) {
     if (stuckTo.has(text.id)) {
       const label = tidy(textLines(text).join(" "), MAX_LABEL);
       const node: Node = {
         id: text.id,
-        kind: "text",
+        kind: text.type === "sticky" ? "sticky note" : "text",
         label,
         name: nameFor(label),
         groupIds: [...text.groupIds],
       };
       nodes.push(node);
       nodeById.set(text.id, node);
+      continue;
+    }
+    if (text.type === "sticky") {
+      notes.push(text);
       continue;
     }
     // words close to an arrow label it; the rest are notes

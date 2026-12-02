@@ -17,6 +17,13 @@ const ICONS: Record<Tool, React.ReactNode> = {
   line: <path d="M5 19L19 5" />,
   pen: <path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" />,
   text: <path d="M6 6h12M12 6v13M9 19h6" />,
+  note: (
+    <>
+      <path d="M5 5h14v9l-5 5H5z" />
+      <path d="M19 14h-5v5" />
+      <path d="M8.5 9.5h7M8.5 13h3" />
+    </>
+  ),
 };
 
 export function ToolIcon({ tool }: { tool: Tool }) {

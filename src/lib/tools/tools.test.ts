@@ -10,7 +10,7 @@ const key = (k: string, mods: { ctrlKey?: boolean; metaKey?: boolean; altKey?: b
 });
 
 describe("toolForKey", () => {
-  it("maps the number keys 1-8 to the tools, in toolbar order", () => {
+  it("maps the number keys 1-9 to the tools, in toolbar order", () => {
     expect(toolForKey(key("1"))).toBe("select");
     expect(toolForKey(key("2"))).toBe("rectangle");
     expect(toolForKey(key("3"))).toBe("diamond");
@@ -19,6 +19,7 @@ describe("toolForKey", () => {
     expect(toolForKey(key("6"))).toBe("line");
     expect(toolForKey(key("7"))).toBe("pen");
     expect(toolForKey(key("8"))).toBe("text");
+    expect(toolForKey(key("9"))).toBe("note");
   });
 
   it("maps the letter keys too", () => {
@@ -31,6 +32,7 @@ describe("toolForKey", () => {
     expect(toolForKey(key("l"))).toBe("line");
     expect(toolForKey(key("p"))).toBe("pen");
     expect(toolForKey(key("t"))).toBe("text");
+    expect(toolForKey(key("n"))).toBe("note");
   });
 
   it("ignores upper or lower case (Caps Lock or Shift held)", () => {
@@ -44,7 +46,7 @@ describe("toolForKey", () => {
   });
 
   it("gives null for keys that are not tool shortcuts", () => {
-    for (const k of ["x", "9", "0", "Enter", "Escape", " ", "F1"]) {
+    for (const k of ["x", "0", "Enter", "Escape", " ", "F1"]) {
       expect(toolForKey(key(k))).toBeNull();
     }
   });
@@ -61,6 +63,7 @@ describe("TOOLS (the toolbar)", () => {
     "arrow",
     "pen",
     "text",
+    "note",
   ];
 
   it("lists every tool exactly once", () => {
@@ -78,6 +81,7 @@ describe("TOOLS (the toolbar)", () => {
       "line",
       "pen",
       "text",
+      "note",
     ]);
   });
 
@@ -98,6 +102,7 @@ describe("elementTypeForTool", () => {
     expect(elementTypeForTool("arrow")).toBe("arrow");
     expect(elementTypeForTool("pen")).toBe("pen");
     expect(elementTypeForTool("text")).toBe("text");
+    expect(elementTypeForTool("note")).toBe("sticky");
   });
 
   it("gives null for the tools that do not draw", () => {

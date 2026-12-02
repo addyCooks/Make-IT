@@ -85,7 +85,7 @@ export function useDrawingInput(canvasRef: RefObject<HTMLCanvasElement | null>):
         return;
       }
       const type = elementTypeForTool(useUiStore.getState().activeTool);
-      if (!type || type === "text") return;
+      if (!type || type === "text" || type === "sticky") return; // text and notes start with a click, see useTextInput
 
       const start = toScene(event);
       active = { pointerId: event.pointerId, type, start, penPoints: [start] };

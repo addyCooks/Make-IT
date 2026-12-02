@@ -35,10 +35,11 @@ export function shuffleFills(
   for (const element of elements) {
     if (element.isDeleted || !appliesTo("backgroundColor", element.type)) continue;
     last = pickPastel(random, last);
-    patches.push({
-      id: element.id,
-      changes: { backgroundColor: PASTEL_COLORS[last], fillStyle: "solid" },
-    });
+    // only shapes have a fill pattern; a note is just coloured paper
+    const changes = appliesTo("fillStyle", element.type)
+      ? { backgroundColor: PASTEL_COLORS[last], fillStyle: "solid" as const }
+      : { backgroundColor: PASTEL_COLORS[last] };
+    patches.push({ id: element.id, changes });
   }
   return { patches, last };
 }

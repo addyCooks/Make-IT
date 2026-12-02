@@ -32,6 +32,7 @@ const TOOL_CURSOR: Record<Tool, string> = {
   arrow: "cursor-crosshair",
   pen: "cursor-crosshair",
   text: "cursor-text",
+  note: "cursor-crosshair",
 };
 
 /**

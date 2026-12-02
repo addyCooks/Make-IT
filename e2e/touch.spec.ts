@@ -164,6 +164,7 @@ test("everything is on the screen, nothing covers anything, and the buttons are 
     "tool-line",
     "tool-pen",
     "tool-text",
+    "tool-note",
     "undo-button",
     "zoom-indicator",
     "help-button",

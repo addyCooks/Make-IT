@@ -52,18 +52,21 @@ export const DEFAULT_STYLE: ElementStyle = {
 const SHAPES: ElementType[] = ["rectangle", "diamond", "ellipse"];
 const LINES: ElementType[] = ["line", "arrow"];
 
-/** Which kinds of element each setting means something for. */
+/**
+ * Which kinds of element each setting means something for. A sticky note has its own look (dark ink, a soft shadow, words
+ * that fit the paper), so only its colour, its font and how see-through it is can change.
+ */
 const APPLIES_TO: Record<StyleProperty, readonly ElementType[]> = {
   strokeColor: [...SHAPES, ...LINES, "pen", "text"],
-  backgroundColor: SHAPES,
+  backgroundColor: [...SHAPES, "sticky"],
   fillStyle: SHAPES,
   strokeWidth: [...SHAPES, ...LINES, "pen"],
   strokeStyle: [...SHAPES, ...LINES],
   roughness: [...SHAPES, ...LINES],
   edges: ["rectangle", "diamond"],
-  opacity: [...SHAPES, ...LINES, "pen", "text"],
+  opacity: [...SHAPES, ...LINES, "pen", "text", "sticky"],
   fontSize: ["text"],
-  fontFamily: ["text"],
+  fontFamily: ["text", "sticky"],
 };
 
 export const STYLE_PROPERTIES = Object.keys(APPLIES_TO) as StyleProperty[];
@@ -103,6 +106,10 @@ export function styleChanges(
     for (const property of STYLE_PROPERTIES) {
       const wanted = change[property];
       if (wanted === undefined || !appliesTo(property, element.type)) continue;
+      // a note is always on coloured paper: "no fill" means nothing to it
+      if (property === "backgroundColor" && element.type === "sticky" && wanted === "transparent") {
+        continue;
+      }
       const value = limit(property, wanted as never);
       if (!Object.is(current[property], value)) changes[property] = value;
     }

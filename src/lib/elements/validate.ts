@@ -13,6 +13,7 @@ const ELEMENT_TYPES = new Set<string>([
   "arrow",
   "pen",
   "text",
+  "sticky",
 ]);
 
 /** Fields that, when present, must be one of a few words. Anything else could break drawing. */

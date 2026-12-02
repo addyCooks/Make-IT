@@ -25,7 +25,7 @@ They are inspiration only: no text, logo or artwork is copied.
 - [x] Phase 13 — New look: colours, shapes and type (design tokens; the board, panels, menus and dialogs in the soft look, light and dark)
 - [x] Phase 14 — New landing page (nav bar, big headline, floating colourful shapes and notes, feature cards)
 - [x] Phase 15 — Colourful shapes (new shapes get random pastel colours; a new palette in the style panel)
-- [ ] Phase 16 — Sticky notes (a new tool: colourful notes with text, a tilt and a colour choice; saved, shared and exported)
+- [x] Phase 16 — Sticky notes (a new tool: colourful notes with text, a tilt and a colour choice; saved, shared and exported)
 - [ ] Phase 17 — Motion (transitions and animations everywhere: buttons, panels, dialogs, toasts, theme change, shapes and notes
       popping in, the landing page; all of it switched off for people who ask for less motion)
 - [ ] Phase 18 — Polish and ship (phone layout, accessibility and contrast check, new landing pictures, docs, push)
@@ -421,3 +421,31 @@ They are inspiration only: no text, logo or artwork is copied.
   board keep their colours. (2) Pastel shapes are filled, so clicking inside one picks it (clicking the empty middle of a
   see-through shape does not): that is the board's existing rule for filled shapes. (3) The stroke colours are unchanged. (4)
   Pictures of the board on the landing page still show the old look (Phase 18).
+
+### Phase 16 - done
+
+- Built: a **Sticky note** tool (toolbar button, keys `9` and `N`). Click on the board and a note appears there, centred on the
+  click, in a random pastel (never the same twice in a row, or the colour chosen in the style panel when the random setting is
+  off) with a little tilt of its own (0.5 to 3 degrees either way); type the words and press Esc, Ctrl+Enter or click away. The
+  letters get smaller as there are more words (26 down to 12), and past that the words are cut short with "…". A new kind of
+  element, `sticky` (`StickyElement`: text, font, paper colour in `backgroundColor`, tilt in `angle`), drawn as paper with a
+  soft shadow and dark ink in both themes. It can be moved, resized, turned, grouped, duplicated, copied, undone, and arrows can
+  stick to it. The style panel shows the six pastels (and a Random swatch), the font and the opacity for a note; "none" is not
+  offered, because a note is always on paper. It is saved, shared in a room, kept in `.makeit` files, drawn in SVG and PNG
+  exports, shown in the branch compare as "Sticky note", and written into the board text the AI interviewer reads (as a note, or
+  as a component when an arrow points at it). See `docs/design.md`.
+- Tests: 91 new unit tests (fitting words onto paper, the note colours and tilt, the edit result, the element's defaults,
+  validation, clicking and tilting, binding, style rules, canvas drawing, SVG export, the compare labels, the AI text, the board
+  summary, the toolbar) and 10 new end-to-end tests in `e2e/notes.spec.ts` (make, key, colours, edit and delete, style panel,
+  next-note colour, move and undo, arrow and duplicate, save, file and SVG, and two people in a room). The unit tests were written
+  first and failed before the code (RED), then passed (GREEN); the end-to-end tests were written after the editor and tool were
+  wired up, and passed first time. I also looked at screenshots in light, in dark and on a phone. One end-to-end test of mine was
+  wrong, not the board: a second person who joins a room sees the board centred on the notes, so a click at the old spot landed on
+  the note. The full end-to-end run also caught one real side effect: the tenth toolbar button squeezed the phone toolbar's
+  buttons to 34.6 px (the finger-size rule is 36), so the buttons no longer shrink and the toolbar is tighter on phones; the
+  phone layout test now checks the note button too.
+- Known issues: (1) a note does not move or pop in yet (Phase 17). (2) The text box in the editor wraps long words by the
+  browser's rules and the board by Make IT's own, so in rare cases (one very long word) a line can break in a different place after
+  the editor closes. (3) A note cannot be made smaller than 2 units by dragging a handle (the board's general limit), so a tiny
+  note shows no words. (4) A custom colour typed into the hex box is kept as it is, and the ink turns white on paper that is too
+  dark for dark ink. (5) The three landing pictures still show the old look (Phase 18).
