@@ -8,6 +8,8 @@ export const BOW = 34;
 export const ARROW_LABEL_FONT_SIZE = 16;
 /** The most the centre of an arrow's words may be from the arrow: the reader of the board looks this far. */
 const LABEL_REACH = 34;
+/** The furthest the middle of the words may be moved from the arrow (the board reader looks 40 away). */
+const MOST_REACH = 38;
 
 /** A point that lies `distance` off to one side of the straight line between two points, halfway along it. `side` is 1 or -1. */
 export function bowPoint(from: Spot, to: Spot, side: 1 | -1, distance: number = BOW): Spot {
@@ -22,8 +24,16 @@ export function bowPoint(from: Spot, to: Spot, side: 1 | -1, distance: number = 
 
 /** The point halfway along a path, and the direction the path runs there (a unit vector). */
 export function middleOfPath(points: readonly Spot[]): { at: Spot; direction: Spot } {
+  return pointAlong(points, 0.5);
+}
+
+/** The point a fraction (0 to 1) of the way along a path, and the direction the path runs there (a unit vector). */
+export function pointAlong(
+  points: readonly Spot[],
+  fraction: number,
+): { at: Spot; direction: Spot } {
   const lengths = points.slice(1).map((p, i) => Math.hypot(p.x - points[i].x, p.y - points[i].y));
-  let remaining = lengths.reduce((sum, length) => sum + length, 0) / 2;
+  let remaining = lengths.reduce((sum, length) => sum + length, 0) * fraction;
   for (let i = 0; i < lengths.length; i++) {
     if (remaining <= lengths[i] || i === lengths.length - 1) {
       const t = lengths[i] === 0 ? 0 : Math.min(1, remaining / lengths[i]);
@@ -43,21 +53,27 @@ export function middleOfPath(points: readonly Spot[]): { at: Spot; direction: Sp
 /**
  * The top-left corner for the words of an arrow, `size` big. They sit just off the arrow, on its upper side (or, for
  * an arrow that bows, on the outside of the bow), never on top of it, and never so far that they stop belonging to it.
+ * `along` is how far along the arrow they sit (0.5 is the middle), `flip` puts them on the other side and `spread` moves
+ * them further from it (1 is as near as they can be).
  */
 export function arrowLabelCorner(
   points: readonly Spot[],
   size: { width: number; height: number },
   outward: Spot | null,
+  along = 0.5,
+  flip = false,
+  spread = 1,
 ): Spot {
-  const { at, direction } = middleOfPath(points);
+  const { at, direction } = pointAlong(points, along);
   let normal = { x: -direction.y, y: direction.x };
   if (outward) {
     if (normal.x * outward.x + normal.y * outward.y < 0) normal = { x: -normal.x, y: -normal.y };
   } else if (normal.y > 0 || (normal.y === 0 && normal.x < 0)) {
     normal = { x: -normal.x, y: -normal.y }; // upwards (or to the right, for an arrow that runs straight up or down)
   }
+  if (flip) normal = { x: -normal.x, y: -normal.y };
   const room = Math.abs(normal.x) * (size.width / 2) + Math.abs(normal.y) * (size.height / 2) + 6;
-  const reach = Math.min(LABEL_REACH, room);
+  const reach = Math.min(MOST_REACH, Math.min(LABEL_REACH, room) * spread);
   return {
     x: Math.round(at.x + normal.x * reach - size.width / 2),
     y: Math.round(at.y + normal.y * reach - size.height / 2),

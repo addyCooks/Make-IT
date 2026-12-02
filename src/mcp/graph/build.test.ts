@@ -219,3 +219,64 @@ describe("buildDiagram: adding to a board that is already there", () => {
     expect(JSON.stringify(first)).toBe(snapshot);
   });
 });
+
+describe("buildDiagram: a crowded diagram", () => {
+  const nodes = [
+    node("client", "Browser", "ellipse"),
+    node("web", "Web app"),
+    node("api", "API gateway"),
+    node("auth", "Auth service"),
+    node("db", "Orders database", "diamond"),
+    node("cache", "Redis cache", "ellipse"),
+    node("queue", "Job queue"),
+    node("worker", "Email worker"),
+  ];
+  const edges = [
+    edge("client", "web", "HTTPS"),
+    edge("web", "api", "REST"),
+    edge("client", "api", "websocket"),
+    edge("api", "auth", "verify token"),
+    edge("auth", "api", "claims"),
+    edge("api", "db", "SQL"),
+    edge("api", "cache", "reads"),
+    edge("api", "queue"),
+    edge("queue", "worker"),
+    edge("worker", "db"),
+  ];
+
+  it("gives the words of every arrow back to that arrow when the board is read", async () => {
+    const { readGraph } = await import("./read");
+    const read = readGraph(buildDiagram(nodes, edges));
+    for (const wanted of edges) {
+      const found = read.edges.find((e) => e.from === wanted.from && e.to === wanted.to);
+      expect(found?.label, `${wanted.from} -> ${wanted.to}`).toBe(wanted.label ?? "");
+    }
+  });
+
+  it("never writes the words of an arrow over a box, another arrow or other words", async () => {
+    const built = buildDiagram(nodes, edges);
+    const words = built.filter((element) => element.type === "text" && element.id.includes(">"));
+    const boxes = built.filter((element) =>
+      ["rectangle", "diamond", "ellipse", "sticky"].includes(element.type),
+    );
+    for (const label of words) {
+      for (const box of boxes) expect(overlap(label, box), `${label.id} on ${box.id}`).toBe(false);
+      for (const other of words)
+        if (other !== label)
+          expect(overlap(label, other), `${label.id} on ${other.id}`).toBe(false);
+      for (const arrow of arrows(built)) {
+        if (label.id.startsWith(`${arrow.id}:`)) continue;
+        const points = toAbsolutePoints(arrow);
+        for (let i = 0; i + 1 < points.length; i++) {
+          for (let t = 0; t <= 1; t += 0.02) {
+            const x = points[i].x + (points[i + 1].x - points[i].x) * t;
+            const y = points[i].y + (points[i + 1].y - points[i].y) * t;
+            const inside =
+              x > label.x && x < label.x + label.width && y > label.y && y < label.y + label.height;
+            expect(inside, `${label.id} on arrow ${arrow.id}`).toBe(false);
+          }
+        }
+      }
+    }
+  });
+});

@@ -4,7 +4,8 @@ import { normalizePoints, toAbsolutePoints } from "@/lib/elements/linear";
 import type { LinearElement, SceneElement } from "@/lib/elements/types";
 import { applyPatches } from "@/lib/scene/patch";
 import { ToolError } from "../errors";
-import { ARROW_LABEL_FONT_SIZE, arrowLabelCorner, bowPoint, detourAround } from "./arrows";
+import { ARROW_LABEL_FONT_SIZE, bowPoint, detourAround } from "./arrows";
+import { obstaclesFor, placeArrowLabel } from "./labels";
 import { edgeKey, type Box, type Spot } from "./layout";
 import { labelLines, labelSize } from "./measure";
 import type { EdgeSpec } from "./types";
@@ -103,13 +104,20 @@ export function connectNodes(
   );
   const placed = applyPatches(arrows, patches) as LinearElement[];
 
-  const words = placed.flatMap((arrow, i) => {
-    if (!edges[i].label) return [];
+  // the words, one arrow after another, each placed clear of the boxes, the other arrows and the words before it
+  const words: SceneElement[] = [];
+  placed.forEach((arrow, i) => {
+    if (!edges[i].label) return;
     const lines = labelLines(edges[i].label);
     const size = labelSize(lines, ARROW_LABEL_FONT_SIZE);
-    const corner = arrowLabelCorner(toAbsolutePoints(arrow), size, outward.get(arrow.id) ?? null);
+    const corner = placeArrowLabel(
+      toAbsolutePoints(arrow),
+      size,
+      outward.get(arrow.id) ?? null,
+      obstaclesFor([...live, ...placed, ...words], arrow.id),
+    );
     const id = claim(labelId(arrow.id));
-    return [
+    words.push(
       createElement("text", {
         id,
         ...corner,
@@ -119,7 +127,7 @@ export function connectNodes(
         textAlign: "center",
         seed: seedFor(id),
       }),
-    ];
+    );
   });
   return [...placed, ...words];
 }

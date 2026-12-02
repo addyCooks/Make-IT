@@ -4,7 +4,8 @@ import { toAbsolutePoints } from "@/lib/elements/linear";
 import type { SceneElement, StickyElement, TextElement } from "@/lib/elements/types";
 import { applyPatches } from "@/lib/scene/patch";
 import { ToolError } from "../errors";
-import { arrowLabelCorner, middleOfPath } from "./arrows";
+import { middleOfPath } from "./arrows";
+import { obstaclesFor, placeArrowLabel } from "./labels";
 import { FILL } from "./build";
 import { labelId, seedFor } from "./connect";
 import type { Box, Spot } from "./layout";
@@ -229,7 +230,12 @@ export function changeNode(
     const word = moved.find((element) => element.id === edge.labelIds[0]);
     if (!arrow || arrow.type !== "arrow" || arrow === before || !word) continue;
     const points = toAbsolutePoints(arrow);
-    const corner = arrowLabelCorner(points, word, bulge(points));
+    const corner = placeArrowLabel(
+      points,
+      word,
+      bulge(points),
+      obstaclesFor(moved, arrow.id, new Set(edge.labelIds)),
+    );
     moved = applyPatches(moved, [{ id: word.id, changes: corner }]) as SceneElement[];
   }
   return { elements: moved, changed, cramped };
