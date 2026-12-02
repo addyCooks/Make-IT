@@ -30,6 +30,11 @@ They are inspiration only: no text, logo or artwork is copied.
       popping in, the landing page; all of it switched off for people who ask for less motion)
 - [x] Phase 18 — Polish and ship (phone layout, accessibility and contrast check, new landing pictures, docs, push)
 
+The MCP server (so AI agents can create and edit Make IT diagrams). Step 1 is local; live rooms, saved boards, branch-writing
+tools and a hosted server come in later phases.
+
+- [ ] Phase 19 — Make IT MCP server (step 1: local, works on .makeit files)
+
 ## Notes
 
 ### Phase 0 - done
