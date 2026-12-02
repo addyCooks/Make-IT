@@ -41,6 +41,22 @@ function closestName(wrong: string, names: readonly string[]): string | null {
   return best?.name ?? null;
 }
 
+/** The names of boxes as one short piece of text: the first twenty, then how many more. */
+function nameList(names: readonly string[]): string {
+  const shown = names.slice(0, MAX_NAMES_SHOWN).join(", ");
+  return names.length > MAX_NAMES_SHOWN
+    ? `${shown} and ${names.length - MAX_NAMES_SHOWN} more`
+    : shown || "none";
+}
+
+/** The error for a box id that is not on the board: says so, suggests the closest id, and lists the ones there are. */
+export function unknownNodeError(id: string, names: readonly string[]): ToolError {
+  const guess = closestName(id, names);
+  return new ToolError(
+    `No node with the id '${id}' on the board.${guess ? ` Did you mean '${guess}'?` : ""} Known nodes: ${nameList(names)}.`,
+  );
+}
+
 export interface GraphCheck {
   nodes: readonly NodeSpec[];
   edges: readonly EdgeSpec[];
@@ -75,11 +91,7 @@ export function checkNewGraph({ nodes, edges, known, knownEdges }: GraphCheck): 
 
   const names = [...firstUse.keys(), ...known.keys()];
   const exists = new Set(names);
-  const shown = names.slice(0, MAX_NAMES_SHOWN).join(", ");
-  const list =
-    names.length > MAX_NAMES_SHOWN
-      ? `${shown} and ${names.length - MAX_NAMES_SHOWN} more`
-      : shown || "none";
+  const list = nameList(names);
   const seen = new Map<string, number>();
   edges.forEach((edge, index) => {
     const number = index + 1;

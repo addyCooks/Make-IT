@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ToolError } from "../errors";
-import { checkNewGraph } from "./checks";
+import { checkNewGraph, unknownNodeError } from "./checks";
 import { edgeKey } from "./layout";
 import type { EdgeSpec, NodeSpec } from "./types";
 
@@ -106,5 +106,20 @@ describe("checkNewGraph", () => {
     const message = problem([], [edge("node1", "elsewhere")], known)!;
     expect(message).toMatch(/and \d+ more/);
     expect(message.length).toBeLessThan(900);
+  });
+});
+
+describe("unknownNodeError", () => {
+  it("names the id, suggests the closest one and lists the known ones", () => {
+    const error = unknownNodeError("dbb", ["api", "db"]);
+    expect(error).toBeInstanceOf(ToolError);
+    expect(error.message).toMatch(/No node with the id 'dbb'/);
+    expect(error.message).toMatch(/Did you mean 'db'\?/);
+    expect(error.message).toMatch(/Known nodes: api, db/);
+  });
+
+  it("does not guess when nothing is close, and says when the board has no nodes", () => {
+    expect(unknownNodeError("zzz", ["api"]).message).not.toMatch(/Did you mean/);
+    expect(unknownNodeError("zzz", []).message).toMatch(/Known nodes: none/);
   });
 });
