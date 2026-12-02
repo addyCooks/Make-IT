@@ -129,6 +129,32 @@ describe("the Make IT server", () => {
     expect(await readdir(folder)).toEqual([]);
   });
 
+  it("keeps every change when an agent sends several at once to the same board", async () => {
+    await client.callTool({
+      name: "create_board",
+      arguments: { path: "busy.makeit", nodes: [{ id: "hub", label: "Hub" }] },
+    });
+    const ids = Array.from({ length: 12 }, (_, i) => `n${i}`);
+    const results = await Promise.all(
+      ids.map((id) =>
+        client.callTool({
+          name: "add_nodes",
+          arguments: {
+            path: "busy.makeit",
+            nodes: [{ id, label: id }],
+            edges: [{ from: "hub", to: id }],
+          },
+        }),
+      ),
+    );
+    expect(results.every((result) => !result.isError)).toBe(true);
+    const described = text(
+      await client.callTool({ name: "describe_board", arguments: { path: "busy.makeit" } }),
+    );
+    for (const id of ids) expect(described, id).toContain(`- ${id} (box)`);
+    expect(described).toContain("13 components, 12 connections");
+  });
+
   it("refuses a tool that does not exist", async () => {
     expect((await attempt("delete_everything", {})).failed).toBe(true);
   });

@@ -21,6 +21,15 @@ export function createServer(access: FileAccess): McpServer {
     { name: SERVER_NAME, version: SERVER_VERSION },
     { instructions: INSTRUCTIONS },
   );
+  // A tool that edits a board reads the file, changes it and writes it back. An agent may send several calls at once, so
+  // the tools run one after the other: two calls on the same board can never overwrite each other's changes.
+  let previous: Promise<unknown> = Promise.resolve();
+  const oneAtATime = <T>(job: () => Promise<T>): Promise<T> => {
+    const result = previous.then(job);
+    previous = result.catch(() => undefined);
+    return result;
+  };
+
   for (const tool of TOOLS) {
     server.registerTool(
       tool.name,
@@ -35,13 +44,16 @@ export function createServer(access: FileAccess): McpServer {
           openWorldHint: false,
         },
       },
-      async (input: unknown) => {
-        try {
-          return { content: [{ type: "text" as const, text: await tool.execute(access, input) }] };
-        } catch (error) {
-          return errorResult(error);
-        }
-      },
+      (input: unknown) =>
+        oneAtATime(async () => {
+          try {
+            return {
+              content: [{ type: "text" as const, text: await tool.execute(access, input) }],
+            };
+          } catch (error) {
+            return errorResult(error);
+          }
+        }),
     );
   }
   return server;
