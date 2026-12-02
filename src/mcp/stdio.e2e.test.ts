@@ -16,8 +16,9 @@ import { readGraph } from "./graph/read";
 vi.setConfig({ testTimeout: 90_000, hookTimeout: 90_000 });
 
 const root = process.cwd();
-const tsx = join(root, "node_modules", "tsx", "dist", "cli.mjs");
-const cli = join(root, "src", "mcp", "cli.ts");
+// the program an MCP client is told to start: a small script that works from any folder (a desktop app starts it from
+// somewhere else, not from this project)
+const launcher = join(root, "scripts", "mcp.mjs");
 
 let base: string;
 let boards: string;
@@ -27,13 +28,14 @@ let stderrText = "";
 const protocolErrors: Error[] = [];
 
 beforeAll(async () => {
-  expect(existsSync(tsx), "tsx is installed").toBe(true);
+  expect(existsSync(launcher), "the launcher script exists").toBe(true);
   base = await mkdtemp(join(tmpdir(), "makeit-e2e-"));
   boards = join(base, "boards");
   await (await import("node:fs/promises")).mkdir(boards);
   transport = new StdioClientTransport({
     command: process.execPath,
-    args: [tsx, cli, boards],
+    args: [launcher, boards],
+    cwd: base,
     stderr: "pipe",
   });
   transport.stderr?.on("data", (chunk: Buffer) => (stderrText += chunk.toString()));
@@ -193,7 +195,11 @@ describe("the Make IT MCP server over stdio", () => {
 
 describe("starting the server from a terminal", () => {
   const run = (...args: string[]) =>
-    spawnSync(process.execPath, [tsx, cli, ...args], { encoding: "utf8", timeout: 60_000 });
+    spawnSync(process.execPath, [launcher, ...args], {
+      encoding: "utf8",
+      timeout: 60_000,
+      cwd: base,
+    });
 
   it("explains itself for --help, and exits normally", () => {
     const result = run("--help");
