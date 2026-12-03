@@ -415,6 +415,9 @@ test.describe("the person decides", () => {
     await expect(consent).toContainText("not");
     await expect(consent).toContainText("delete boards");
     await expect(consent).toContainText("127.0.0.1:39117");
+    await expect(consent).toContainText("Only allow apps you trust");
+    // Make IT has no screen for taking an app's access away yet, so the page must not promise one
+    await expect(consent).not.toContainText("removing the app");
     await context.close();
   });
 

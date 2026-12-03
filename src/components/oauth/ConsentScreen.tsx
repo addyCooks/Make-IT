@@ -73,8 +73,7 @@ function Ask({ state }: { state: Extract<ConsentState, { kind: "ask" }> }) {
         <p className="mb-4 text-xs text-zinc-600 dark:text-zinc-400">
           After you choose, you are sent back to{" "}
           <span className="font-medium">{state.returnsTo}</span>
-          {state.clientSite ? ` (${state.clientSite})` : ""}. Only allow apps you trust. You can
-          stop it any time by removing the app from your account.
+          {state.clientSite ? ` (${state.clientSite})` : ""}. Only allow apps you trust.
         </p>
         {failure ? (
           <p
