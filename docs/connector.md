@@ -4,10 +4,14 @@ This lets Claude (and coding agents) draw on **your saved boards** after you sig
 installs anything: a person adds one web address, signs in, and says "Allow". It is the hosted version of the
 [local MCP server](mcp.md), which works on `.makeit` files in a folder.
 
-> **Status.** The whole chain is tried end to end (`e2e/connector.spec.ts`: sign-in discovery, registration, the consent
-> page, tokens, the `/mcp` endpoint, the sync server, the database rules), but against a **pretend** copy of Supabase's
-> OAuth server. It has **not** been tried with a real Supabase project or the real Claude. [Section 4](#4-the-first-real-try-do-this-once)
-> says what to check the first time, and what to do if something differs.
+> **Status.** Tried for real on 3 December 2026 with **Claude Code**: sign-in through the Supabase project's OAuth server,
+> the connector shown as connected, `list_boards` returned the account's boards, and the website's log line for the call
+> had a filled-in `client`, so the database limits apply to the app's login. Before that, the whole chain was tried end to
+> end (`e2e/connector.spec.ts`: sign-in discovery, registration, the consent page, tokens, the `/mcp` endpoint, the sync
+> server, the database rules) against a **pretend** copy of Supabase's OAuth server.
+> **Not tried yet:** the Claude app (claude.ai or desktop), a second person's account, a viewer's board being refused, a
+> tool that changes a board, and the database limits being hit with the app's real login (only shown to apply).
+> [Section 4](#4-the-first-real-try-do-this-once) is the one-time setup and check, for anybody who runs their own copy.
 
 ## 1. Use it (for anybody with a Make IT account)
 
@@ -25,7 +29,8 @@ Claude opens the Make IT sign-in. Sign in, read what the app asks for, and choos
 claude mcp add --transport http make-it https://<the Make IT website>/mcp
 ```
 
-Then sign in when Claude Code asks (inside Claude Code the `/mcp` command shows the connector and starts the sign-in).
+Then sign in when Claude Code asks (inside Claude Code the `/mcp` command shows the connector and starts the sign-in). The
+connector is remembered for the folder you ran the command in; add `--scope user` to have it in every folder.
 
 **In another coding agent:** add a remote MCP server (Streamable HTTP, with OAuth sign-in) at the same address. How well each
 agent handles the sign-in differs; Claude Code is the one this was built and checked against.
@@ -78,13 +83,17 @@ Other safeguards:
 
 ## 4. The first real try (do this once)
 
-Things that only a real Supabase project and a real Claude can confirm. In this order:
+Things that only a real Supabase project and a real Claude can confirm. This was done once, on 3 December 2026, with Claude
+Code, and everything below held; anybody who runs their own copy of Make IT does it once too. In this order:
 
 1. **Apply the new database rules.** In Supabase, SQL editor: run `supabase/migrations/0003_connector_limits.sql`.
 2. **Turn on Supabase's OAuth server** (it is in beta, per Supabase's own docs): dashboard, Authentication, **OAuth Server**:
    enable it, set the **authorization path** to `/oauth/consent`, and allow **dynamic client registration** (Claude registers
    itself; in Supabase's config file this is `allow_dynamic_registration`). The project's **Site URL** must be the website
-   (it already is for sign-in), because the consent page lives there.
+   (it already is for sign-in), because the consent page lives there. Supabase asks you to confirm a warning when you
+   allow dynamic registration: anybody can then register an app on the project, and a bad one could pick a trustworthy-looking
+   name. That is why the consent page says to allow only apps you trust, and why the database limits what any app may do
+   (section 3). Apps that were registered show up in the dashboard under Authentication, **OAuth Apps**.
 3. **Check the website's settings** on Vercel: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SYNC_URL` (already set for the
    website). On Render, `ALLOWED_ORIGINS` must contain the website's address (the connector connects to the sync server from the
    website's address; if you reach the connector through another address, set `MCP_SITE_ORIGIN` to the one in `ALLOWED_ORIGINS`).
@@ -95,7 +104,9 @@ Things that only a real Supabase project and a real Claude can confirm. In this 
 6. **Check that the database rules apply.** In the website's logs (Vercel), each call writes a line like
    `{"event":"connector_call","tool":"list_boards","outcome":"ok","ms":412,"user":"5d2f6a1c","client":"..."}`.
    **`client` must be filled in.** If it is `null`, Supabase's login for the app has no `client_id`, the database rules do **not**
-   apply to it, and the connector must not be used until that is understood.
+   apply to it, and the connector must not be used until that is understood. (On 3 December 2026 it was filled in, and
+   Supabase's own user check accepted the app's login, so the change to check the login with public keys was not needed.)
+   Vercel's command line can read the line: `vercel logs --environment production --no-branch -q "connector_call"`.
 
 If something is different from what was assumed:
 
@@ -132,10 +143,12 @@ The code: `src/mcp/hosted/` (the endpoint, the sign-in check, the board store, t
 - There is no screen yet to see or remove the apps that were allowed (Supabase's dashboard lists them).
 - The rate limit is per running copy of the website (see section 3).
 - The tools do not move boxes, colour them or group them yet; new boxes go below what is there.
-- Supabase's OAuth server is in beta, and was not tried for real (see the status at the top).
+- Supabase's OAuth server is in beta, and was tried for real only with Claude Code (see the status at the top).
+- Dynamic registration is on, so anybody can register an app on the project (see section 4, step 2). The consent page and the
+  database limits are what contain that.
 
 ## 7. Next steps
 
 Joining a **live room** with a visible cursor so people see the agent work; tools that use **branches** (fork, merge); a screen
-to **remove** an app's access; a check of the login with Supabase's **public keys** if the first real try needs it; an exact
+to **remove** an app's access; trying it in the **Claude app** and with a second account; an exact
 (shared) rate limit; and a packaged way to run it somewhere other than the website.

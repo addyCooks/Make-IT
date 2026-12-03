@@ -201,9 +201,10 @@ is the stand-in's, not a real AI's.
   saved. Not tried: a real phone (the touch tests use a desktop browser that sends real touch events), Google sign-in
   (the button is shown, but Google is not set up), inviting a second account, and a real screen reader.
 - The paid "better interviewer" (a stronger AI for subscribers) is not built.
-- The connector was tried end to end against a pretend Supabase OAuth server, **not** against a real Supabase project or the real
-  Claude: the first real try is a short checklist in [docs/connector.md](docs/connector.md). It has no live-room cursor, no
-  branch tools, and no screen to remove an app's access yet.
+- The connector was tried for real on 3 December 2026 with Claude Code (sign-in, listing boards, and the check that the
+  database limits apply to the app's login). Not tried: the Claude app, a second account, and a tool that changes a board
+  ([docs/connector.md](docs/connector.md)). It has no live-room cursor, no branch tools, and no screen to remove an app's
+  access yet.
 - No licence has been chosen yet.
 - The full list of known issues is in [docs/PROGRESS.md](docs/PROGRESS.md).
 
