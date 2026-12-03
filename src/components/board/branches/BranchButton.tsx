@@ -110,7 +110,8 @@ export function BranchButton() {
         <div
           role="menu"
           data-testid="branch-menu"
-          className="motion-pop absolute top-12 left-0 z-30 w-72 origin-top-left rounded-xl border border-zinc-300 bg-white p-1.5 shadow-lg dark:border-zinc-700 dark:bg-zinc-900"
+          // on a phone the button is not at the left edge, so a menu hanging from it would run off the screen: it sits at the left edge instead
+          className="motion-pop absolute top-12 left-0 z-30 max-h-[calc(100dvh-4.5rem)] w-72 origin-top-left overflow-y-auto rounded-xl border border-zinc-300 bg-white p-1.5 shadow-lg max-sm:fixed max-sm:top-14 max-sm:left-2 max-sm:w-[calc(100vw-1rem)] max-sm:max-w-72 dark:border-zinc-700 dark:bg-zinc-900"
         >
           <p className="px-3 pt-1 pb-1 text-xs font-medium text-zinc-500 uppercase dark:text-zinc-400">
             Branches

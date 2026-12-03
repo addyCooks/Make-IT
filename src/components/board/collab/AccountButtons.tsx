@@ -11,7 +11,7 @@ import { useMessageStore } from "@/store/messageStore";
 import { useSceneStore } from "@/store/sceneStore";
 
 const buttonClass =
-  "flex h-10 items-center rounded-xl border border-zinc-300 bg-white/90 px-3 text-sm font-medium " +
+  "flex h-10 items-center rounded-xl border border-zinc-300 bg-white/90 px-3 text-sm font-medium whitespace-nowrap " +
   "text-zinc-700 shadow-sm backdrop-blur hover:bg-zinc-100 focus-visible:outline-2 " +
   "focus-visible:outline-indigo-500 disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900/90 " +
   "dark:text-zinc-200 dark:hover:bg-zinc-800";

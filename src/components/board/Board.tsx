@@ -98,8 +98,9 @@ export function Board({ saved }: { saved?: SavedBoard }) {
       {/*
         The buttons along the top share one row that wraps: on a phone it becomes two rows instead of the
         buttons lying on top of each other. The empty gaps between the buttons let touches through to the canvas.
+        The row is above the side panels (z-30, they are z-20), so that a menu that opens over a panel is on top of it.
       */}
-      <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-start gap-2 sm:inset-x-4 sm:top-4 [&>*]:pointer-events-auto">
+      <div className="pointer-events-none absolute inset-x-2 top-2 z-30 flex flex-wrap items-start gap-2 sm:inset-x-4 sm:top-4 [&>*]:pointer-events-auto">
         <div className="flex items-center gap-2">
           <Menu getScreenSize={getScreenSize} />
           <ThemeToggle />

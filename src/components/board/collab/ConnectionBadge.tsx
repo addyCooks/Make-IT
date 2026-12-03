@@ -39,7 +39,8 @@ export function ConnectionBadge() {
       className="flex h-10 items-center gap-2 rounded-xl border border-zinc-300 bg-white/90 px-3 text-sm text-zinc-700 shadow-sm backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-200"
     >
       <span className={`size-2.5 rounded-full ${DOT[status]}`} aria-hidden="true" />
-      {LABELS[status]}
+      {/* on a narrow phone the dot says it (and a screen reader still reads the word): the row has no room for more */}
+      <span className="max-[400px]:sr-only">{LABELS[status]}</span>
     </div>
   );
 }

@@ -12,7 +12,7 @@ export function CollabBar({ getScreenSize }: { getScreenSize: () => Size }) {
   const inRoom = useCollabStore((state) => state.roomId !== null);
 
   return (
-    <div className="ml-auto flex items-center gap-2">
+    <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
       {inRoom && <People />}
       {inRoom && <ConnectionBadge />}
       {inRoom && (
@@ -26,7 +26,7 @@ export function CollabBar({ getScreenSize }: { getScreenSize: () => Size }) {
             window.history.replaceState(null, "", "/board");
             window.location.reload();
           }}
-          className="h-10 rounded-xl border border-zinc-300 bg-white/90 px-3 text-sm text-zinc-700 shadow-sm backdrop-blur hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:bg-zinc-800"
+          className="h-10 rounded-xl border border-zinc-300 bg-white/90 px-3 text-sm whitespace-nowrap text-zinc-700 shadow-sm backdrop-blur hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-200 dark:hover:bg-zinc-800"
         >
           Leave
         </button>

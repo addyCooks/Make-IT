@@ -93,7 +93,7 @@ export function PropertiesPanel() {
         role="region"
         aria-label="Properties"
         data-testid="properties-panel"
-        className={`motion-slide-in absolute top-40 right-2 max-h-[calc(100%-18rem)] w-56 flex-col sm:top-20 sm:right-4 sm:flex sm:max-h-[calc(100%-9rem)] ${openOnPhone ? "flex" : "hidden"} gap-3 overflow-y-auto rounded-xl border border-zinc-300 bg-white/95 p-3 shadow-sm backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95`}
+        className={`motion-slide-in absolute top-40 right-2 max-h-[calc(100%-19rem)] w-56 flex-col sm:top-20 sm:right-4 sm:flex sm:max-h-[calc(100%-13rem)] xl:max-h-[calc(100%-9rem)] ${openOnPhone ? "flex" : "hidden"} gap-3 overflow-y-auto rounded-xl border border-zinc-300 bg-white/95 p-3 shadow-sm backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95`}
       >
         {summary.strokeColor !== undefined && (
           <ColorField
