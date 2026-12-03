@@ -26,21 +26,37 @@ describe("the landing page's content", () => {
   });
 
   describe("the links in the top bar", () => {
-    it("jump to the three features, and every one of them exists on the page", () => {
-      expect(NAV_LINKS.map((link) => link.href)).toEqual(
-        FEATURES.map((feature) => `#${feature.id}`),
-      );
+    it("jump to the three features and then the connector, and every one of them exists on the page", () => {
+      expect(NAV_LINKS.map((link) => link.href)).toEqual([
+        ...FEATURES.map((feature) => `#${feature.id}`),
+        "#connector",
+      ]);
       for (const link of NAV_LINKS) expect(link.label.length).toBeGreaterThan(3);
     });
   });
 
   describe("the smaller features", () => {
-    it("are six cards, each on a different pastel colour", () => {
-      expect(ALSO).toHaveLength(6);
-      expect(ALSO.map((card) => card.color)).toEqual([...PASTEL_NAMES]);
+    it("are twelve cards, going round the six pastel colours twice in the palette's order", () => {
+      expect(ALSO).toHaveLength(12);
+      expect(ALSO.map((card) => card.color)).toEqual([...PASTEL_NAMES, ...PASTEL_NAMES]);
       for (const card of ALSO) {
         expect(card.title.length).toBeGreaterThan(3);
         expect(card.text.length).toBeGreaterThan(30);
+      }
+      expect(new Set(ALSO.map((card) => card.title)).size).toBe(ALSO.length);
+    });
+
+    it("cover what the project has that the three big cards do not: notes, export, saved boards and interviews, editing and the local server", () => {
+      const titles = ALSO.map((card) => card.title);
+      for (const title of [
+        "Sticky notes",
+        "Export and open",
+        "Saved boards",
+        "Practice history",
+        "Edit like a pro",
+        "Files in a folder",
+      ]) {
+        expect(titles).toContain(title);
       }
     });
   });

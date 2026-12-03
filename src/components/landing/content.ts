@@ -66,6 +66,7 @@ export const NAV_LINKS = [
   { label: "Practice interviews", href: "#interview" },
   { label: "Diagram to code", href: "#code" },
   { label: "Branches", href: "#branches" },
+  { label: "AI connector", href: "#connector" },
 ];
 
 export interface AlsoCard {
@@ -104,6 +105,36 @@ export const ALSO: AlsoCard[] = [
   {
     title: "For everybody",
     text: "Keyboard shortcuts (press ?), screen reader names, and a dark theme.",
+    color: "orange",
+  },
+  {
+    title: "Sticky notes",
+    text: "Coloured, slightly tilted notes whose words shrink to fit, for the ideas that are not shapes.",
+    color: "yellow",
+  },
+  {
+    title: "Export and open",
+    text: "Save a drawing as a PNG, an SVG or a .makeit file, and open a .makeit file again later.",
+    color: "pink",
+  },
+  {
+    title: "Saved boards",
+    text: "My boards keeps every board in your account, to open again from anywhere you sign in.",
+    color: "blue",
+  },
+  {
+    title: "Practice history",
+    text: "My practice interviews lists each one you finished, with its score, the chat and the board as the AI saw it.",
+    color: "green",
+  },
+  {
+    title: "Edit like a pro",
+    text: "Select, move, resize, rotate and group shapes, work in layers, copy and paste, undo and redo.",
+    color: "purple",
+  },
+  {
+    title: "Files in a folder",
+    text: "A local MCP server lets an AI agent draw on .makeit files on your computer: no account, no network.",
     color: "orange",
   },
 ];

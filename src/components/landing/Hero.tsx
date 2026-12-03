@@ -43,7 +43,7 @@ export function Hero() {
           className="motion-rise max-w-xl text-lg text-zinc-600 dark:text-zinc-300"
         >
           A hand-drawn whiteboard for developers. Practise system design interviews with an AI, turn
-          diagrams into code, and branch your board like Git.
+          diagrams into code, branch your board like Git, and let Claude draw on it.
         </p>
         <div
           style={delayed(380)}

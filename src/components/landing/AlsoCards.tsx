@@ -2,7 +2,7 @@ import { NOTE_INK, PASTEL_COLORS } from "@/lib/style/palette";
 import { ALSO } from "./content";
 import { liftOnHover } from "./motion";
 
-/** The smaller features as six pastel cards, like a wall of sticky notes. */
+/** The smaller features as pastel cards, like a wall of sticky notes. */
 export function AlsoCards() {
   return (
     <section
@@ -11,7 +11,7 @@ export function AlsoCards() {
       className="mx-auto w-full max-w-6xl scroll-mt-28 px-4 py-16 sm:px-6"
     >
       <h2 id="also" className="text-3xl font-bold tracking-tight sm:text-4xl">
-        And it is a good whiteboard
+        And a lot more
       </h2>
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {ALSO.map((card) => (

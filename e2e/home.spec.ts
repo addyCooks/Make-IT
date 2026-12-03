@@ -136,6 +136,7 @@ test("the top bar has the logo, a link to each feature, and the buttons to open 
     ["Practice interviews", "#interview"],
     ["Diagram to code", "#code"],
     ["Branches", "#branches"],
+    ["AI connector", "#connector"],
   ]) {
     await expect(bar.getByRole("link", { name })).toHaveAttribute("href", hash);
   }
@@ -214,15 +215,68 @@ test("the three features are white rounded cards with a coloured tag", async ({ 
   expect(tags.size).toBe(3);
 });
 
-test("six smaller features sit on six different pastel cards", async ({ page }) => {
+test("twelve smaller features sit on pastel cards in six different colours", async ({ page }) => {
   await page.goto("/");
   const cards = page.getByTestId("also-card");
-  await expect(cards).toHaveCount(6);
+  await expect(cards).toHaveCount(12);
   const colours = await cards.evaluateAll((items) =>
     items.map((item) => getComputedStyle(item).backgroundColor),
   );
   expect(new Set(colours).size).toBe(6);
   await expect(page.getByTestId("also-card").first()).toContainText("Hand-drawn look");
+  for (const title of ["Sticky notes", "Export and open", "Saved boards", "Practice history"]) {
+    await expect(
+      page.getByTestId("also-card").getByRole("heading", { name: title, exact: true }),
+    ).toHaveCount(1);
+  }
+});
+
+test("the landing page has a section about the AI connector: the address, three steps and the ten tools", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const section = page.getByTestId("connector");
+  await section.scrollIntoViewIfNeeded();
+  await expect(section).toBeVisible();
+  await expect(section.getByRole("heading", { level: 2 })).toHaveText(
+    "Let Claude draw on your boards",
+  );
+  // the address to paste is this website's own address followed by /mcp, with a button to copy it
+  const address = section.getByTestId("connector-address");
+  const origin = new URL(page.url()).origin;
+  await expect(address).toHaveText(`${origin}/mcp`);
+  await expect(section.getByTestId("connector-copy")).toBeVisible();
+  // three steps, in order, and the ten tools the connector really has
+  await expect(section.getByTestId("connector-step")).toHaveCount(3);
+  await expect(section.getByTestId("connector-tool")).toHaveCount(10);
+  await expect(section.getByTestId("connector-tool").first()).toContainText("List your boards");
+  await expect(section).toContainText("never delete boards");
+  // it is a white rounded card like the three big features
+  const radius = await section.evaluate((element) =>
+    Number.parseFloat(getComputedStyle(element).borderTopLeftRadius),
+  );
+  expect(radius).toBeGreaterThanOrEqual(24);
+});
+
+test("the copy button says it copied the connector's address", async ({ context, page }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  const section = page.getByTestId("connector");
+  await section.scrollIntoViewIfNeeded();
+  await section.getByTestId("connector-copy").click();
+  await expect(section.getByTestId("connector-copy")).toContainText("Copied");
+  const origin = new URL(page.url()).origin;
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${origin}/mcp`);
+});
+
+test("the top bar's AI connector link jumps to the connector section", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("navigation", { name: "Main" })
+    .getByRole("link", { name: "AI connector" })
+    .click();
+  await expect(page).toHaveURL(/#connector$/);
+  await expect(page.locator("#connector")).toBeInViewport();
 });
 
 test("on a phone only a few shapes float, the top bar still fits, and the page is in one column", async ({
