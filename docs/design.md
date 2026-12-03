@@ -137,6 +137,20 @@ Things ease, pop and float instead of jumping, and **none of it moves for someon
 - **The landing pictures.** The three animations and their still posters in `public/landing/` were taken again with the new
   look (`npm run media:capture`, then `python scripts/media/make_gifs.py`).
 
+## My boards wears the landing page's look
+
+"My boards" (`BoardsDashboard`) was plain grey rows and small rectangular buttons; it now looks like a sibling of the landing
+page, not a copy. It has the same floating pill bar (`DashboardBar`: the logo, who is signed in, Sign out and a pill-shaped
+"New board"), the dotted page (`.bg-dots`, as its own layer), a big heading with an indigo accent and a pastel count tag, a
+welcome line, and the two quiet links (the board on this computer, the practice interviews) as outlined pills. Each board
+(`BoardCard`) is a white rounded card with a pastel role tag (owner purple, editor blue, viewer yellow), arrives with a short
+stagger and lifts under the pointer (both only when motion is allowed). While the boards load there are pulsing pale cards, and
+with no boards there is a friendly card with floating shapes and a "Make your first board" button (`DashboardStates`).
+The words and colours that depend on the data are small pure functions in `src/lib/boards/dashboardLook.ts` (with tests).
+`e2e/dashboard-look.spec.ts` checks the look in a real browser (bar, dots, heading size, pill buttons, pastel tag, the lift, the
+empty state, and no sideways scrolling on a phone); `e2e/contrast.spec.ts` now also checks the signed-in page in both themes.
+The sign-in panel shown to somebody signed out still has the older look.
+
 ## What comes next
 
 Nothing is planned. The design refresh (Phases 13 to 18) is finished; see "Known issues" in docs/PROGRESS.md for what is left.

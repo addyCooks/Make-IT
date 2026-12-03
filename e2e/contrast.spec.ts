@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createUser, signInAs } from "./support/accounts";
 
 // A contrast audit of what is really on the screen (Phase 18). For every piece of visible text it works out the
 // colour the browser draws it in and the colour of whatever is behind it (layers that are partly see-through are mixed
@@ -220,6 +221,25 @@ const SCENES: { name: string; show: (page: Page) => Promise<void> }[] = [
     },
   },
   { name: "my boards (signed out)", show: (page) => page.goto("/boards").then(() => undefined) },
+  {
+    name: "my boards (signed in, no boards)",
+    show: async (page) => {
+      await signInAs(page.context(), await createUser("Ada Lovelace"));
+      await page.goto("/boards");
+      await expect(page.getByTestId("no-boards")).toBeVisible();
+    },
+  },
+  {
+    name: "my boards (signed in, with a board)",
+    show: async (page) => {
+      await signInAs(page.context(), await createUser("Grace Hopper"));
+      await page.goto("/boards");
+      await page.getByTestId("new-board").click();
+      await expect(page).toHaveURL(/\/boards\/[0-9a-f-]{36}/);
+      await page.goto("/boards");
+      await expect(page.getByTestId("board-card")).toHaveCount(1);
+    },
+  },
   {
     name: "my interviews (signed out)",
     show: (page) => page.goto("/interviews").then(() => undefined),

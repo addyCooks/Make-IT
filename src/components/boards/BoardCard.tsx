@@ -2,17 +2,29 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { delayed, liftOnHover } from "@/components/landing/motion";
 import type { BoardSummary } from "@/lib/boards/api";
+import { roleTint, staggerDelay } from "@/lib/boards/dashboardLook";
 import { can, roleLabel } from "@/lib/boards/permissions";
 import { formatLastEdited } from "@/lib/boards/time";
+import { NOTE_INK, PASTEL_COLORS } from "@/lib/style/palette";
 
-/** One board on the dashboard: its picture, name (rename in place), role, last change and a delete button. */
+const quietButton =
+  "rounded-full px-3 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-indigo-500";
+
+/**
+ * One board on the dashboard, as a white rounded card like the landing page's: its picture, name (rename in place),
+ * a pastel tag for the role, the last change and, for the owner, rename and delete. It lifts when the pointer is on it.
+ */
 export function BoardCard({
   board,
+  index = 0,
   onRename,
   onDelete,
 }: {
   board: BoardSummary;
+  /** Where it is in the list: the cards arrive one after another. */
+  index?: number;
   onRename: (name: string) => Promise<void>;
   onDelete: () => void;
 }) {
@@ -37,13 +49,14 @@ export function BoardCard({
       data-testid="board-card"
       data-board-id={board.id}
       data-board-name={board.name}
-      className="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900"
+      style={delayed(staggerDelay(index))}
+      className={`motion-rise ${liftOnHover} flex flex-col overflow-hidden rounded-3xl border border-zinc-200 bg-white p-3 shadow-md dark:border-zinc-800 dark:bg-zinc-900`}
     >
       <Link
         href={`/boards/${board.id}`}
         data-testid="board-open"
         aria-label={`Open ${board.name}`}
-        className="block aspect-[16/10] bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:bg-zinc-800"
+        className="block aspect-[16/10] overflow-hidden rounded-2xl bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:bg-zinc-800"
       >
         {board.thumbnail ? (
           <div
@@ -58,7 +71,7 @@ export function BoardCard({
           </div>
         )}
       </Link>
-      <div className="flex flex-col gap-1 p-3">
+      <div className="flex flex-col gap-2 px-2 pt-3 pb-1">
         {editing ? (
           <input
             autoFocus
@@ -72,11 +85,11 @@ export function BoardCard({
               if (event.key === "Enter") void finish(true);
               if (event.key === "Escape") void finish(false);
             }}
-            className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm font-medium text-zinc-900 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-50"
+            className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-base font-semibold text-zinc-900 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-50"
           />
         ) : (
           <h2
-            className="truncate text-sm font-semibold text-zinc-900 dark:text-zinc-50"
+            className="truncate text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-50"
             title={board.name}
           >
             {board.name}
@@ -85,7 +98,8 @@ export function BoardCard({
         <p className="flex items-center gap-2 text-xs text-zinc-600 dark:text-zinc-300">
           <span
             data-testid="board-role"
-            className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium dark:bg-zinc-800"
+            className="rounded-full px-3 py-1 font-semibold"
+            style={{ backgroundColor: PASTEL_COLORS[roleTint(board.role)], color: NOTE_INK }}
           >
             {roleLabel(board.role)}
           </span>
@@ -99,7 +113,7 @@ export function BoardCard({
           </p>
         )}
         {isOwner && (
-          <div className="mt-1 flex gap-2">
+          <div className="mt-1 flex gap-1 border-t border-zinc-100 pt-2 dark:border-zinc-800">
             <button
               type="button"
               data-testid="board-rename"
@@ -107,7 +121,7 @@ export function BoardCard({
                 setDraft(board.name);
                 setEditing(true);
               }}
-              className="rounded-md px-2 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              className={`${quietButton} text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800`}
             >
               Rename
             </button>
@@ -115,7 +129,7 @@ export function BoardCard({
               type="button"
               data-testid="board-delete"
               onClick={onDelete}
-              className="rounded-md px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500 dark:text-red-300 dark:hover:bg-red-950"
+              className={`${quietButton} text-red-700 hover:bg-red-50 focus-visible:outline-red-500 dark:text-red-300 dark:hover:bg-red-950`}
             >
               Delete
             </button>

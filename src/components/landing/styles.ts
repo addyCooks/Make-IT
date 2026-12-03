@@ -8,5 +8,11 @@ export const primaryPill = `${base} bg-indigo-600 px-6 py-3 text-white shadow-[0
 /** A quieter button: white with a thin edge. */
 export const secondaryPill = `${base} border border-zinc-300 bg-white px-6 py-3 text-zinc-800 shadow-sm hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800`;
 
+/** The small indigo button, for the top bar of the boards page. */
+export const smallPrimaryPill = `${base} bg-indigo-600 px-4 py-2 text-white shadow-[0_8px_20px_-8px_rgb(79_70_229/0.6)] hover:bg-indigo-500`;
+
+/** A small button with a thin edge, for quieter choices next to it. */
+export const smallOutlinePill = `${base} border border-zinc-300 bg-white/70 px-4 py-2 text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-100 dark:hover:bg-zinc-800`;
+
 /** The small dark button in the top bar. */
 export const barPill = `${base} bg-zinc-900 px-4 py-2 text-white hover:bg-zinc-700 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200`;

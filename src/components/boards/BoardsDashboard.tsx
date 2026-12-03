@@ -2,11 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { delayed } from "@/components/landing/motion";
+import { smallOutlinePill } from "@/components/landing/styles";
 import { friendlyMessage, type BoardSummary, type BoardsApi } from "@/lib/boards/api";
+import { boardCountLabel, firstName } from "@/lib/boards/dashboardLook";
+import { NOTE_INK, PASTEL_COLORS } from "@/lib/style/palette";
 import { useAuthStore, type AuthUser } from "@/store/authStore";
 import { AuthGate } from "./AuthGate";
 import { BoardCard } from "./BoardCard";
 import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
+import { DashboardBar } from "./DashboardBar";
+import { BoardsSkeleton, NoBoards } from "./DashboardStates";
 
 function Dashboard({ user, api }: { user: AuthUser; api: BoardsApi }) {
   const router = useRouter();
@@ -78,80 +84,87 @@ function Dashboard({ user, api }: { user: AuthUser; api: BoardsApi }) {
   };
 
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
-      <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6">
-        <h1 className="text-2xl font-semibold">My boards</h1>
-        <div className="flex items-center gap-3 text-sm">
-          <a
-            href="/board"
-            className="rounded-lg px-3 py-2 font-medium text-zinc-700 hover:bg-zinc-200 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            My board on this computer
-          </a>
-          <a
-            href="/interviews"
-            data-testid="my-interviews-link"
-            className="rounded-lg px-3 py-2 font-medium text-zinc-700 hover:bg-zinc-200 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            My practice interviews
-          </a>
-          <span data-testid="signed-in-as" className="text-zinc-600 dark:text-zinc-300">
-            {user.name}
-          </span>
-          <button
-            type="button"
-            data-testid="sign-out"
-            onClick={() => void signOut()}
-            className="rounded-lg border border-zinc-300 px-3 py-2 font-medium hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-zinc-600 dark:hover:bg-zinc-800"
-          >
-            Sign out
-          </button>
-          <button
-            type="button"
-            data-testid="new-board"
-            disabled={creating}
-            onClick={() => void create()}
-            className="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-500 disabled:opacity-60"
-          >
-            {creating ? "Creating…" : "New board"}
-          </button>
-        </div>
-      </header>
+    <main className="relative min-h-screen overflow-x-clip text-zinc-900 dark:text-zinc-50">
+      {/* the dots of the landing page's top section, as their own layer that fades out towards the bottom */}
+      <div
+        data-testid="dashboard-dots"
+        aria-hidden="true"
+        className="bg-dots pointer-events-none absolute inset-x-0 top-0 h-[30rem]"
+      />
+      <div className="relative">
+        <DashboardBar
+          name={user.name}
+          creating={creating}
+          onCreate={() => void create()}
+          onSignOut={() => void signOut()}
+        />
 
-      <section className="mx-auto max-w-5xl px-4 pb-16">
-        {problem && (
-          <p
-            role="alert"
-            data-testid="dashboard-problem"
-            className="mb-4 text-sm text-red-700 dark:text-red-300"
-          >
-            {problem}
-          </p>
-        )}
-        {boards === null ? (
-          <p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">
-            Loading your boards…
-          </p>
-        ) : boards.length === 0 ? (
-          <p
-            data-testid="no-boards"
-            className="rounded-2xl border border-dashed border-zinc-300 p-10 text-center text-sm text-zinc-600 dark:border-zinc-600 dark:text-zinc-300"
-          >
-            You have no boards yet. Make one with “New board”, or open a link somebody sent you.
-          </p>
-        ) : (
-          <ul data-testid="board-list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {boards.map((board) => (
-              <BoardCard
-                key={board.id}
-                board={board}
-                onRename={(name) => rename(board, name)}
-                onDelete={() => setDeleting({ board, busy: false, error: null })}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
+        <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+          <header className="pt-12 pb-10 sm:pt-16">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <h1
+                style={delayed(60)}
+                className="motion-rise text-5xl leading-[1.05] font-bold tracking-tight sm:text-6xl"
+              >
+                My <span className="text-indigo-600 dark:text-indigo-400">boards</span>
+              </h1>
+              {boards && (
+                <span
+                  data-testid="board-count"
+                  className="motion-pop rounded-full px-4 py-1.5 text-sm font-semibold"
+                  style={{ backgroundColor: PASTEL_COLORS.yellow, color: NOTE_INK }}
+                >
+                  {boardCountLabel(boards.length)}
+                </span>
+              )}
+            </div>
+            <p
+              data-testid="dashboard-welcome"
+              style={delayed(180)}
+              className="motion-rise mt-4 max-w-xl text-lg text-zinc-600 dark:text-zinc-300"
+            >
+              Welcome back, {firstName(user.name)}. Everything you have drawn is saved here.
+            </p>
+            <div style={delayed(300)} className="motion-rise mt-6 flex flex-wrap gap-3">
+              <a href="/board" className={smallOutlinePill}>
+                My board on this computer
+              </a>
+              <a href="/interviews" data-testid="my-interviews-link" className={smallOutlinePill}>
+                My practice interviews
+              </a>
+            </div>
+          </header>
+
+          <section aria-label="Your boards">
+            {problem && (
+              <p
+                role="alert"
+                data-testid="dashboard-problem"
+                className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+              >
+                {problem}
+              </p>
+            )}
+            {boards === null ? (
+              <BoardsSkeleton />
+            ) : boards.length === 0 ? (
+              <NoBoards creating={creating} onCreate={() => void create()} />
+            ) : (
+              <ul data-testid="board-list" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {boards.map((board, index) => (
+                  <BoardCard
+                    key={board.id}
+                    board={board}
+                    index={index}
+                    onRename={(name) => rename(board, name)}
+                    onDelete={() => setDeleting({ board, busy: false, error: null })}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
 
       {deleting && (
         <ConfirmDeleteDialog
