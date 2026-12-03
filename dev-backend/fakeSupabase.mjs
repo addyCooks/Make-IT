@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import http from "node:http";
 import { handleFakeGroq } from "./fakeGroq.mjs";
+import { createFakeOAuth } from "./fakeOAuth.mjs";
 
 /**
  * A stand-in for the small part of Supabase that Make IT uses, for trying accounts without a Supabase
@@ -60,9 +61,13 @@ export function createFakeSupabase({
   port = 54399,
   serviceKey = "fake-service-key",
   anonKey = "fake-anon-key",
+  /** The website, where the connector's consent page is (see fakeOAuth.mjs). */
+  siteUrl = "http://localhost:3000",
 } = {}) {
   /** @type {Map<string, any>} */ const users = new Map();
   /** @type {Map<string, string>} */ const tokens = new Map(); // access token -> user id
+  /** Logins that were given to an app through the OAuth flow: access token -> the app (client_id). */
+  /** @type {Map<string, string>} */ const appTokens = new Map();
   /** @type {Map<string, string>} */ const refreshTokens = new Map();
   /** @type {Map<string, { userId: string, challenge: string }>} */ const codes = new Map();
   /** @type {Map<string, any>} */ const boards = new Map();
@@ -86,7 +91,8 @@ export function createFakeSupabase({
     return user;
   }
 
-  function makeSession(user) {
+  /** A login for a person. `clientId` makes it one that was given to an app, with the extra claim the real OAuth server adds. */
+  function makeSession(user, clientId = null) {
     const expiresIn = 3600;
     const header = base64url(JSON.stringify({ alg: "HS256", typ: "JWT" }));
     const payload = base64url(
@@ -95,11 +101,13 @@ export function createFakeSupabase({
         role: "authenticated",
         aud: "authenticated",
         exp: Math.floor(Date.now() / 1000) + expiresIn,
+        ...(clientId ? { client_id: clientId } : {}),
       }),
     );
     const accessToken = `${header}.${payload}.${base64url(crypto.randomBytes(16))}`;
     const refreshToken = base64url(crypto.randomBytes(12));
     tokens.set(accessToken, user.id);
+    if (clientId) appTokens.set(accessToken, clientId);
     refreshTokens.set(refreshToken, user.id);
     return {
       access_token: accessToken,
@@ -254,6 +262,17 @@ export function createFakeSupabase({
     if (parts[0] === "rpc") return rpc(res, parts[1], body, caller);
     const table = parts[0];
     const method = req.method;
+
+    // What a login that was given to an app (the connector) may not do: the same as supabase/migrations/0003_connector_limits.sql.
+    // Sees and makes boards and sees who is on them; can not see invites or interviews, make anything else, or change or
+    // delete anything (a change that "matches no rows" is how row level security answers).
+    if (caller.kind === "user" && caller.clientId) {
+      if (method === "GET" && (table === "board_invites" || table === "interviews")) {
+        return answerRows(res, req, []);
+      }
+      if (method === "POST" && table !== "boards") throw policy(table);
+      if (method === "PATCH" || method === "DELETE") return answerRows(res, req, []);
+    }
 
     if (method === "GET") {
       let rows = applyFilters(selectable(table, caller), params);
@@ -575,6 +594,28 @@ export function createFakeSupabase({
     throw new HttpError(400, "unsupported_grant_type", "unsupported grant type");
   }
 
+  /**
+   * Who a request's login belongs to. A login that was given to an app (the connector) says which app, like the real one.
+   * @returns {{ kind: "service" } | { kind: "user", id: string, clientId: string | null } | { kind: "anon" }}
+   */
+  function callerOf(req) {
+    const bearer = (req.headers.authorization ?? "").toString().replace(/^Bearer /, "");
+    if (bearer === serviceKey) return { kind: "service" };
+    if (tokens.has(bearer)) {
+      return { kind: "user", id: tokens.get(bearer), clientId: appTokens.get(bearer) ?? null };
+    }
+    return { kind: "anon" };
+  }
+
+  const oauth = createFakeOAuth({
+    siteUrl,
+    users,
+    issueSession: (user, clientId) => makeSession(user, clientId),
+    callerOf,
+    HttpError,
+    send,
+  });
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url ?? "/", "http://fake.local");
@@ -588,7 +629,12 @@ export function createFakeSupabase({
         const chunks = [];
         for await (const chunk of req) chunks.push(chunk);
         const text = Buffer.concat(chunks).toString("utf8");
-        body = text ? JSON.parse(text) : null;
+        // the OAuth token endpoint takes a form, like the real one; everything else here is JSON
+        body = !text
+          ? null
+          : /x-www-form-urlencoded/i.test(String(req.headers["content-type"] ?? ""))
+            ? Object.fromEntries(new URLSearchParams(text))
+            : JSON.parse(text);
       }
 
       // helpers for the tests and for trying things by hand
@@ -616,6 +662,9 @@ export function createFakeSupabase({
       // the pretend Groq for the interview tests (see fakeGroq.mjs)
       if (handleFakeGroq(req, res, url, body, send)) return;
 
+      // the OAuth server of the connector (discovery, registration, authorization, consent, tokens)
+      if (oauth.handle(req, res, url, body, `http://${req.headers.host ?? "localhost"}`)) return;
+
       if (url.pathname === "/auth/v1/authorize") return authorizePage(res, url);
       if (url.pathname === "/auth/v1/authorize/complete") return authorizeComplete(res, url);
       if (url.pathname === "/auth/v1/token") return tokenEndpoint(res, url, body);
@@ -623,14 +672,7 @@ export function createFakeSupabase({
       const key = (req.headers.apikey ?? "").toString();
       if (key !== anonKey && key !== serviceKey)
         throw new HttpError(401, "", "No API key found in request");
-      const bearer = (req.headers.authorization ?? "").toString().replace(/^Bearer /, "");
-      /** @type {{ kind: "service" } | { kind: "user", id: string } | { kind: "anon" }} */
-      const caller =
-        bearer === serviceKey
-          ? { kind: "service" }
-          : tokens.has(bearer)
-            ? { kind: "user", id: tokens.get(bearer) }
-            : { kind: "anon" };
+      const caller = callerOf(req);
 
       if (url.pathname === "/auth/v1/user") {
         if (caller.kind !== "user") throw new HttpError(401, "bad_jwt", "invalid JWT");

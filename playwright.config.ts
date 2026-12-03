@@ -38,6 +38,8 @@ export default defineConfig({
       env: {
         FAKE_SUPABASE_PORT: String(FAKE_SUPABASE_PORT),
         SUPABASE_SERVICE_ROLE_KEY: FAKE_SERVICE_KEY,
+        // where the pretend OAuth server sends people to allow an app (the connector's consent page)
+        FAKE_SITE_URL: `http://localhost:${PORT}`,
       },
     },
     {
