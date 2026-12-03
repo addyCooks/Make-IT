@@ -674,6 +674,13 @@ export function createFakeSupabase({
         throw new HttpError(401, "", "No API key found in request");
       const caller = callerOf(req);
 
+      // which sign-in providers are switched on (the real one answers the same way; the sign-in page asks it)
+      if (url.pathname === "/auth/v1/settings") {
+        return send(res, 200, {
+          external: { github: true, google: true, email: false },
+          disable_signup: false,
+        });
+      }
       if (url.pathname === "/auth/v1/user") {
         if (caller.kind !== "user") throw new HttpError(401, "bad_jwt", "invalid JWT");
         const user = users.get(caller.id);

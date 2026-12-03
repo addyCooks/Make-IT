@@ -29,8 +29,8 @@ Everything below is deployed and was tried on the live site https://make-it-moch
   Supabase and is there after a reload. The first build failed because `npm ci` does not work on Render (see step 2).
 - **Groq**: the key is on Vercel, and the interviewer asked a question and scored the interview.
 
-Not tried yet: Google sign-in (the button is shown, but Google is not set up), inviting a second account, and a real
-phone.
+Not tried yet: Google sign-in (Google is not switched on in Supabase yet, so the sign-in page shows only GitHub until it
+is; see step 1.3 for the Google steps), inviting a second account, and a real phone.
 
 ## 0. Before you start
 
@@ -58,8 +58,21 @@ Vercel; the app hides its sign-in buttons when they are empty.
    app" at the provider and paste its client id and secret into Supabase, then press **Save**. The provider asks for a
    callback address; Supabase shows it: `https://<your-project>.supabase.co/auth/v1/callback`. For GitHub: **Settings >
    Developer settings > OAuth Apps > New OAuth App**, the homepage is the website's address (step 3 below), the callback
-   is the address above, then **Generate a new client secret** (it is shown only once). The app offers both buttons on
-   its sign-in page; a provider you did not set up fails when pressed.
+   is the address above, then **Generate a new client secret** (it is shown only once). The sign-in page asks Supabase
+   which providers are switched on and shows only those, so a provider you did not set up has no button (and nobody lands
+   on an error page). Switch a provider on in Supabase and its button appears by itself, with no new deploy.
+   For **Google**, in [console.cloud.google.com](https://console.cloud.google.com) (the secret is typed only into
+   Supabase, never into a chat or a file):
+   1. Make or pick a project, then **Google Auth Platform** (or **APIs & Services > OAuth consent screen**): app name
+      "Make IT", your email as the support and developer contact, audience **External**. Make IT asks only for the basic
+      scopes (email and profile), so Google does not need to verify it. While the app's status is "Testing" only the
+      test users you list can sign in; press **Publish app** to let everybody in.
+   2. **Clients > Create client**, type **Web application**. **Authorised JavaScript origins**: the website's address
+      (`https://make-it-mocha.vercel.app`). **Authorised redirect URIs**: Supabase's callback address from above
+      (`https://<your-project>.supabase.co/auth/v1/callback`). Create it, then copy the **client ID** and the **client
+      secret**.
+   3. In Supabase: **Authentication > Sign In / Providers > Google**, switch it on, paste the client ID and the client
+      secret, **Save**. Then open the sign-in page: "Continue with Google" is there.
 4. **Project Settings > API Keys**: copy three things for later:
    - the **Project URL** (goes to Vercel as `NEXT_PUBLIC_SUPABASE_URL` and to Render as `SUPABASE_URL`),
    - the **publishable key** (starts with `sb_publishable_`; goes to Vercel as `NEXT_PUBLIC_SUPABASE_ANON_KEY`; the

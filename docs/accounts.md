@@ -58,7 +58,8 @@ You do this once; I could not do it for you.
    the Supabase CLI: `supabase link`, `supabase db push`).
 2. **Authentication > Providers**: switch on **GitHub** and **Google**. For each you make an "OAuth app" at the provider
    and paste its client id and secret into Supabase; the provider asks for a callback address, which is
-   `https://<your-project>.supabase.co/auth/v1/callback` (Supabase shows it).
+   `https://<your-project>.supabase.co/auth/v1/callback` (Supabase shows it). The sign-in page only shows the providers that are
+   switched on, so a provider you skip has no button; step by step for Google: [docs/deploy.md](deploy.md), step 1.3.
 3. **Authentication > URL configuration**: set the **Site URL** to your website and add these **Redirect URLs**:
    `https://<your-website>/auth/callback` and, for development, `http://localhost:3000/auth/callback`.
 4. **The website** (`.env.local` on your computer, and Environment Variables on Vercel): `NEXT_PUBLIC_SUPABASE_URL` and

@@ -5,7 +5,7 @@ import type { BoardsApi } from "@/lib/boards/api";
 import { useAuthStore, type AuthUser } from "@/store/authStore";
 import { LoadingScreen } from "@/components/loader/LoadingScreen";
 import { AuthScreen } from "./AuthScreen";
-import { SignInPanel } from "./SignInPanel";
+import { SignInScreen } from "./SignInScreen";
 import { useAuthBoot, useBoardsApi } from "./useAuth";
 
 /**
@@ -48,11 +48,7 @@ export function AuthGate({
     );
   }
   if (status === "signedOut" || !user) {
-    return (
-      <AuthScreen>
-        <SignInPanel next={next} title={title} />
-      </AuthScreen>
-    );
+    return <SignInScreen next={next} title={title ?? "Sign in to continue"} />;
   }
   return <>{children({ user, api })}</>;
 }

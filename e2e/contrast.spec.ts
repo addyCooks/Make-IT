@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { createUser, signInAs } from "./support/accounts";
+import { reachConsent } from "./support/consent";
 
 // A contrast audit of what is really on the screen (Phase 18). For every piece of visible text it works out the
 // colour the browser draws it in and the colour of whatever is behind it (layers that are partly see-through are mixed
@@ -243,6 +244,10 @@ const SCENES: { name: string; show: (page: Page) => Promise<void> }[] = [
   {
     name: "my interviews (signed out)",
     show: (page) => page.goto("/interviews").then(() => undefined),
+  },
+  {
+    name: "the connector's Allow page",
+    show: (page) => reachConsent(page, "Ada Contrast"),
   },
 ];
 

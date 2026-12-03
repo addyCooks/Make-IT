@@ -162,10 +162,27 @@ card with floating shapes and a "Start a practice interview" button (`Interviews
 data are in `src/lib/interviews/interviewsLook.ts` (with tests); `e2e/interviews-look.spec.ts` checks it in a real browser, on a
 phone too.
 
-The sign-in card that signed-out people see on "My boards" and "My practice interviews" (and on a board link, an invite link and
-the connector's consent page, which all go through `AuthGate`) is a rounded card with pill buttons on the dotted page with the
-logo on top (`AuthScreen`, `SignInPanel`). The small error pages (an invite that did not work, a sign-in that did not finish,
-the consent page's own messages) keep their plainer look.
+The sign-in page and the connector's Allow page have their own section below. The small error pages (an invite that did not
+work, a sign-in that did not finish) keep their plainer look.
+
+## The sign-in page and the connector's Allow page
+
+Both were small old-style cards on a grey page. They now follow the landing page. **The sign-in page** (`SignInScreen`, shown by
+`AuthGate` on "My boards", "My practice interviews", a board link, an invite link) has the floating bar (`AuthBar`) with a "Back to the
+board" pill, the dotted page, a pastel "Your Make IT account" tag, a big heading that says what the person is signing in for (its
+last word in indigo), four pastel tags for what an account gives, and a white rounded card (`SignInPanel`) with pill buttons
+for the providers and a dashed "Keep drawing without an account" pill. **The Allow page** (`ConsentScreen`, `ConsentCard`) is a
+white card on the same dotted page: who is asking (a pastel pill with the app's first letter), who is signed in, the question
+in a big heading, two panels ("It will be able to" with green ticks and "It will not be able to" with pink crosses), a yellow note
+that says where the person is sent back to, and pill buttons Allow and Deny. The words of the two lists are in
+`src/lib/oauth/permissions.ts` with a test that keeps the promise (it can never delete, invite or change who can see a board).
+
+**Only providers that are switched on.** The sign-in page asks Supabase's public settings (`/auth/v1/settings`, read by
+`src/lib/supabase/settings.ts`, parsed by `src/lib/auth/providers.ts`) which of GitHub and Google are on and shows only those, so
+Google has no button (and nobody lands on Supabase's raw "provider is not enabled" error page) until it is switched on in
+Supabase; it then appears by itself. If the settings can not be read, both buttons are shown, as before. A provider error that
+does come back is shown in plain words (`friendlySignInError`). `e2e/auth-look.spec.ts` checks the look (and a phone) and the
+providers; `e2e/contrast.spec.ts` also checks the Allow page in both themes.
 
 ## One loading animation
 
