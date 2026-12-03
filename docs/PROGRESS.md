@@ -534,3 +534,25 @@ tools and a hosted server come in later phases.
   secret was pasted into a chat once by mistake; replacing it (Google Cloud > Clients > add a new secret, paste it into Supabase, turn
   the old one off) is still to do. (3) Publishing the Google app needs a privacy page. (4) If Supabase's settings call fails, both
   buttons are shown, as before.
+
+### The landing page, every screen size and the interview panel (4 December 2026, after Phase 20)
+
+- Built: (1) The landing page now covers the whole project. A new connector section shows the site's own `/mcp` address with a
+  Copy button, the three steps to add it (add the address, sign in, Allow), the ten tools and the limits, plus the local server;
+  "Connector" joined the top bar; the "also" cards went from 6 to 12 (saved boards and roles, colour and dark theme, the local
+  server, offline, export and import, keyboard and phone) under the heading "And a lot more". A unit test fails if the landing
+  page's tool list stops matching the real `HOSTED_TOOLS`. (2) The board on every screen: menus open above the side panels, the
+  branch menu stays on the screen on phones, the code and interview panels no longer cover the drawing tools on phones, tablets or
+  phones on their side, the style panel is shorter where space is tight, the share row wraps at 320 px and the interview clock
+  fits there. (3) A finished practice interview no longer pops its panel open on every visit to `/board`; one that is still running
+  does (its clock and chat come back).
+- Tests: `connectorContent.test.ts`, extra cases in `content.test.ts` and `interviewStore.test.ts` (the finished one failed first,
+  RED); `e2e/screens.spec.ts` (33 tests: 11 screen sizes x board states, the landing page's top bar, a saved board's top bar), with
+  helpers in `e2e/support/`; `e2e/home.spec.ts` and `e2e/interview.spec.ts` updated. The screen test first found the real defects
+  above (RED), then passed (GREEN). Final: 2,575 unit tests and 265 end-to-end tests listed; prettier, typecheck, lint and
+  `npm run build` clean; the unit suite and the new and changed browser files pass.
+- Known issues: (1) Not covered: phones narrower than 320 px or shorter than 360 px, screens wider than 1920 px, and nothing was
+  tried on a real phone. (2) In full end-to-end runs the role tests of `e2e/accounts.spec.ts` (and, once, `collab.spec.ts`) sometimes
+  take over 30 seconds on this nearly full disk and pass on their retry or alone; the same happened with this work put aside, so it
+  is the old load sensitivity (the cause was not tracked down). (3) Google is still in Testing
+  mode, and its client secret is still to be replaced (see the section above).

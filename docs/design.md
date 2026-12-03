@@ -35,8 +35,12 @@ branch pictures match the screen. Exports keep a white paper.
 
 `src/app/page.tsx` only puts the pieces in `src/components/landing/` together: `LandingNav` (the floating top bar), `Hero`
 (the headline on a dotted page, with `DecorItem`s: pastel shapes and sticky notes), `FeatureCard` (the three standout
-features), `AlsoCards` (six pastel cards), and `CallToAction` and `LandingFooter`. Every word, link and decoration (its
-colour, side, tilt and whether a phone shows it) is in `content.ts`, which has its own tests. The decorations are only
+features), `ConnectorSection` (the AI connector: the address to paste, with a Copy button in `ConnectorAddress`, three
+steps and the ten tools), `AlsoCards` (twelve pastel cards, going round the six colours twice), and `CallToAction` and
+`LandingFooter`. Every word, link and decoration (its colour, side, tilt and whether a phone shows it) is in `content.ts`
+and `connectorContent.ts`, which have their own tests; the connector's tool list is checked against the connector's real
+tools, so the page cannot say "ten tools" when there are eleven. The connector address is the page's own address plus
+`/mcp`, so a copy of Make IT on another website shows its own address. The decorations are only
 decoration: hidden from screen readers and from the mouse, and they stay beside the headline, never on top of it. The
 dotted page is the `.bg-dots` layer in `globals.css`; it is its own layer so that fading it out does not fade the notes.
 
@@ -207,6 +211,30 @@ renderer; the only new dependency), which is fetched only when a loader is shown
 - `public/loader.json` is listed in `.prettierignore` so the exported file stays exactly as it was made. Pure helpers (size, still
   frame, the window, the file's shape) are tested in `src/lib/style/loader.test.ts`; `e2e/loader.spec.ts` checks it in a real
   browser with the database slowed down.
+
+## The board on every screen (4 December 2026)
+
+`e2e/screens.spec.ts` (with `e2e/support/screens.ts`) opens the app at 11 screens: four phones, two phones on their side,
+a tablet upright and on its side, two laptops and a 1920 px monitor. On each it opens the whole board in turn (the style
+panel, the code panel, the interview panel, the main menu and the branches menu over an open interview panel, the three
+dialogs, and the top row after Share) and checks that everything is on the screen, nothing is cut off, the side panels
+cover none of the drawing tools, every menu item can be pressed, and the page never scrolls. It also checks the landing
+page's top bar and the top bar of a saved board. The first run of it found these, now fixed:
+
+- **A menu went behind a panel.** The row of buttons along the top was below the code and interview panels, so a menu opened
+  over one of them was half hidden (on a phone Export and the shortcuts could not be pressed). The row is now `z-30`, the
+  panels `z-20`.
+- **The branches menu ran off a phone.** It hung from its button, which is not at the left edge. Below 640 px it is fixed to the
+  left edge; both menus now scroll when the screen is shorter than they are.
+- **The code, interview and style panels covered the tools.** Below 1280 px the toolbar is at the bottom, and the panels came
+  down to 64 px from the bottom, over its right end. Now they stop 112 px from the bottom (144 px on a phone under 400 px wide,
+  where the toolbar is two rows); from 1280 px the toolbar is at the top and they come down as before.
+- **Sharing on a 320 px phone.** The people, the connection badge, Leave and Sign in did not fit one row, so "Sign in" wrapped
+  and ran off the screen. Under 400 px the badge is just its dot (its word stays for screen readers), the buttons do not wrap,
+  and the row wraps if it still does not fit. The interview clock loses its icon under 360 px.
+
+Not covered: phones narrower than 320 px or shorter than 360 px (a phone on its side that small is rare), and screens over
+1920 px, where the buttons simply stay the same size.
 
 ## What comes next
 

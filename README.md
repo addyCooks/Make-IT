@@ -16,7 +16,7 @@
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Live site** | https://make-it-mocha.vercel.app — the whole app: drawing, branches, diagram to code, sign-in with GitHub, saved boards, Share, and the AI interviewer ([how it was deployed](docs/deploy.md)). On the free plans the first Share after a quiet hour takes about half a minute |
 | **Source**    | https://github.com/addyCooks/Make-IT                                                                                                                                                                                                                                           |
-| **Tests**     | 2,527 unit tests and 197 end-to-end tests (see [Tests](#tests))                                                                                                                                                                                                                |
+| **Tests**     | 2,575 unit tests and 265 end-to-end tests (see [Tests](#tests))                                                                                                                                                                                                                |
 
 ![A practice interview: topic, clock, the interviewer's question about the drawing, and the score](public/landing/interview.gif)
 
@@ -58,8 +58,11 @@
 
 **For everybody**
 
-- Phone and tablet: draw with a finger, pan with the hand tool or two fingers, pinch to zoom, big buttons. The board fits
-  phones down to 320 px wide (the toolbar folds into two rows on narrow ones).
+- Phone, tablet, laptop and big monitor: draw with a finger, pan with the hand tool or two fingers, pinch to zoom, big
+  buttons. The board fits phones down to 320 px wide (the toolbar folds into two rows on narrow ones), and a test opens it
+  at 11 screen sizes, upright and on their side, checking that every panel, menu and dialog is on the screen and nothing
+  covers the drawing tools.
+- The landing page shows everything above, including the connector (its address, the three steps to add it, and the ten tools).
 - Keyboard: every tool has a key, press **?** for the list of shortcuts, menus work with the arrow keys, dialogs keep
   the Tab key inside, panels close with Escape. Every button has a name for screen readers, and a test checks that all the
   visible text is readable (WCAG contrast) on the main screens in both themes.
@@ -134,14 +137,16 @@ npm run lint && npm run typecheck && npm test && npm run format:check   # the ch
 npm run test:e2e                                                         # the end-to-end tests
 ```
 
-The last full unit run is the end of Phase 20. The end-to-end count is Phase 18's 188 plus the 9 of the connector (run at the end of Phase 20, with the account, collaboration and interview suites; the rest of the end-to-end suite was last run in Phase 18):
+The last full run of both suites was on 4 December 2026, after the landing page and screen-size work:
 
-- **2,527 unit tests** in 191 files (Vitest), including the SQL security rules run against a real Postgres, and an
+- **2,575 unit tests** in 197 files (Vitest), including the SQL security rules run against a real Postgres, and an
   end-to-end test of the MCP server that starts it over stdio and calls the tools like a real client.
-- **197 end-to-end tests** (Playwright, a real browser): drawing, selecting, undo, saving, sharing between two
+- **265 end-to-end tests** (Playwright, a real browser): drawing, selecting, undo, saving, sharing between two
   browsers, roles, branches, diagram to code, the interview, sticky notes, phone layouts, touch, keyboard and screen-reader
-  checks, colour contrast, motion (and reduced motion), the landing page. A few heavy ones (two browsers and the pretend
-  servers at once) sometimes need their one automatic retry when the computer is busy.
+  checks, colour contrast, motion (and reduced motion), the landing page, and the board and landing page at 11 screen
+  sizes. A few heavy ones (two browsers and the pretend servers at once, mostly the role tests in `e2e/accounts.spec.ts`)
+  sometimes take over their 30 seconds and need their one automatic retry when the computer is busy; they do the same on
+  the code from before these changes.
 - The end-to-end tests talk to _pretend_ copies of Supabase and Groq (`dev-backend/`), so they never touch a real
   account and never spend AI credit.
 
