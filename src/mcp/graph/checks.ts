@@ -23,7 +23,7 @@ function editDistance(a: string, b: string): number {
 }
 
 /** The known name that is most likely what was meant by `wrong`, or null when none is close. */
-function closestName(wrong: string, names: readonly string[]): string | null {
+export function closestName(wrong: string, names: readonly string[]): string | null {
   const same = names.find((name) => name.toLowerCase() === wrong.toLowerCase());
   if (same) return same;
   let best: { name: string; distance: number } | null = null;
