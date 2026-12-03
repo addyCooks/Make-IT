@@ -37,7 +37,10 @@ export interface HostedBoards {
   /** Changes a board the person may change. See editBoardElements. */
   edit<R>(
     reference: string,
-    compute: (previous: SceneElement[]) => { elements: readonly SceneElement[]; result: R },
+    compute: (
+      previous: SceneElement[],
+      board: BoardSummary,
+    ) => { elements: readonly SceneElement[]; result: R },
   ): Promise<{ board: BoardSummary; result: R }>;
   create(name: string, elements: readonly SceneElement[]): Promise<BoardSummary>;
   /** The address of the board on the website. */
@@ -119,7 +122,10 @@ export function createHostedBoards(options: {
           `'${board.name}' is view-only for you (your role is viewer). Ask its owner for edit access.`,
         );
       }
-      return { board, result: await rooms.edit(access(board), compute) };
+      return {
+        board,
+        result: await rooms.edit(access(board), (previous) => compute(previous, board)),
+      };
     },
 
     async create(name, elements) {

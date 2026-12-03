@@ -1,67 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { BoardsError, type BoardSummary } from "@/lib/boards/api";
-import { createElement } from "@/lib/elements/create";
-import type { SceneElement } from "@/lib/elements/types";
+import { BoardsError } from "@/lib/boards/api";
 import { ToolError } from "../errors";
-import type { RoomAccess } from "./room";
-import { createHostedBoards, type BoardsApiLike, type RoomsLike } from "./store";
-
-const SHOP = "3f2b8c1e-5a4d-4c3b-9e2f-1a2b3c4d5e6f";
-const BLOG = "7a1d2c3b-4e5f-4a6b-8c9d-0e1f2a3b4c5d";
-const NOTES = "9b8a7c6d-5e4f-4b3a-8d2c-1f0e9d8c7b6a";
-
-const summary = (id: string, name: string, role: BoardSummary["role"] = "owner"): BoardSummary => ({
-  id,
-  ownerId: "user-1",
-  name,
-  thumbnail: null,
-  createdAt: "2026-12-01T10:00:00Z",
-  updatedAt: "2026-12-02T10:00:00Z",
-  role,
-});
-const box = (id: string) => createElement("rectangle", { id, x: 0, y: 0, width: 100, height: 60 });
-
-/** A pretend boards service and a pretend sync server, in memory. */
-function pretend(boards: BoardSummary[]) {
-  const drawings = new Map<string, SceneElement[]>([[SHOP, [box("a")]]]);
-  const state = { next: 0, failFill: false };
-  const calls: Array<{ kind: "read" | "edit"; access: RoomAccess }> = [];
-  const api: BoardsApiLike = {
-    listBoards: async () => boards,
-    createBoard: async (name) => {
-      const created = summary(`00000000-0000-4000-8000-00000000000${++state.next}`, name);
-      boards.push(created);
-      drawings.set(created.id, []);
-      return created;
-    },
-  };
-  const rooms: RoomsLike = {
-    read: async (access) => {
-      calls.push({ kind: "read", access });
-      return [...(drawings.get(access.boardId) ?? [])];
-    },
-    edit: async (access, compute) => {
-      calls.push({ kind: "edit", access });
-      if (state.failFill) throw new ToolError("the sync server is asleep");
-      const { elements, result } = compute([...(drawings.get(access.boardId) ?? [])]);
-      drawings.set(access.boardId, [...elements]);
-      return result;
-    },
-  };
-  const config = {
-    syncUrl: "wss://sync.test",
-    siteOrigin: "https://site.test",
-    siteUrl: "https://site.test/",
-    timeoutMs: 1234,
-  };
-  return {
-    boards,
-    drawings,
-    calls,
-    state,
-    store: createHostedBoards({ config, token: "the-token", api, rooms }),
-  };
-}
+import { createHostedBoards } from "./store";
+import { BLOG, NOTES, SHOP, box, pretend, summary } from "./testing/pretend";
 
 const catalogue = () => [
   summary(SHOP, "Shop"),
@@ -161,6 +102,15 @@ describe("edit", () => {
     expect(drawings.get(SHOP)?.map((e) => e.id)).toEqual(["a", "b"]);
     await store.edit("Blog", () => ({ elements: [box("z")], result: null }));
     expect(drawings.get(BLOG)?.map((e) => e.id)).toEqual(["z"]);
+  });
+
+  it("tells the change which board it is working on", async () => {
+    const { store } = pretend(catalogue());
+    const done = await store.edit("blog", (previous, board) => ({
+      elements: previous,
+      result: `${board.name} (${board.role})`,
+    }));
+    expect(done.result).toBe("Blog (editor)");
   });
 
   it("does not open the board for a viewer, and says what to do", async () => {
