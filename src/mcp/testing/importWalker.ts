@@ -38,12 +38,16 @@ function resolveImport(from: string, spec: string, base: string): string | null 
 }
 
 /** The files under `dir` that are code (not tests, not this folder of test tools), as full paths. */
-export async function sourceFilesIn(dir: string): Promise<string[]> {
+export async function sourceFilesIn(
+  dir: string,
+  skipFolders: readonly string[] = ["testing"],
+): Promise<string[]> {
   const files: string[] = [];
   for (const entry of await readdir(resolve(dir), { withFileTypes: true })) {
     const full = join(resolve(dir), entry.name);
     if (entry.isDirectory()) {
-      if (entry.name !== "testing") files.push(...(await sourceFilesIn(full)));
+      if (!skipFolders.includes(entry.name))
+        files.push(...(await sourceFilesIn(full, skipFolders)));
     } else if (/\.(ts|tsx)$/.test(entry.name) && !/\.(test|e2e)\.tsx?$/.test(entry.name)) {
       files.push(full);
     }
@@ -55,7 +59,11 @@ export async function sourceFilesIn(dir: string): Promise<string[]> {
 export async function findBrowserOnlyCode(
   entries: readonly string[],
   base: string,
+  options: { allow?: readonly string[] } = {},
 ): Promise<BrowserOnlyFinding[]> {
+  /** A package named in `allow` (and anything inside it) is let through. */
+  const allowed = (spec: string) =>
+    (options.allow ?? []).some((name) => spec === name || spec.startsWith(`${name}/`));
   const seen = new Set<string>();
   const findings: BrowserOnlyFinding[] = [];
   const nameOf = (file: string) => relative(base, file).split("\\").join("/");
@@ -69,7 +77,7 @@ export async function findBrowserOnlyCode(
       /(?:import|export)\s[^"';]*?from\s+["']([^"']+)["']|import\s*\(?\s*["']([^"']+)["']/g,
     )) {
       const spec = match[1] ?? match[2];
-      if (BAD_IMPORT.test(spec)) problems.add(`imports "${spec}"`);
+      if (BAD_IMPORT.test(spec) && !allowed(spec)) problems.add(`imports "${spec}"`);
       const next = resolveImport(file, spec, base);
       if (next) await visit(next);
     }
