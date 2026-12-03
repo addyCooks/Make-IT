@@ -6,20 +6,24 @@ import type { FileAccess } from "../files";
 const MAX_PROBLEMS = 5;
 
 /**
- * One tool, written without any knowledge of how it is served. `execute` takes the raw arguments an agent sent, checks
- * them, and runs the tool; it returns the text the agent reads, or throws a ToolError that says what to change.
+ * One tool, written without any knowledge of how it is served. `execute` takes what the tool works on (a folder of
+ * files for the local server, a person's saved boards for the hosted one) and the raw arguments an agent sent, checks
+ * the arguments, and runs the tool; it returns the text the agent reads, or throws a ToolError that says what to change.
  */
-export interface ToolDefinition {
+export interface ToolOf<Context> {
   name: string;
   title: string;
   /** What an agent reads to decide when and how to use the tool. */
   description: string;
-  /** True for a tool that never writes a file. */
+  /** True for a tool that never changes anything. */
   readOnly: boolean;
   /** The checked shape of the arguments (an unknown field is an error, because it is nearly always a typo). */
   schema: z.ZodType;
-  execute(access: FileAccess, input: unknown): Promise<string>;
+  execute(context: Context, input: unknown): Promise<string>;
 }
+
+/** A tool of the local server: it works on the files of one folder. */
+export type ToolDefinition = ToolOf<FileAccess>;
 
 /** Where in the input a problem is: `nodes[2].id`. */
 function where(path: readonly PropertyKey[]): string {
@@ -39,14 +43,19 @@ function describeProblems(tool: string, issues: readonly z.core.$ZodIssue[]): st
   return [`Invalid input for ${tool}:`, ...lines].join("\n");
 }
 
-export function defineTool<Shape extends z.ZodRawShape>(spec: {
+interface ToolSpec<Context, Shape extends z.ZodRawShape> {
   name: string;
   title: string;
   description: string;
   readOnly: boolean;
   inputSchema: Shape;
-  run: (input: z.output<z.ZodObject<Shape>>, access: FileAccess) => Promise<string>;
-}): ToolDefinition {
+  run: (input: z.output<z.ZodObject<Shape>>, context: Context) => Promise<string>;
+}
+
+/** Makes a tool that works on any kind of context. */
+export function defineToolFor<Context, Shape extends z.ZodRawShape>(
+  spec: ToolSpec<Context, Shape>,
+): ToolOf<Context> {
   const schema = z.strictObject(spec.inputSchema);
   return {
     name: spec.name,
@@ -54,10 +63,17 @@ export function defineTool<Shape extends z.ZodRawShape>(spec: {
     description: spec.description,
     readOnly: spec.readOnly,
     schema,
-    async execute(access, input) {
+    async execute(context, input) {
       const parsed = schema.safeParse(input);
       if (!parsed.success) throw new ToolError(describeProblems(spec.name, parsed.error.issues));
-      return spec.run(parsed.data as z.output<z.ZodObject<Shape>>, access);
+      return spec.run(parsed.data as z.output<z.ZodObject<Shape>>, context);
     },
   };
+}
+
+/** Makes a tool of the local server (it works on the files of one folder). */
+export function defineTool<Shape extends z.ZodRawShape>(
+  spec: ToolSpec<FileAccess, Shape>,
+): ToolDefinition {
+  return defineToolFor<FileAccess, Shape>(spec);
 }

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { ToolError } from "../errors";
 import { createFileAccess, type FileAccess } from "../files";
-import { defineTool } from "./define";
+import { defineTool, defineToolFor } from "./define";
 
 let folder: string;
 let access: FileAccess;
@@ -93,5 +93,27 @@ describe("defineTool", () => {
       items: Array.from({ length: 30 }, () => ({})),
     });
     expect(text.split("\n").length).toBeLessThanOrEqual(8);
+  });
+});
+
+describe("defineToolFor: a tool that works on something other than files", () => {
+  it("is given the context it was made for, and checks its input the same way", async () => {
+    const greet = defineToolFor<{ who: string }, { name: z.ZodString }>({
+      name: "greet",
+      title: "Greet",
+      description: "Greets.",
+      readOnly: true,
+      inputSchema: { name: z.string().min(1) },
+      run: async ({ name }, context) => `${context.who} greets ${name}`,
+    });
+    expect(await greet.execute({ who: "the server" }, { name: "Ann" })).toBe(
+      "the server greets Ann",
+    );
+    const error = await greet.execute({ who: "x" }, { name: "" }).then(
+      () => null,
+      (caught: unknown) => caught,
+    );
+    expect(error).toBeInstanceOf(ToolError);
+    expect((error as ToolError).message).toMatch(/Invalid input for greet/);
   });
 });

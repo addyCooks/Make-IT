@@ -1,6 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { errorResult } from "./errors";
 import type { FileAccess } from "./files";
+import { registerTools } from "./register";
 import { TOOLS } from "./tools";
 
 export const SERVER_NAME = "make-it";
@@ -30,31 +30,6 @@ export function createServer(access: FileAccess): McpServer {
     return result;
   };
 
-  for (const tool of TOOLS) {
-    server.registerTool(
-      tool.name,
-      {
-        title: tool.title,
-        description: tool.description,
-        inputSchema: tool.schema,
-        annotations: {
-          readOnlyHint: tool.readOnly,
-          destructiveHint: !tool.readOnly,
-          idempotentHint: false,
-          openWorldHint: false,
-        },
-      },
-      (input: unknown) =>
-        oneAtATime(async () => {
-          try {
-            return {
-              content: [{ type: "text" as const, text: await tool.execute(access, input) }],
-            };
-          } catch (error) {
-            return errorResult(error);
-          }
-        }),
-    );
-  }
+  registerTools(server, TOOLS, access, { schedule: oneAtATime });
   return server;
 }
