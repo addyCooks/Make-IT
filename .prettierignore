@@ -9,3 +9,5 @@ package-lock.json
 next-env.d.ts
 # an animation exported from a design tool; it is kept exactly as it was made
 public/loader.json
+# the launch video made by /brag (plan, footage, scripts and render)
+brag-output

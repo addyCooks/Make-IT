@@ -19,6 +19,8 @@ const eslintConfig = defineConfig([
     "coverage/**",
     "playwright-report/**",
     "test-results/**",
+    // The launch video made by /brag (its scripts are throwaway and not part of the app)
+    "brag-output/**",
   ]),
 ]);
 

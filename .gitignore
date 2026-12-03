@@ -49,3 +49,6 @@ next-env.d.ts
 
 # pictures for the landing page, made by scripts/media (the finished ones are in public/landing)
 /scripts/media/.frames/
+
+# the launch video made by /brag (the plan, the pictures and the render)
+/brag-output/
