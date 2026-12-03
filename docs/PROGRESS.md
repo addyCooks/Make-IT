@@ -525,5 +525,12 @@ tools and a hosted server come in later phases.
   Allow page (and its "did not work" card) now wear the website's look; see `docs/design.md`.
 - Tests: `src/lib/auth/providers.test.ts` (9) and `src/lib/oauth/permissions.test.ts` (3), `e2e/auth-look.spec.ts` (10) and the Allow page in
   `e2e/contrast.spec.ts`; the unit files failed first (modules missing) and 6 of the 10 browser tests failed (RED), then all passed (GREEN).
-- Known issues: (1) **Google sign-in itself is still not working**: it needs the owner to make the Google OAuth client and paste its id and
-  secret into Supabase; nothing can do that from the code. (2) If Supabase's settings call fails, both buttons are shown, as before.
+- Google set up (4 December 2026, by the owner, with a guide): a Google Cloud project "Make IT", a Web application client, and its id and
+  secret pasted into Supabase. The live sign-in page now shows "Continue with Google" by itself, and pressing it reaches Google's own
+  sign-in page with no `redirect_uri_mismatch`. The Google app is still in **Testing** mode (Google will not let an app be published
+  without a homepage and a privacy policy address on its Branding page, and Make IT has no privacy page yet), so only the people listed
+  under **Audience > Test users** can sign in with Google.
+- Known issues: (1) A full Google login, through to a saved board, was not tried yet (only the start of it was). (2) Google's client
+  secret was pasted into a chat once by mistake; replacing it (Google Cloud > Clients > add a new secret, paste it into Supabase, turn
+  the old one off) is still to do. (3) Publishing the Google app needs a privacy page. (4) If Supabase's settings call fails, both
+  buttons are shown, as before.

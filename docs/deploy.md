@@ -29,8 +29,11 @@ Everything below is deployed and was tried on the live site https://make-it-moch
   Supabase and is there after a reload. The first build failed because `npm ci` does not work on Render (see step 2).
 - **Groq**: the key is on Vercel, and the interviewer asked a question and scored the interview.
 
-Not tried yet: Google sign-in (Google is not switched on in Supabase yet, so the sign-in page shows only GitHub until it
-is; see step 1.3 for the Google steps), inviting a second account, and a real phone.
+- **Google sign-in** (set up on 4 December 2026): switched on in Supabase, and its button shows on the sign-in page and
+  reaches Google's own sign-in page. The Google app is in "Testing" mode, so only the listed test users can sign in (see
+  step 1.3).
+
+Not tried yet: a full Google login through to a saved board, inviting a second account, and a real phone.
 
 ## 0. Before you start
 
@@ -66,7 +69,9 @@ Vercel; the app hides its sign-in buttons when they are empty.
    1. Make or pick a project, then **Google Auth Platform** (or **APIs & Services > OAuth consent screen**): app name
       "Make IT", your email as the support and developer contact, audience **External**. Make IT asks only for the basic
       scopes (email and profile), so Google does not need to verify it. While the app's status is "Testing" only the
-      test users you list can sign in; press **Publish app** to let everybody in.
+      test users you list (**Audience > Test users > Add users**, up to 100) can sign in. **Publish app** (which lets
+      everybody in) stays greyed out until **Branding** has a homepage address and a privacy policy address, so start in
+      Testing and add yourself as a test user.
    2. **Clients > Create client**, type **Web application**. **Authorised JavaScript origins**: the website's address
       (`https://make-it-mocha.vercel.app`). **Authorised redirect URIs**: Supabase's callback address from above
       (`https://<your-project>.supabase.co/auth/v1/callback`). Create it, then copy the **client ID** and the **client
