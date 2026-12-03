@@ -1,10 +1,6 @@
 import { z } from "zod";
-import { ToolError } from "../errors";
-import { changeNode } from "../graph/change";
-import { unknownNodeError } from "../graph/checks";
-import { readGraph } from "../graph/read";
+import { updateNodeIn } from "../core/edit";
 import { NODE_KINDS } from "../graph/types";
-import { loadBoard, totals } from "./board";
 import { defineTool } from "./define";
 import { boardPath, nodeId, nodeLabel } from "./schemas";
 
@@ -23,25 +19,8 @@ export const updateNode = defineTool({
     kind: z.enum(NODE_KINDS).optional().describe("The new kind. Leave out to keep it."),
   },
   async run({ path, id, label, kind }, access) {
-    if (label === undefined && kind === undefined) {
-      throw new ToolError("Give a new label, a new kind, or both. There is nothing to change.");
-    }
-    const { elements, graph } = await loadBoard(access, path);
-    const result = changeNode(elements, graph, id, { label, kind });
-    if (!result) {
-      throw unknownNodeError(
-        id,
-        graph.nodes.map((node) => node.id),
-      );
-    }
-    if (result.changed.length === 0) {
-      const node = graph.nodes.find((candidate) => candidate.id === id)!;
-      return `Nothing changed: '${id}' already says "${node.label}" and is a ${node.kind}.`;
-    }
-    await access.writeBoard(path, result.elements, { overwrite: true });
-    const warning = result.cramped
-      ? ` Warning: there is no room round '${id}' for the new words without running into another box, so the box kept its size and the words may not fit. Use shorter words, or make room in Make IT.`
-      : "";
-    return `Updated '${id}': ${result.changed.join(" and ")}. The board has ${totals(readGraph(result.elements))}.${warning}`;
+    const edit = updateNodeIn(await access.readBoard(path), { id, label, kind });
+    if (edit.changed) await access.writeBoard(path, edit.elements, { overwrite: true });
+    return edit.message;
   },
 });

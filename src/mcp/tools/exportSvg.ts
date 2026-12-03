@@ -1,7 +1,5 @@
 import { z } from "zod";
-import { elementsToSvg } from "@/lib/export/svg";
-import { ToolError } from "../errors";
-import { createNodeSvgDeps } from "../svgDeps";
+import { svgFrom } from "../core/read";
 import { defineTool } from "./define";
 import { boardPath } from "./schemas";
 
@@ -41,13 +39,7 @@ export const exportSvg = defineTool({
       .describe("1, 2 or 3: how big the picture is shown."),
   },
   async run({ path, outputPath, overwrite, theme, background, scale }, access) {
-    const elements = await access.readBoard(path);
-    const picture = elementsToSvg(elements, { background, theme, scale }, createNodeSvgDeps());
-    if (picture === null) {
-      throw new ToolError(
-        `There is nothing to draw: ${path} is empty. Add nodes first (create_board or add_nodes).`,
-      );
-    }
+    const picture = svgFrom(await access.readBoard(path), { background, theme, scale }, path);
     const target = outputPath ?? path.replace(/\.makeit$/i, ".svg");
     const written = await access.writeText(target, picture, { overwrite, extensions: [".svg"] });
     const size = /<svg[^>]* width="(\d+)" height="(\d+)"/.exec(picture);

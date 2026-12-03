@@ -1,10 +1,6 @@
-import { unknownNodeError } from "../graph/checks";
-import { withoutNode } from "../graph/modify";
-import { readGraph } from "../graph/read";
-import { loadBoard, totals } from "./board";
+import { removeNodeFrom } from "../core/edit";
 import { defineTool } from "./define";
 import { boardPath, nodeId } from "./schemas";
-import { plural } from "./text";
 
 export const removeNode = defineTool({
   name: "remove_node",
@@ -18,19 +14,8 @@ export const removeNode = defineTool({
     id: nodeId.describe("The id of the node to remove."),
   },
   async run({ path, id }, access) {
-    const { elements, graph } = await loadBoard(access, path);
-    const removal = withoutNode(elements, graph, id);
-    if (!removal) throw unknownNodeError(id, [...graph.nodes.map((node) => node.id)]);
-    await access.writeBoard(path, removal.elements, { overwrite: true });
-    const label = graph.nodes.find((node) => node.id === id)?.label.replace(/\s*\n\s*/g, " / ");
-    const arrows = removal.removedEdges.map((edge) => `${edge.from} -> ${edge.to}`);
-    return [
-      `Removed '${id}'${label ? ` (${label})` : ""} and the words in it${
-        arrows.length > 0
-          ? `, and ${plural(arrows.length, "edge")} that joined it (${arrows.join(", ")})`
-          : ""
-      }.`,
-      `${totals(readGraph(removal.elements))} remain.`,
-    ].join(" ");
+    const edit = removeNodeFrom(await access.readBoard(path), { id });
+    await access.writeBoard(path, edit.elements, { overwrite: true });
+    return edit.message;
   },
 });

@@ -1,9 +1,8 @@
 import { z } from "zod";
-import { buildDiagram } from "../graph/build";
-import { checkNewGraph } from "../graph/checks";
+import { boardFromNodes } from "../core/edit";
+import { plural } from "../core/text";
 import { defineTool } from "./define";
 import { boardPath, edgeList, nodeList } from "./schemas";
-import { plural } from "./text";
 
 export const createBoard = defineTool({
   name: "create_board",
@@ -24,8 +23,7 @@ export const createBoard = defineTool({
       .describe("Replace the file if it already exists. Default false."),
   },
   async run({ path, nodes, edges, overwrite }, access) {
-    checkNewGraph({ nodes, edges, known: new Map(), knownEdges: new Set() });
-    const written = await access.writeBoard(path, buildDiagram(nodes, edges), { overwrite });
+    const written = await access.writeBoard(path, boardFromNodes(nodes, edges), { overwrite });
     return [
       `Created ${written} with ${plural(nodes.length, "node")} and ${plural(edges.length, "edge")}. The layout is automatic.`,
       `Node ids: ${nodes.map((node) => node.id).join(", ")}.`,

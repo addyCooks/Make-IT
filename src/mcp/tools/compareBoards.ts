@@ -1,16 +1,6 @@
-import { describeChange, diffIsEmpty, diffScenes } from "@/lib/branching/diff";
-import { diffGraphs } from "../graph/compare";
-import { readGraph } from "../graph/read";
+import { compareElements } from "../core/read";
 import { defineTool } from "./define";
 import { boardPath } from "./schemas";
-
-const MAX_GRAPH_LINES = 40;
-const MAX_ELEMENT_LINES = 20;
-
-const listed = (lines: readonly string[], max: number) => [
-  ...lines.slice(0, max).map((line) => `- ${line}`),
-  ...(lines.length > max ? [`(and ${lines.length - max} more)`] : []),
-];
 
 export const compareBoards = defineTool({
   name: "compare_boards",
@@ -24,29 +14,11 @@ export const compareBoards = defineTool({
     pathB: boardPath.describe("The board to compare with it (after)."),
   },
   async run({ pathA, pathB }, access) {
-    const before = await access.readBoard(pathA);
-    const after = await access.readBoard(pathB);
-    const diff = diffScenes(before, after);
-    const heading = `Comparing ${pathA} (before) with ${pathB} (after).`;
-    if (diffIsEmpty(diff)) {
-      return `${heading} The boards are identical (${diff.unchanged} elements).`;
-    }
-    const graphLines = diffGraphs(readGraph(before), readGraph(after));
-    const elementLines = [
-      ...diff.added.map((element) => describeChange({ kind: "added", element })),
-      ...diff.removed.map((element) => describeChange({ kind: "removed", element })),
-      ...diff.changed.map((change) =>
-        describeChange({ kind: "changed", element: change.after, fields: change.fields }),
-      ),
-    ];
-    return [
-      heading,
-      `Elements: ${diff.added.length} added, ${diff.removed.length} removed, ${diff.changed.length} changed, ${diff.unchanged} unchanged.`,
-      ...(graphLines.length > 0
-        ? ["Nodes and edges:", ...listed(graphLines, MAX_GRAPH_LINES)]
-        : []),
-      "Drawn elements:",
-      ...listed(elementLines, MAX_ELEMENT_LINES),
-    ].join("\n");
+    return compareElements(
+      await access.readBoard(pathA),
+      await access.readBoard(pathB),
+      pathA,
+      pathB,
+    );
   },
 });

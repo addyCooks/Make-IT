@@ -1,12 +1,6 @@
-import { buildDiagram } from "../graph/build";
-import { checkNewGraph } from "../graph/checks";
-import { labelId, withConnected } from "../graph/connect";
-import { ToolError } from "../errors";
-import { readGraph } from "../graph/read";
-import { loadBoard, totals } from "./board";
+import { addNodesTo } from "../core/edit";
 import { defineTool } from "./define";
 import { boardPath, edgeList, nodeList } from "./schemas";
-import { plural } from "./text";
 
 export const addNodes = defineTool({
   name: "add_nodes",
@@ -24,21 +18,8 @@ export const addNodes = defineTool({
       .describe("Arrows between the new nodes, or between a new node and an existing one."),
   },
   async run({ path, nodes, edges }, access) {
-    const { elements, known, knownEdges } = await loadBoard(access, path);
-    checkNewGraph({ nodes, edges, known, knownEdges });
-    const used = new Set(elements.map((element) => element.id));
-    for (const { id } of nodes) {
-      if (used.has(id) || used.has(labelId(id))) {
-        throw new ToolError(
-          `The id '${id}' is already used by another element of the board. Choose a different id.`,
-        );
-      }
-    }
-    const next = withConnected(elements, buildDiagram(nodes, edges, elements));
-    await access.writeBoard(path, next, { overwrite: true });
-    return [
-      `Added ${plural(nodes.length, "node")} and ${plural(edges.length, "edge")} to ${path}. The board now has ${totals(readGraph(next))}.`,
-      `New node ids: ${nodes.map((node) => node.id).join(", ")}.`,
-    ].join("\n");
+    const edit = addNodesTo(await access.readBoard(path), { nodes, edges }, path);
+    await access.writeBoard(path, edit.elements, { overwrite: true });
+    return edit.message;
   },
 });
