@@ -137,8 +137,11 @@ test("a practice interview: pick a topic, draw, ask the interviewer, reply, and 
     await expect(page.getByTestId("interview-ask")).toHaveCount(0); // it is over
   });
 
-  await test.step("the result is still there after a reload", async () => {
+  await test.step("after a reload the panel stays out of the way, and the result is one press away", async () => {
     await page.reload();
+    await expect(page.getByTestId("board-canvas")).toBeVisible();
+    await expect(page.getByTestId("interview-panel")).toHaveCount(0);
+    await page.getByTestId("interview-button").click();
     await expect(page.getByTestId("interview-score")).toBeVisible();
     await expect(page.getByTestId("interview-overall")).toContainText("5.3");
   });
@@ -280,6 +283,7 @@ test.describe("saved interviews", () => {
 
     await test.step("it is still marked as saved after a reload (and not saved a second time)", async () => {
       await page.reload();
+      await page.getByTestId("interview-button").click();
       await expect(page.getByTestId("interview-save-status")).toHaveAttribute(
         "data-status",
         "saved",

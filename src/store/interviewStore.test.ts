@@ -404,7 +404,7 @@ describe("keeping the interview over a reload", () => {
     expect(saved.chat.map((c: { text: string }) => c.text)).toEqual(["hello", "q"]);
   });
 
-  it("brings it back, with the panel open, and the same end time", async () => {
+  it("brings back a finished interview with its score, but with the panel closed", async () => {
     const { say, files } = setup();
     state().start("Design WhatsApp", 45);
     state().reply("hello");
@@ -416,11 +416,33 @@ describe("keeping the interview over a reload", () => {
     useInterviewStore.setState(initialInterviewState);
     files.set(INTERVIEW_STORAGE_KEY, raw);
     state().hydrate();
+    // it is still there (the toolbar button opens it), but it does not jump in front of the board on every load
     expect(state()).toMatchObject({
       status: "finished",
       topic: "Design WhatsApp",
       endsAt,
       score: SCORE,
+      panelOpen: false,
+    });
+    expect(state().chat.map((c) => c.text)).toEqual(["hello"]);
+    state().setPanelOpen(true);
+    expect(state().panelOpen).toBe(true);
+  });
+
+  it("brings back an interview that is still running, with the panel open, and the same end time", () => {
+    const { files } = setup();
+    state().start("Design WhatsApp", 45);
+    state().reply("hello");
+    const endsAt = state().endsAt;
+    const raw = files.get(INTERVIEW_STORAGE_KEY)!;
+
+    useInterviewStore.setState(initialInterviewState);
+    files.set(INTERVIEW_STORAGE_KEY, raw);
+    state().hydrate();
+    expect(state()).toMatchObject({
+      status: "running",
+      topic: "Design WhatsApp",
+      endsAt,
       panelOpen: true,
     });
     expect(state().chat.map((c) => c.text)).toEqual(["hello"]);

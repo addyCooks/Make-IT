@@ -421,7 +421,9 @@ export const useInterviewStore = create<InterviewState & InterviewActions>((set,
           ...initialInterviewState,
           ...kept,
           saveStatus: kept.savedId ? "saved" : "idle",
-          panelOpen: true,
+          // An interview that is still going comes back in front of you. A finished one is only kept so that its score can
+          // be looked at again (the toolbar button opens it): it must not jump out on every visit to the board.
+          panelOpen: kept.status !== "finished",
         });
       }
     },
