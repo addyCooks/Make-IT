@@ -152,6 +152,12 @@ Now you know every address, so close the loops:
 | The interviewer asks you to sign in                                                                                     | A public site requires it; set `INTERVIEW_REQUIRE_SIGN_IN=false` only if you accept that anyone can spend your Groq credit |
 | First connection after a quiet hour is slow                                                                             | The free Render plan was asleep; wait half a minute                                                                        |
 
+## The connector (optional)
+
+To let Claude and coding agents draw on people's saved boards, follow **[docs/connector.md](connector.md)**: it needs one more
+SQL file in Supabase (`0003_connector_limits.sql`), Supabase's OAuth server switched on, and no new settings on Vercel (it uses the
+ones above; `MCP_SITE_ORIGIN` and `MCP_ALLOWED_ORIGINS` are optional). On Render, `ALLOWED_ORIGINS` must contain the website's address.
+
 ## Costs and limits (free plans)
 
 - Vercel, Render, Supabase and Groq each have a free plan that is enough to show the project. Free plans change;

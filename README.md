@@ -16,7 +16,7 @@
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Live site** | https://make-it-mocha.vercel.app — the whole app: drawing, branches, diagram to code, sign-in with GitHub, saved boards, Share, and the AI interviewer ([how it was deployed](docs/deploy.md)). On the free plans the first Share after a quiet hour takes about half a minute |
 | **Source**    | https://github.com/addyCooks/Make-IT                                                                                                                                                                                                                                           |
-| **Tests**     | 2,089 unit tests and 188 end-to-end tests (see [Tests](#tests))                                                                                                                                                                                                                |
+| **Tests**     | 2,527 unit tests and 197 end-to-end tests (see [Tests](#tests))                                                                                                                                                                                                                |
 
 ![A practice interview: topic, clock, the interviewer's question about the drawing, and the score](public/landing/interview.gif)
 
@@ -49,11 +49,12 @@
 
 **For AI agents**
 
-- A local **[MCP server](docs/mcp.md)** lets Claude Desktop, Claude Code or any other MCP client create and edit boards.
-  The agent describes nodes and arrows (never coordinates); the server lays them out and saves a `.makeit` file you open
-  here. Nine tools: create a board, describe it, add nodes, add arrows, change or remove a node, export an SVG, turn an
-  ER diagram or component tree into code, and compare two boards. It is local only (one folder you choose, no account,
-  no network) and never replaces a file unless told to.
+- The **[connector](docs/connector.md)** lets Claude and coding agents draw on **your saved boards** after you sign in with
+  your Make IT account: add one web address, sign in, say Allow, and nothing is installed. The agent describes nodes and
+  arrows (never coordinates); the layout is automatic. Ten tools: list your boards, create one, describe it, add nodes, add
+  arrows, change or remove a node, get an SVG, turn an ER diagram or component tree into code, and compare two boards. The
+  database itself stops the app from deleting boards, inviting people or touching your interviews.
+- A **[local MCP server](docs/mcp.md)** does the same for `.makeit` files in a folder on your computer (no account, no network).
 
 **For everybody**
 
@@ -65,17 +66,17 @@
 
 ## Tech stack
 
-| Part              | What                                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------- |
-| Website           | Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4                       |
-| Drawing           | HTML Canvas 2D, rough.js (hand-drawn shapes), perfect-freehand (pen strokes)                 |
-| State             | Zustand for the UI, plain data for the scene                                                 |
-| Real time         | Yjs and a small Node WebSocket server (`server/`)                                            |
-| Accounts and data | Supabase: login, Postgres with row level security                                            |
-| AI                | Groq (server side only; the key never reaches the browser)                                   |
-| AI agents         | A local MCP server on the official SDK, over stdio, for `.makeit` files (`src/mcp/`)         |
-| Tests             | Vitest (unit), Playwright (end to end), PGlite (a real Postgres in memory for the SQL rules) |
-| Hosting           | Vercel (website), Render (sync server), Supabase                                             |
+| Part              | What                                                                                                |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| Website           | Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4                              |
+| Drawing           | HTML Canvas 2D, rough.js (hand-drawn shapes), perfect-freehand (pen strokes)                        |
+| State             | Zustand for the UI, plain data for the scene                                                        |
+| Real time         | Yjs and a small Node WebSocket server (`server/`)                                                   |
+| Accounts and data | Supabase: login, Postgres with row level security                                                   |
+| AI                | Groq (server side only; the key never reaches the browser)                                          |
+| AI agents         | MCP on the official SDK: a hosted connector (`/mcp`, Supabase sign-in) and a local one (`src/mcp/`) |
+| Tests             | Vitest (unit), Playwright (end to end), PGlite (a real Postgres in memory for the SQL rules)        |
+| Hosting           | Vercel (website), Render (sync server), Supabase                                                    |
 
 ## How it fits together
 
@@ -116,12 +117,12 @@ Open http://localhost:3000. That is the whole whiteboard, with branches and diag
 
 The extra parts are optional:
 
-| You want                   | Do this                                                                                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Share links and live rooms | In a second terminal: `npm run server` (it listens on port 1234, which `.env.example` already points at)                                                                                   |
-| Sign-in and saved boards   | Copy `.env.example` to `.env.local`. Either fill in a real Supabase project ([docs/accounts.md](docs/accounts.md)) or try a pretend one with `npm run dev:backend`                         |
-| An AI agent that draws     | Add the MCP server to Claude Desktop or Claude Code: [docs/mcp.md](docs/mcp.md) has the exact settings and the `claude mcp add` command. `npm run --silent mcp -- --help` checks it starts |
-| The AI interviewer         | Get a free key at [console.groq.com](https://console.groq.com) and put it in `.env.local` as `GROQ_API_KEY`. Without a key the interview says the AI is not set up                         |
+| You want                   | Do this                                                                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Share links and live rooms | In a second terminal: `npm run server` (it listens on port 1234, which `.env.example` already points at)                                                                                                                                   |
+| Sign-in and saved boards   | Copy `.env.example` to `.env.local`. Either fill in a real Supabase project ([docs/accounts.md](docs/accounts.md)) or try a pretend one with `npm run dev:backend`                                                                         |
+| An AI agent that draws     | Your saved boards, nothing to install: add the connector at `https://<your site>/mcp` ([docs/connector.md](docs/connector.md), including the one-time setup in Supabase). Files in a folder: the local server ([docs/mcp.md](docs/mcp.md)) |
+| The AI interviewer         | Get a free key at [console.groq.com](https://console.groq.com) and put it in `.env.local` as `GROQ_API_KEY`. Without a key the interview says the AI is not set up                                                                         |
 
 `.env.local` is never committed. Everything that can be set is explained in `.env.example`.
 
@@ -132,11 +133,11 @@ npm run lint && npm run typecheck && npm test && npm run format:check   # the ch
 npm run test:e2e                                                         # the end-to-end tests
 ```
 
-The last full run (the end of Phase 19; the end-to-end count is from Phase 18, which Phase 19 did not touch):
+The last full unit run is the end of Phase 20. The end-to-end count is Phase 18's 188 plus the 9 of the connector (run at the end of Phase 20, with the account, collaboration and interview suites; the rest of the end-to-end suite was last run in Phase 18):
 
-- **2,358 unit tests** in 174 files (Vitest), including the SQL security rules run against a real Postgres, and an
+- **2,527 unit tests** in 191 files (Vitest), including the SQL security rules run against a real Postgres, and an
   end-to-end test of the MCP server that starts it over stdio and calls the tools like a real client.
-- **188 end-to-end tests** (Playwright, a real browser): drawing, selecting, undo, saving, sharing between two
+- **197 end-to-end tests** (Playwright, a real browser): drawing, selecting, undo, saving, sharing between two
   browsers, roles, branches, diagram to code, the interview, sticky notes, phone layouts, touch, keyboard and screen-reader
   checks, colour contrast, motion (and reduced motion), the landing page. A few heavy ones (two browsers and the pretend
   servers at once) sometimes need their one automatic retry when the computer is busy.
@@ -170,20 +171,21 @@ Frontend on Vercel, the sync server on Render, accounts on Supabase — step by 
 
 ## The docs
 
-| File                                               | What is in it                                             |
-| -------------------------------------------------- | --------------------------------------------------------- |
-| [docs/architecture.md](docs/architecture.md)       | How the code is organised and why                         |
-| [docs/PROGRESS.md](docs/PROGRESS.md)               | The phases, what each one built, and the known issues     |
-| [docs/deploy.md](docs/deploy.md)                   | Putting it on the internet                                |
-| [docs/collaboration.md](docs/collaboration.md)     | The sync server and live rooms                            |
-| [docs/accounts.md](docs/accounts.md)               | Supabase, roles and what the database refuses             |
-| [docs/branching.md](docs/branching.md)             | Branches, compare and merge                               |
-| [docs/diagram-to-code.md](docs/diagram-to-code.md) | How to draw tables and components so they convert         |
-| [docs/interview.md](docs/interview.md)             | The AI interviewer, its limits and the Groq setup         |
-| [docs/mcp.md](docs/mcp.md)                         | The MCP server: install, the nine tools, limits, security |
-| [docs/performance.md](docs/performance.md)         | The speed numbers                                         |
-| [docs/brand.md](docs/brand.md)                     | The Make IT logo, its files and how to rebuild them       |
-| [docs/design.md](docs/design.md)                   | The look: colours, corners, shadows, notes and motion     |
+| File                                               | What is in it                                                                |
+| -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| [docs/architecture.md](docs/architecture.md)       | How the code is organised and why                                            |
+| [docs/PROGRESS.md](docs/PROGRESS.md)               | The phases, what each one built, and the known issues                        |
+| [docs/deploy.md](docs/deploy.md)                   | Putting it on the internet                                                   |
+| [docs/collaboration.md](docs/collaboration.md)     | The sync server and live rooms                                               |
+| [docs/accounts.md](docs/accounts.md)               | Supabase, roles and what the database refuses                                |
+| [docs/branching.md](docs/branching.md)             | Branches, compare and merge                                                  |
+| [docs/diagram-to-code.md](docs/diagram-to-code.md) | How to draw tables and components so they convert                            |
+| [docs/interview.md](docs/interview.md)             | The AI interviewer, its limits and the Groq setup                            |
+| [docs/connector.md](docs/connector.md)             | The connector: sign in with your account, the ten tools, the setup, security |
+| [docs/mcp.md](docs/mcp.md)                         | The local MCP server: install, the nine tools, limits, security              |
+| [docs/performance.md](docs/performance.md)         | The speed numbers                                                            |
+| [docs/brand.md](docs/brand.md)                     | The Make IT logo, its files and how to rebuild them                          |
+| [docs/design.md](docs/design.md)                   | The look: colours, corners, shadows, notes and motion                        |
 
 ## Pictures
 
@@ -199,8 +201,9 @@ is the stand-in's, not a real AI's.
   saved. Not tried: a real phone (the touch tests use a desktop browser that sends real touch events), Google sign-in
   (the button is shown, but Google is not set up), inviting a second account, and a real screen reader.
 - The paid "better interviewer" (a stronger AI for subscribers) is not built.
-- The MCP server is step 1: local files only. Live rooms, your saved boards in Supabase, branch-writing tools and a
-  hosted server are not built ([docs/mcp.md](docs/mcp.md) lists them as next steps).
+- The connector was tried end to end against a pretend Supabase OAuth server, **not** against a real Supabase project or the real
+  Claude: the first real try is a short checklist in [docs/connector.md](docs/connector.md). It has no live-room cursor, no
+  branch tools, and no screen to remove an app's access yet.
 - No licence has been chosen yet.
 - The full list of known issues is in [docs/PROGRESS.md](docs/PROGRESS.md).
 

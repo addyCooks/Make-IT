@@ -5,7 +5,10 @@ This lets an AI agent (Claude Desktop, Claude Code, or any other tool that speak
 app talks to an API, the API talks to a database" and the server draws the board, lays it out, and saves it as a
 `.makeit` file that you open in Make IT.
 
-This is **step 1: it is local**. It reads and writes `.makeit` files in one folder on your computer. No account, no
+> Want it to work on your **saved boards**, with sign-in and nothing to install? That is the hosted **[connector](connector.md)**.
+> This page is the local server, which works on `.makeit` files in a folder.
+
+This is the **local** version. It reads and writes `.makeit` files in one folder on your computer. No account, no
 network, no live rooms. What comes next is listed at the [end](#next-steps).
 
 ## Install
@@ -350,15 +353,13 @@ any of it reaches React, Zustand, the DOM or other browser-only code.
 
 ## Next steps
 
-This is step 1. Natural next steps, not built:
+The connector ([connector.md](connector.md)) now does the saved boards and the hosted server. Natural next steps, not built:
 
 1. **Live rooms.** Join a shared Make IT room (the Yjs sync server) so an agent draws while people watch and edit, with
    its own cursor.
-2. **Saved boards.** Work on the boards in your Make IT account (Supabase), respecting owner, editor and viewer roles,
-   instead of files in a folder.
+2. ~~Saved boards~~ (done in the connector).
 3. **Branch tools.** Fork a board, change the fork, and merge it back with conflict choices, through the same
    branching code the app uses. Today `compare_boards` only reads.
-4. **A hosted, remote server.** A web address (streamable HTTP) with sign-in, so a client does not need Node and the
-   project on the same computer. That needs real authentication, rate limits and a place to keep the boards.
+4. ~~A hosted, remote server~~ (done: the connector).
 5. Smaller things: a tool to move or re-layout nodes, colours and groups, a packaged install (`npx`) with no project
    checkout, and font embedding in `export_svg`.

@@ -53,7 +53,8 @@ viewer who talks to the server without the screen.
 
 You do this once; I could not do it for you.
 
-1. Make a project at supabase.com. In **SQL editor**, run the file `supabase/migrations/0001_boards.sql` (or use
+1. Make a project at supabase.com. In **SQL editor**, run the file `supabase/migrations/0001_boards.sql`, then `0002_interviews.sql` (practice interviews) and, only if you want the
+   connector, `0003_connector_limits.sql` ([docs/connector.md](connector.md)) (or use
    the Supabase CLI: `supabase link`, `supabase db push`).
 2. **Authentication > Providers**: switch on **GitHub** and **Google**. For each you make an "OAuth app" at the provider
    and paste its client id and secret into Supabase; the provider asks for a callback address, which is
