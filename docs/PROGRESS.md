@@ -34,6 +34,8 @@ The MCP server (so AI agents can create and edit Make IT diagrams). Step 1 is lo
 tools and a hosted server come in later phases.
 
 - [x] Phase 19 — Make IT MCP server (step 1: local, works on .makeit files)
+- [ ] Phase 20 — Make IT as a connector (a hosted MCP server: sign in with your account, work on your saved boards;
+      for Claude and for coding agents)
 
 ## Notes
 
