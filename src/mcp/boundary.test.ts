@@ -109,3 +109,12 @@ describe("the MCP server code", () => {
     expect(found).toEqual([]);
   });
 });
+
+describe("the hosted MCP server code", () => {
+  it("uses Yjs and Supabase, which a server may, but nothing that needs a browser", async () => {
+    const found = await findBrowserOnlyCode(await sourceFilesIn("src/mcp/hosted"), process.cwd(), {
+      allow: ["yjs", "y-websocket", "y-protocols", "lib0", "@supabase/supabase-js"],
+    });
+    expect(found).toEqual([]);
+  });
+});
