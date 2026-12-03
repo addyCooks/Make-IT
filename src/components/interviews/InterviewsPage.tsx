@@ -2,14 +2,26 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { delayed } from "@/components/landing/motion";
+import { smallOutlinePill } from "@/components/landing/styles";
 import {
   friendlyInterviewMessage,
   type InterviewsApi,
   type SavedInterview,
   type SavedInterviewSummary,
 } from "@/lib/interviews/api";
+import { interviewCountLabel } from "@/lib/interviews/interviewsLook";
+import { NOTE_INK, PASTEL_COLORS } from "@/lib/style/palette";
 import { useAuthStore, type AuthUser } from "@/store/authStore";
+import { AppBar } from "../boards/AppBar";
 import { AuthGate } from "../boards/AuthGate";
+import { InterviewCard } from "./InterviewCard";
+import {
+  InterviewOpening,
+  InterviewsLoading,
+  NoInterviews,
+  PickAnInterview,
+} from "./InterviewsStates";
 import { SavedInterviewView } from "./SavedInterviewView";
 import { useInterviewsApi } from "./useInterviewsApi";
 
@@ -80,101 +92,109 @@ function Interviews({ user, api }: { user: AuthUser; api: InterviewsApi }) {
   }
 
   return (
-    <main className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-50">
-      <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6">
-        <h1 className="text-2xl font-semibold">My practice interviews</h1>
-        <div className="flex items-center gap-3 text-sm">
-          <a
-            href="/board"
-            className="rounded-lg px-3 py-2 font-medium text-zinc-700 hover:bg-zinc-200 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            Back to the board
-          </a>
-          <Link
-            href="/boards"
-            className="rounded-lg px-3 py-2 font-medium text-zinc-700 hover:bg-zinc-200 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            My boards
-          </Link>
-          <span className="text-zinc-600 dark:text-zinc-300">{user.name}</span>
-          <button
-            type="button"
-            onClick={() => void signOut()}
-            className="rounded-lg border border-zinc-300 px-3 py-2 font-medium hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:border-zinc-600 dark:hover:bg-zinc-800"
-          >
-            Sign out
-          </button>
-        </div>
-      </header>
+    <main className="relative min-h-screen overflow-x-clip text-zinc-900 dark:text-zinc-50">
+      {/* the dots of the landing page's top section, as their own layer that fades out towards the bottom */}
+      <div
+        data-testid="interviews-dots"
+        aria-hidden="true"
+        className="bg-dots pointer-events-none absolute inset-x-0 top-0 h-[30rem]"
+      />
+      <div className="relative">
+        <AppBar
+          name={user.name}
+          onSignOut={() => void signOut()}
+          links={
+            <Link href="/boards" data-testid="my-boards-link" className={smallOutlinePill}>
+              My boards
+            </Link>
+          }
+        />
 
-      <section className="mx-auto grid max-w-5xl gap-6 px-4 pb-16 md:grid-cols-[18rem_1fr]">
-        <div>
-          {problem && (
-            <p role="alert" className="mb-3 text-sm text-red-700 dark:text-red-300">
-              {problem}
-            </p>
-          )}
-          {list === null ? (
-            <p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">
-              Loading your interviews…
-            </p>
-          ) : list.length === 0 ? (
+        <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6">
+          <header className="pt-12 pb-10 sm:pt-16">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+              <h1
+                style={delayed(60)}
+                className="motion-rise text-5xl leading-[1.05] font-bold tracking-tight text-balance sm:text-6xl"
+              >
+                My practice <span className="text-indigo-600 dark:text-indigo-400">interviews</span>
+              </h1>
+              {list && (
+                <span
+                  data-testid="interview-count"
+                  className="motion-pop rounded-full px-4 py-1.5 text-sm font-semibold"
+                  style={{ backgroundColor: PASTEL_COLORS.blue, color: NOTE_INK }}
+                >
+                  {interviewCountLabel(list.length)}
+                </span>
+              )}
+            </div>
             <p
-              data-testid="saved-interviews-empty"
-              className="rounded-2xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-600 dark:border-zinc-600 dark:text-zinc-300"
+              style={delayed(180)}
+              className="motion-rise mt-4 max-w-xl text-lg text-zinc-600 dark:text-zinc-300"
             >
-              No saved interviews yet. Start one with the chat button on the board; when you finish
-              it, it is saved here.
+              Every interview you finish on the board is kept here, with its score, the chat and
+              your drawing.
             </p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {list.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    data-testid="saved-interview"
-                    aria-current={item.id === openId}
-                    onClick={() => open(item.id)}
-                    className={`w-full rounded-xl border p-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-indigo-500 ${
-                      item.id === openId
-                        ? "border-indigo-400 bg-indigo-50 dark:border-indigo-500 dark:bg-indigo-950"
-                        : "border-zinc-200 bg-white hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:hover:bg-zinc-800"
-                    }`}
-                  >
-                    <span className="block font-medium">{item.topic}</span>
-                    <span className="block text-xs text-zinc-600 dark:text-zinc-300">
-                      {new Date(item.startedAt).toLocaleDateString()} · {item.minutes} min ·{" "}
-                      {item.overall} / 10
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
+            <div style={delayed(300)} className="motion-rise mt-6 flex flex-wrap gap-3">
+              <a href="/board" className={smallOutlinePill}>
+                Back to the board
+              </a>
+            </div>
+          </header>
 
-        <div>
-          {opened ? (
-            <SavedInterviewView
-              interview={opened}
-              busy={busy}
-              error={detailError}
-              onDelete={() => void remove()}
-            />
-          ) : openId ? (
-            <p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">
-              {detailError ?? "Opening…"}
-            </p>
-          ) : (
-            list &&
-            list.length > 0 && (
-              <p className="text-sm text-zinc-600 dark:text-zinc-300">
-                Pick an interview to see its score, chat and board.
+          <section aria-label="Your interviews">
+            {problem && (
+              <p
+                role="alert"
+                className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+              >
+                {problem}
               </p>
-            )
-          )}
+            )}
+            {list === null ? (
+              <InterviewsLoading />
+            ) : list.length === 0 ? (
+              <NoInterviews />
+            ) : (
+              <div className="grid gap-6 md:grid-cols-[20rem_minmax(0,1fr)]">
+                <ul className="flex flex-col gap-3">
+                  {list.map((item, index) => (
+                    <InterviewCard
+                      key={item.id}
+                      interview={item}
+                      index={index}
+                      selected={item.id === openId}
+                      onOpen={() => open(item.id)}
+                    />
+                  ))}
+                </ul>
+                <div className="min-w-0">
+                  {opened ? (
+                    <SavedInterviewView
+                      interview={opened}
+                      busy={busy}
+                      error={detailError}
+                      onDelete={() => void remove()}
+                    />
+                  ) : detailError ? (
+                    <p
+                      role="alert"
+                      className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+                    >
+                      {detailError}
+                    </p>
+                  ) : openId ? (
+                    <InterviewOpening />
+                  ) : (
+                    <PickAnInterview />
+                  )}
+                </div>
+              </div>
+            )}
+          </section>
         </div>
-      </section>
+      </div>
     </main>
   );
 }

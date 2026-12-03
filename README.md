@@ -70,6 +70,7 @@
 | ----------------- | --------------------------------------------------------------------------------------------------- |
 | Website           | Next.js 16 (App Router), React 19, TypeScript (strict), Tailwind CSS 4                              |
 | Drawing           | HTML Canvas 2D, rough.js (hand-drawn shapes), perfect-freehand (pen strokes)                        |
+| Loading animation | lottie-web (light build) plays `public/loader.json` wherever the app waits for something            |
 | State             | Zustand for the UI, plain data for the scene                                                        |
 | Real time         | Yjs and a small Node WebSocket server (`server/`)                                                   |
 | Accounts and data | Supabase: login, Postgres with row level security                                                   |

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Loader } from "@/components/loader/Loader";
 import { useInterviewStore } from "@/store/interviewStore";
 
 const button =
@@ -24,13 +25,9 @@ export function InterviewControls() {
 
   if (scoring) {
     return (
-      <p
-        data-testid="interview-scoring"
-        role="status"
-        className="text-sm text-zinc-600 dark:text-zinc-300"
-      >
-        Scoring your interview… this takes a few seconds.
-      </p>
+      <div data-testid="interview-scoring" className="flex justify-center py-1">
+        <Loader label="Scoring your interview… this takes a few seconds." size="sm" showLabel />
+      </div>
     );
   }
 

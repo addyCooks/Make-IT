@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AuthGate } from "@/components/boards/AuthGate";
+import { LoadingScreen } from "@/components/loader/LoadingScreen";
 import {
   consentPath,
   decide,
@@ -126,15 +127,7 @@ function Decision({ authorizationId }: { authorizationId: string }) {
     });
   }, [authorizationId]);
 
-  if (state === null || state.kind === "go") {
-    return (
-      <main className={pageClass}>
-        <p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">
-          Checking the request…
-        </p>
-      </main>
-    );
-  }
+  if (state === null || state.kind === "go") return <LoadingScreen label="Checking the request…" />;
   return state.kind === "problem" ? <Problem message={state.message} /> : <Ask state={state} />;
 }
 

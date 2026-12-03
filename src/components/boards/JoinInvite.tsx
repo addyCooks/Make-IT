@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { LoadingScreen } from "@/components/loader/LoadingScreen";
 import { friendlyMessage, type BoardsApi } from "@/lib/boards/api";
 import { isInviteToken } from "@/lib/boards/invites";
 import { AuthGate } from "./AuthGate";
@@ -21,29 +22,21 @@ function Joining({ token, api }: { token: string; api: BoardsApi }) {
       .catch((error) => setProblem(friendlyMessage(error)));
   }, [api, token, router]);
 
+  if (!problem) return <LoadingScreen label="Joining the board…" />;
   return (
     <main className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 dark:bg-zinc-950">
-      {problem ? (
-        <div
-          role="alert"
-          data-testid="join-failed"
-          className="max-w-md text-sm text-zinc-700 dark:text-zinc-200"
-        >
-          <h1 className="mb-2 text-lg font-semibold">This invite did not work</h1>
-          <p className="mb-3">{problem}</p>
-          <p className="mb-3">Ask the person who sent it for a new link.</p>
-          <Link
-            href="/boards"
-            className="font-medium text-indigo-700 underline dark:text-indigo-300"
-          >
-            Go to my boards
-          </Link>
-        </div>
-      ) : (
-        <p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">
-          Joining the board…
-        </p>
-      )}
+      <div
+        role="alert"
+        data-testid="join-failed"
+        className="max-w-md text-sm text-zinc-700 dark:text-zinc-200"
+      >
+        <h1 className="mb-2 text-lg font-semibold">This invite did not work</h1>
+        <p className="mb-3">{problem}</p>
+        <p className="mb-3">Ask the person who sent it for a new link.</p>
+        <Link href="/boards" className="font-medium text-indigo-700 underline dark:text-indigo-300">
+          Go to my boards
+        </Link>
+      </div>
     </main>
   );
 }

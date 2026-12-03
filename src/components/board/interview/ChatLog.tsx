@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { Loader } from "@/components/loader/Loader";
 import type { ChatEntry } from "@/store/interviewStore";
 
 /** The conversation: the interviewer's questions on the left, the candidate's replies on the right. */
@@ -47,12 +48,9 @@ export function ChatLog({ chat, asking }: { chat: readonly ChatEntry[]; asking: 
         );
       })}
       {asking && (
-        <p
-          data-testid="interview-asking"
-          className="self-start px-1 text-sm text-zinc-500 dark:text-zinc-400"
-        >
-          The interviewer is thinking…
-        </p>
+        <div data-testid="interview-asking" className="self-start px-1">
+          <Loader label="The interviewer is thinking…" size="sm" showLabel />
+        </div>
       )}
       <div ref={endRef} />
     </div>

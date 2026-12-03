@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LoadingScreen } from "@/components/loader/LoadingScreen";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { useAuthStore } from "@/store/authStore";
 import { useAuthBoot } from "./useAuth";
@@ -30,32 +31,24 @@ export function AuthCallback() {
     return () => clearTimeout(timer);
   }, []);
 
+  if (!gaveUp || status === "signedIn") return <LoadingScreen label="Signing you in…" />;
   return (
     <main className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 dark:bg-zinc-950">
-      {gaveUp && status !== "signedIn" ? (
-        <div
-          role="alert"
-          data-testid="sign-in-failed"
-          className="max-w-md text-sm text-zinc-700 dark:text-zinc-200"
-        >
-          <h1 className="mb-2 text-lg font-semibold">Signing in did not finish</h1>
-          <p className="mb-3">
-            {status === "unavailable"
-              ? "This copy of the app is not connected to Supabase."
-              : "Something went wrong between the sign-in page and this one. Please try again."}
-          </p>
-          <Link
-            href="/boards"
-            className="font-medium text-indigo-700 underline dark:text-indigo-300"
-          >
-            Back to the boards
-          </Link>
-        </div>
-      ) : (
-        <p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">
-          Signing you in…
+      <div
+        role="alert"
+        data-testid="sign-in-failed"
+        className="max-w-md text-sm text-zinc-700 dark:text-zinc-200"
+      >
+        <h1 className="mb-2 text-lg font-semibold">Signing in did not finish</h1>
+        <p className="mb-3">
+          {status === "unavailable"
+            ? "This copy of the app is not connected to Supabase."
+            : "Something went wrong between the sign-in page and this one. Please try again."}
         </p>
-      )}
+        <Link href="/boards" className="font-medium text-indigo-700 underline dark:text-indigo-300">
+          Back to the boards
+        </Link>
+      </div>
     </main>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { Loader } from "@/components/loader/Loader";
 import { mergeScenes, type Choice } from "@/lib/branching/merge";
 import { useBranchStore, type MergeInfo } from "@/store/branchStore";
 import { useMessageStore } from "@/store/messageStore";
@@ -61,7 +62,11 @@ export function MergeDialog() {
       wide
       onClose={close}
     >
-      {info === undefined && <p className={mutedClass}>Reading the two boards…</p>}
+      {info === undefined && (
+        <div className="flex justify-center py-6">
+          <Loader label="Reading the two boards…" size="sm" />
+        </div>
+      )}
       {error && (
         <p role="alert" className={errorClass}>
           {error}

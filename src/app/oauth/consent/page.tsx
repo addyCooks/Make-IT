@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { LoadingScreen } from "@/components/loader/LoadingScreen";
 import { ConsentScreen } from "@/components/oauth/ConsentScreen";
 import { isAuthorizationId } from "@/lib/oauth/consent";
 
@@ -19,13 +20,7 @@ async function Consent({
 
 export default function ConsentPage(props: PageProps<"/oauth/consent">) {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-screen items-center justify-center text-sm text-zinc-600">
-          Checking the request…
-        </main>
-      }
-    >
+    <Suspense fallback={<LoadingScreen label="Checking the request…" />}>
       <Consent searchParams={props.searchParams} />
     </Suspense>
   );

@@ -1,47 +1,14 @@
-import type { CSSProperties } from "react";
 import { delayed } from "@/components/landing/motion";
 import { primaryPill } from "@/components/landing/styles";
-import { PASTEL_COLORS, type PastelName } from "@/lib/style/palette";
+import { Loader } from "@/components/loader/Loader";
+import { FloatingShape as Shape } from "./FloatingShape";
 
-const gridClass = "grid gap-5 sm:grid-cols-2 lg:grid-cols-3";
-
-/** While the boards load: three pale cards that pulse, so the page does not jump when the real ones arrive. */
-export function BoardsSkeleton() {
+/** While the boards load: the website's loading animation, in the place the boards will take. */
+export function BoardsLoading() {
   return (
-    <div role="status">
-      <span className="sr-only">Loading your boards…</span>
-      <ul aria-hidden="true" className={gridClass}>
-        {[0, 1, 2].map((slot) => (
-          <li
-            key={slot}
-            className="animate-pulse rounded-3xl border border-zinc-200 bg-white p-3 shadow-md dark:border-zinc-800 dark:bg-zinc-900"
-          >
-            <div className="aspect-[16/10] rounded-2xl bg-zinc-100 dark:bg-zinc-800" />
-            <div className="mt-4 h-4 w-2/3 rounded-full bg-zinc-200 dark:bg-zinc-700" />
-            <div className="mt-3 h-3 w-1/3 rounded-full bg-zinc-100 dark:bg-zinc-800" />
-          </li>
-        ))}
-      </ul>
+    <div className="flex justify-center py-16">
+      <Loader label="Loading your boards…" />
     </div>
-  );
-}
-
-/** A coloured shape that floats beside the words, like the ones on the landing page. Decoration only. */
-function Shape({
-  color,
-  className,
-  style,
-}: {
-  color: PastelName;
-  className: string;
-  style?: CSSProperties;
-}) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`motion-float pointer-events-none absolute hidden shadow-md sm:block ${className}`}
-      style={{ backgroundColor: PASTEL_COLORS[color], ...style }}
-    />
   );
 }
 

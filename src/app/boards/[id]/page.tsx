@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SavedBoardView } from "@/components/boards/SavedBoardView";
+import { LoadingScreen } from "@/components/loader/LoadingScreen";
 
 export const metadata: Metadata = { title: "Board - Make IT" };
 
@@ -11,13 +12,7 @@ async function SavedBoard({ params }: { params: PageProps<"/boards/[id]">["param
 
 export default function SavedBoardPage(props: PageProps<"/boards/[id]">) {
   return (
-    <Suspense
-      fallback={
-        <main className="flex min-h-screen items-center justify-center text-sm text-zinc-600">
-          Opening the board…
-        </main>
-      }
-    >
+    <Suspense fallback={<LoadingScreen label="Opening the board…" />}>
       <SavedBoard params={props.params} />
     </Suspense>
   );

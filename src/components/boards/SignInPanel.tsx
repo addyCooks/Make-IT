@@ -1,11 +1,9 @@
 "use client";
 
+import { secondaryPill } from "@/components/landing/styles";
 import { useAuthStore, type AuthProvider } from "@/store/authStore";
 
-const buttonClass =
-  "flex w-full items-center justify-center gap-3 rounded-xl border border-zinc-300 bg-white px-4 py-3 " +
-  "text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-100 focus-visible:outline-2 " +
-  "focus-visible:outline-indigo-500 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700";
+const buttonClass = `${secondaryPill} w-full gap-3`;
 
 const PROVIDERS: Array<{ id: AuthProvider; label: string; icon: string }> = [
   {
@@ -28,12 +26,12 @@ export function SignInPanel({ next, title }: { next: string; title?: string }) {
   return (
     <div
       data-testid="sign-in-panel"
-      className="mx-auto flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-700 dark:bg-zinc-900"
+      className="mx-auto flex w-full max-w-sm flex-col gap-3 rounded-3xl border border-zinc-200 bg-white p-8 shadow-xl dark:border-zinc-800 dark:bg-zinc-900"
     >
-      <h2 className="text-lg font-semibold text-zinc-900 dark:text-zinc-50">
+      <h2 className="text-2xl leading-tight font-bold tracking-tight text-balance text-zinc-900 dark:text-zinc-50">
         {title ?? "Sign in to continue"}
       </h2>
-      <p className="text-sm text-zinc-600 dark:text-zinc-300">
+      <p className="mb-1 text-sm text-zinc-600 dark:text-zinc-300">
         Your boards are saved to your account and you can share them with other people.
       </p>
       {PROVIDERS.map((provider) => (

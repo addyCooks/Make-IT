@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Board } from "@/components/board/Board";
+import { LoadingScreen } from "@/components/loader/LoadingScreen";
 import { friendlyMessage, type BoardSummary, type BoardsApi } from "@/lib/boards/api";
 import type { Role } from "@/lib/boards/permissions";
 import { AuthGate } from "./AuthGate";
@@ -37,15 +38,7 @@ function OpenBoard({ boardId, api }: { boardId: string; api: BoardsApi }) {
     };
   }, [api, boardId]);
 
-  if (loaded.state === "loading") {
-    return (
-      <main className={centered}>
-        <p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">
-          Opening the board…
-        </p>
-      </main>
-    );
-  }
+  if (loaded.state === "loading") return <LoadingScreen label="Opening the board…" />;
   if (loaded.state === "missing" || loaded.state === "error" || lostAccess) {
     const text =
       loaded.state === "error"

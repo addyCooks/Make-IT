@@ -144,12 +144,52 @@ page, not a copy. It has the same floating pill bar (`DashboardBar`: the logo, w
 "New board"), the dotted page (`.bg-dots`, as its own layer), a big heading with an indigo accent and a pastel count tag, a
 welcome line, and the two quiet links (the board on this computer, the practice interviews) as outlined pills. Each board
 (`BoardCard`) is a white rounded card with a pastel role tag (owner purple, editor blue, viewer yellow), arrives with a short
-stagger and lifts under the pointer (both only when motion is allowed). While the boards load there are pulsing pale cards, and
-with no boards there is a friendly card with floating shapes and a "Make your first board" button (`DashboardStates`).
-The words and colours that depend on the data are small pure functions in `src/lib/boards/dashboardLook.ts` (with tests).
-`e2e/dashboard-look.spec.ts` checks the look in a real browser (bar, dots, heading size, pill buttons, pastel tag, the lift, the
-empty state, and no sideways scrolling on a phone); `e2e/contrast.spec.ts` now also checks the signed-in page in both themes.
-The sign-in panel shown to somebody signed out still has the older look.
+stagger and lifts under the pointer (both only when motion is allowed). While the boards load the loading animation shows (see
+"One loading animation" below), and with no boards there is a friendly card with floating shapes and a "Make your first board"
+button (`DashboardStates`). The words and colours that depend on the data are small pure functions in
+`src/lib/boards/dashboardLook.ts` (with tests). `e2e/dashboard-look.spec.ts` checks the look in a real browser (bar, dots,
+heading size, pill buttons, pastel tag, the lift, the empty state, and no sideways scrolling on a phone);
+`e2e/contrast.spec.ts` now also checks the signed-in page in both themes.
+
+## My practice interviews and the sign-in card wear it too
+
+"My practice interviews" (`InterviewsPage`) was the same plain grey page. It now uses the same pieces: the shared floating bar
+(`AppBar`, which `DashboardBar` is built on; it has a "My boards" pill), the dotted page, a big heading with an indigo accent
+and a pastel count tag ("No interviews yet", "1 interview", "3 interviews"), and white rounded cards. Each saved interview
+(`InterviewCard`) shows its topic, date, length and a score tag that is green from 7 up, yellow from 4 and pink below; the chosen
+one opens as a rounded detail card (`SavedInterviewView`) with the chat in bubbles and pill buttons. With none saved there is a
+card with floating shapes and a "Start a practice interview" button (`InterviewsStates`). The words and colours that depend on the
+data are in `src/lib/interviews/interviewsLook.ts` (with tests); `e2e/interviews-look.spec.ts` checks it in a real browser, on a
+phone too.
+
+The sign-in card that signed-out people see on "My boards" and "My practice interviews" (and on a board link, an invite link and
+the connector's consent page, which all go through `AuthGate`) is a rounded card with pill buttons on the dotted page with the
+logo on top (`AuthScreen`, `SignInPanel`). The small error pages (an invite that did not work, a sign-in that did not finish,
+the consent page's own messages) keep their plainer look.
+
+## One loading animation
+
+Every place that used to say "Loading…" now shows one animation, `public/loader.json` (an After Effects export: a shape that
+changes from a square to a triangle to a hexagon as it travels along). It is played by **lottie-web** (the light build, the SVG
+renderer; the only new dependency), which is fetched only when a loader is shown.
+
+- **`Loader`** (`src/components/loader/Loader.tsx`) is the animation with a name for a screen reader (`role="status"`, the
+  words are visually hidden unless `showLabel` is set); sizes `sm`, `md` and `lg`. **`LoadingScreen`** is a whole page of it, used
+  while a board is opening, an invite is being joined, a sign-in is being checked and by the sign-in gate; it needs no
+  browser-only code, so the server pages use it as their `Suspense` fallback.
+- It is used for: "My boards" and "My practice interviews" (the list and a single interview opening), a saved board opening,
+  joining a board, the sign-in check and the sign-in redirect, the connector's consent page, the people list in the share window,
+  the merge window, "the interviewer is thinking" and "scoring your interview" (these two keep a visible caption).
+- The animation only moves along a low band in the middle of its 400 x 400 drawing, so the loader shows just that band
+  (`LOADER_VIEW_BOX` in `src/lib/style/loader.ts`) and the shapes come out a readable size.
+- For somebody whose device is set to "reduce motion" the animation stands still on one frame (`stillFrame`; the page's
+  global reduce-motion rule cannot stop a script-driven animation, so the `Loader` does it itself and says so with
+  `data-animating`). Until the player has loaded (or if it can not), a small pulsing dot stands in.
+- Buttons that say "Saving…", "Creating…" or "Deleting…", the connection badge and the save status are not loading screens, so
+  they keep their words.
+- `public/loader.json` is listed in `.prettierignore` so the exported file stays exactly as it was made. Pure helpers (size, still
+  frame, the window, the file's shape) are tested in `src/lib/style/loader.test.ts`; `e2e/loader.spec.ts` checks it in a real
+  browser with the database slowed down.
 
 ## What comes next
 

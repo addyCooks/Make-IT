@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Loader } from "@/components/loader/Loader";
 import { friendlyMessage, type BoardsApi, type Invite, type Member } from "@/lib/boards/api";
 import { can, type Role } from "@/lib/boards/permissions";
 import { useAuthStore } from "@/store/authStore";
@@ -106,9 +107,9 @@ export function SharePanel({
             onChanged={reload}
           />
         ) : (
-          <p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">
-            Loading the people on this board…
-          </p>
+          <div className="flex justify-center py-4">
+            <Loader label="Loading the people on this board…" size="sm" />
+          </div>
         )}
 
         {problem && (

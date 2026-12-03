@@ -12,7 +12,7 @@ import { AuthGate } from "./AuthGate";
 import { BoardCard } from "./BoardCard";
 import { ConfirmDeleteDialog } from "./ConfirmDeleteDialog";
 import { DashboardBar } from "./DashboardBar";
-import { BoardsSkeleton, NoBoards } from "./DashboardStates";
+import { BoardsLoading, NoBoards } from "./DashboardStates";
 
 function Dashboard({ user, api }: { user: AuthUser; api: BoardsApi }) {
   const router = useRouter();
@@ -146,7 +146,7 @@ function Dashboard({ user, api }: { user: AuthUser; api: BoardsApi }) {
               </p>
             )}
             {boards === null ? (
-              <BoardsSkeleton />
+              <BoardsLoading />
             ) : boards.length === 0 ? (
               <NoBoards creating={creating} onCreate={() => void create()} />
             ) : (
