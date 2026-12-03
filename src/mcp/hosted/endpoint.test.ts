@@ -205,3 +205,72 @@ describe("telling clients how to sign in", () => {
     expect((await response.json()).resource).toBe("https://connect.example.org/mcp");
   });
 });
+
+describe("limits", () => {
+  const spy = (answer: "ok" | "rate" | "busy" = "ok") => {
+    const events: string[] = [];
+    return {
+      events,
+      limiter: {
+        size: () => 0,
+        start: (key: string) => {
+          events.push(`start ${key}`);
+          return answer === "ok"
+            ? { ok: true as const, finish: () => events.push(`finish ${key}`) }
+            : { ok: false as const, reason: answer, retryAfterSeconds: 7 };
+        },
+      },
+    };
+  };
+
+  it("asks a person who calls too often to wait, and says for how long, without making a server", async () => {
+    const { limiter } = spy("rate");
+    const d = deps({ limiter });
+    const response = await handleMcpRequest(post(initialize, as(ann)), d);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("7");
+    expect(await response.text()).toMatch(/too many|slow down|wait/i);
+    expect(d.served).toEqual([]);
+  });
+
+  it("says so too when that many calls of the person are already running", async () => {
+    const { limiter } = spy("busy");
+    const response = await handleMcpRequest(post(initialize, as(ann)), deps({ limiter }));
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("7");
+  });
+
+  it("counts each person on their own login and gives the place back after the call", async () => {
+    const { limiter, events } = spy();
+    await handleMcpRequest(post(initialize, as(ann)), deps({ limiter }));
+    await handleMcpRequest(post(initialize, as(bob)), deps({ limiter }));
+    expect(events).toEqual([
+      "start user-ann",
+      "finish user-ann",
+      "start user-bob",
+      "finish user-bob",
+    ]);
+  });
+
+  it("gives the place back even when the call fails", async () => {
+    const { limiter, events } = spy();
+    const failing = deps({
+      limiter,
+      createServer: () => {
+        throw new Error("boom");
+      },
+    });
+    const response = await handleMcpRequest(post(initialize, as(ann)), failing);
+    expect(response.status).toBe(500);
+    expect(events).toEqual(["start user-ann", "finish user-ann"]);
+  });
+
+  it("does not count requests that are refused before they start (no login, wrong login, wrong method)", async () => {
+    const { limiter, events } = spy();
+    const d = deps({ limiter });
+    await handleMcpRequest(post(initialize), d);
+    await handleMcpRequest(post(initialize, { Authorization: "Bearer nope" }), d);
+    await handleMcpRequest(new Request(`${SITE}/mcp`, { method: "GET", headers: as(ann) }), d);
+    expect(events).toEqual([]);
+  });
+});

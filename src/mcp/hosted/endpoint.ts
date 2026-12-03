@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import type { Caller, VerifyToken } from "./auth";
+import type { Limiter } from "./limits";
 
 // The hosted connector as two plain functions of a Request: the MCP endpoint itself, and the small document that tells a
 // client how to sign in. The Next.js routes only hand their request to them.
@@ -22,6 +23,8 @@ export interface EndpointDeps {
   allowedOrigins?: readonly string[];
   /** The biggest request accepted, in characters. Default one million. */
   maxBodyBytes?: number;
+  /** How often one person may call. Without it there is no limit. */
+  limiter?: Limiter;
 }
 
 const json = (status: number, body: unknown, headers: Record<string, string> = {}) =>
@@ -89,30 +92,52 @@ export async function handleMcpRequest(request: Request, deps: EndpointDeps): Pr
   if (request.method !== "POST") {
     return json(405, { error: "method_not_allowed" }, { Allow: "POST" });
   }
-  const max = deps.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
-  const text = await request.text();
-  if (text.length > max) return rpcError(413, -32600, "The request is too big.");
-  let parsedBody: unknown;
-  try {
-    parsedBody = JSON.parse(text);
-  } catch {
-    return rpcError(400, -32700, "Parse error");
+
+  // one person's agent may not hammer the sync server and the database
+  const slot = deps.limiter?.start(caller.userId);
+  if (slot && !slot.ok) {
+    return json(
+      429,
+      {
+        error: "too_many_requests",
+        error_description:
+          slot.reason === "busy"
+            ? "Too many of your calls are already running. Wait a moment and try again."
+            : `Too many calls in a minute. Slow down and wait ${slot.retryAfterSeconds} seconds.`,
+      },
+      { "Retry-After": String(slot.retryAfterSeconds) },
+    );
   }
 
-  const server = deps.createServer(caller, { origin });
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
   try {
-    await server.connect(transport);
-    return await transport.handleRequest(request, { parsedBody });
-  } catch (error) {
-    console.error("the connector failed:", error instanceof Error ? error.message : error);
-    return rpcError(500, -32603, "Internal error");
+    const max = deps.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES;
+    const text = await request.text();
+    if (text.length > max) return rpcError(413, -32600, "The request is too big.");
+    let parsedBody: unknown;
+    try {
+      parsedBody = JSON.parse(text);
+    } catch {
+      return rpcError(400, -32700, "Parse error");
+    }
+
+    let server: McpServer | undefined;
+    const transport = new WebStandardStreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
+    });
+    try {
+      server = deps.createServer(caller, { origin });
+      await server.connect(transport);
+      return await transport.handleRequest(request, { parsedBody });
+    } catch (error) {
+      console.error("the connector failed:", error instanceof Error ? error.message : error);
+      return rpcError(500, -32603, "Internal error");
+    } finally {
+      await transport.close().catch(() => undefined);
+      await server?.close().catch(() => undefined);
+    }
   } finally {
-    await transport.close().catch(() => undefined);
-    await server.close().catch(() => undefined);
+    slot?.finish();
   }
 }
 

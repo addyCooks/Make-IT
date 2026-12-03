@@ -1,5 +1,6 @@
 import { createSupabaseVerifier } from "./auth";
 import { protectedResourceResponse, type EndpointDeps } from "./endpoint";
+import { createLimiter } from "./limits";
 import { createHostedServer } from "./server";
 import { createHostedBoards } from "./store";
 import { createUserBoardsApi } from "./supabase";
@@ -29,7 +30,11 @@ export type Wiring = { ok: true; deps: EndpointDeps } | { ok: false; missing: st
 const setting = (env: Env, name: string) => env[name]?.trim() ?? "";
 
 /** The connector as the endpoint needs it, or the names of the settings that are missing (never their values). */
-export function endpointDepsFromEnv(env: Env): Wiring {
+export function endpointDepsFromEnv(
+  env: Env,
+  options: { log?: (line: string) => void } = {},
+): Wiring {
+  const log = options.log ?? ((line: string) => console.info(line));
   const missing = REQUIRED.filter((name) => setting(env, name) === "");
   if (missing.length > 0) return { ok: false, missing };
 
@@ -47,6 +52,7 @@ export function endpointDepsFromEnv(env: Env): Wiring {
     deps: {
       verify: createSupabaseVerifier({ supabaseUrl, anonKey }),
       authorizationServer: `${supabaseUrl}/auth/v1`,
+      limiter: createLimiter(),
       allowedOrigins,
       createServer: (caller, { origin }) =>
         createHostedServer(
@@ -65,6 +71,18 @@ export function endpointDepsFromEnv(env: Env): Wiring {
               { id: caller.userId, token: caller.token },
             ),
           }),
+          {
+            // one line for each call: what was done, how it went and for whom, never what was asked or answered
+            onCall: (event) =>
+              log(
+                JSON.stringify({
+                  event: "connector_call",
+                  ...event,
+                  user: caller.userId.slice(0, 8),
+                  client: caller.clientId,
+                }),
+              ),
+          },
         ),
     },
   };

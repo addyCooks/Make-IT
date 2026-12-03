@@ -109,3 +109,32 @@ describe("registerTools", () => {
     expect(order).toEqual(["scheduled"]);
   });
 });
+
+describe("registerTools: telling what happened", () => {
+  it("tells whoever listens how each call went and how long it took, and nothing else", async () => {
+    const events: Array<{ tool: string; outcome: string; ms: number }> = [];
+    const client = await connect({ onCall: (event) => events.push(event) });
+    await client.callTool({ name: "say", arguments: { size: 2 } });
+    await client.callTool({ name: "fail", arguments: {} });
+    await client.callTool({ name: "break", arguments: {} });
+    await client.callTool({ name: "say", arguments: { size: -1 } });
+    expect(events.map((event) => [event.tool, event.outcome])).toEqual([
+      ["say", "ok"],
+      ["fail", "refused"],
+      ["break", "failed"],
+    ]);
+    for (const event of events) {
+      expect(Object.keys(event).sort()).toEqual(["ms", "outcome", "tool"]);
+      expect(event.ms).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it("does not let a fault of the listener break the call", async () => {
+    const client = await connect({
+      onCall: () => {
+        throw new Error("the logger is broken");
+      },
+    });
+    expect(text(await client.callTool({ name: "say", arguments: { size: 1 } }))).toBe("me:x");
+  });
+});

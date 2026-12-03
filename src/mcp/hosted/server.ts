@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { registerTools } from "../register";
+import { registerTools, type RegisterOptions } from "../register";
 import { SERVER_NAME, SERVER_VERSION } from "../server";
 import type { HostedBoards } from "./store";
 import { HOSTED_TOOLS } from "./tools";
@@ -17,11 +17,17 @@ const INSTRUCTIONS = [
 ].join("\n");
 
 /** The hosted server for one signed-in person: the hosted tools, working on that person's saved boards. */
-export function createHostedServer(boards: HostedBoards): McpServer {
+export function createHostedServer(
+  boards: HostedBoards,
+  options: { onCall?: RegisterOptions["onCall"] } = {},
+): McpServer {
   const server = new McpServer(
     { name: SERVER_NAME, version: SERVER_VERSION },
     { instructions: INSTRUCTIONS },
   );
-  registerTools(server, HOSTED_TOOLS, boards, { maxChars: MAX_ANSWER_CHARS });
+  registerTools(server, HOSTED_TOOLS, boards, {
+    maxChars: MAX_ANSWER_CHARS,
+    onCall: options.onCall,
+  });
   return server;
 }

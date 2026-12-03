@@ -60,3 +60,53 @@ describe("getEndpointDeps", () => {
     expect(changed).not.toBe(first);
   });
 });
+
+describe("the connector's limits and log", () => {
+  it("has a limit on how often one person may call", () => {
+    const result = endpointDepsFromEnv(env);
+    if (!result.ok) throw new Error("not ready");
+    expect(result.deps.limiter?.start("somebody").ok).toBe(true);
+  });
+
+  it("writes one line for each call: which tool, how it went, how long, for whom (a short form of the id) and through which app", async () => {
+    const lines: string[] = [];
+    const result = endpointDepsFromEnv(env, { log: (line) => lines.push(line) });
+    if (!result.ok) throw new Error("not ready");
+    const server = result.deps.createServer(
+      {
+        userId: "5d2f6a1c-1111-4222-8333-444455556666",
+        token: "secret.login.token",
+        clientId: "claude-x",
+      },
+      { origin: "https://site.test" },
+    );
+    const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverSide);
+    const client = new Client({ name: "c", version: "1" });
+    await client.connect(clientSide);
+    // refused before it reaches anything: no board is needed
+    await client.callTool({
+      name: "create_board",
+      arguments: {
+        name: "Private board name",
+        nodes: [{ id: "a", label: "Secret label" }],
+        edges: [{ from: "a", to: "zzz" }],
+      },
+    });
+    await client.close();
+    expect(lines).toHaveLength(1);
+    const entry = JSON.parse(lines[0]);
+    expect(entry).toMatchObject({
+      event: "connector_call",
+      tool: "create_board",
+      outcome: "refused",
+      user: "5d2f6a1c",
+      client: "claude-x",
+    });
+    expect(entry.ms).toBeGreaterThanOrEqual(0);
+    // what the person asked for and what the login is never written down
+    expect(lines[0]).not.toContain("Private board name");
+    expect(lines[0]).not.toContain("Secret label");
+    expect(lines[0]).not.toContain("secret.login.token");
+  });
+});
