@@ -139,6 +139,7 @@ async function openBoard(page: Page) {
 
 const SCENES: { name: string; show: (page: Page) => Promise<void> }[] = [
   { name: "the landing page", show: (page) => page.goto("/").then(() => undefined) },
+  { name: "the privacy page", show: (page) => page.goto("/privacy").then(() => undefined) },
   {
     name: "the board with the style panel",
     show: async (page) => {

@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { secondaryPill } from "@/components/landing/styles";
 import { Loader } from "@/components/loader/Loader";
+import { PRIVACY_PATH } from "@/components/privacy/privacyContent";
 import { friendlySignInError, type SignInProvider } from "@/lib/auth/providers";
 import { useAuthStore } from "@/store/authStore";
 import { useShownProviders } from "./useShownProviders";
@@ -81,6 +83,17 @@ export function SignInPanel({ next }: { next: string }) {
       >
         Keep drawing without an account
       </a>
+      <p className="mt-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
+        What Make IT keeps about you is on the{" "}
+        <Link
+          href={PRIVACY_PATH}
+          data-testid="sign-in-privacy"
+          className="font-medium underline underline-offset-2 hover:text-zinc-800 dark:hover:text-zinc-200"
+        >
+          privacy page
+        </Link>
+        .
+      </p>
     </div>
   );
 }
