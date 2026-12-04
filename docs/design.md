@@ -236,6 +236,16 @@ page's top bar and the top bar of a saved board. The first run of it found these
 Not covered: phones narrower than 320 px or shorter than 360 px (a phone on its side that small is rare), and screens over
 1920 px, where the buttons simply stay the same size.
 
+## The privacy page (4 December 2026)
+
+`/privacy` has the sign-in page's look: the dotted background and floating bar, a pastel "Last updated" tag, a big heading with an
+indigo accent ("Your privacy at Make IT"), a pale indigo card with the short version, the sections as small pills to jump to, and
+then one white card per section with a pastel number (the six pastel colours go round, in the dark ink the notes use). The text
+is one column 48 rem wide so lines stay easy to read, and long addresses wrap instead of pushing the page sideways at 320 px.
+The words are not in the markup: `privacyContent.ts` holds them, a unit test checks that they say what the code does (what the AI
+is sent, what is stored, how to delete it), and the contrast test reads the page in both themes. It is linked from the footer of
+the home page and from a small line under the sign-in card.
+
 ## What comes next
 
 Nothing is planned. The design refresh (Phases 13 to 18) is finished; see "Known issues" in docs/PROGRESS.md for what is left.

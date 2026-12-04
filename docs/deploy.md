@@ -31,7 +31,7 @@ Everything below is deployed and was tried on the live site https://make-it-moch
 
 - **Google sign-in** (set up on 4 December 2026): switched on in Supabase, and its button shows on the sign-in page and
   reaches Google's own sign-in page. The Google app is in "Testing" mode, so only the listed test users can sign in (see
-  step 1.3).
+  step 1.3). The website's privacy page (`/privacy`) is what Google asks for before the app can be published.
 
 Not tried yet: a full Google login through to a saved board, inviting a second account, and a real phone.
 
@@ -78,6 +78,14 @@ Vercel; the app hides its sign-in buttons when they are empty.
       secret**.
    3. In Supabase: **Authentication > Sign In / Providers > Google**, switch it on, paste the client ID and the client
       secret, **Save**. Then open the sign-in page: "Continue with Google" is there.
+   4. To let everybody in, not only the test users (done in Google, nothing to change in the code): the website has a
+      privacy page at `/privacy` (linked from the home page's footer and the sign-in card), so on **Branding** fill in
+      **Application home page** (`https://make-it-mocha.vercel.app`) and **Application privacy policy link**
+      (`https://make-it-mocha.vercel.app/privacy`), add `vercel.app` under **Authorised domains** if Google asks for the
+      domain, **Save**, and then press **Publish app** on **Audience**. Only the basic scopes are used, so no review
+      should be needed. Not tried yet: if Google refuses `vercel.app` as a domain, the fix is a domain of your own on
+      Vercel. The privacy page's words are in `src/components/privacy/privacyContent.ts` (keep them true, and change
+      their date, when the code starts to keep something new).
 4. **Project Settings > API Keys**: copy three things for later:
    - the **Project URL** (goes to Vercel as `NEXT_PUBLIC_SUPABASE_URL` and to Render as `SUPABASE_URL`),
    - the **publishable key** (starts with `sb_publishable_`; goes to Vercel as `NEXT_PUBLIC_SUPABASE_ANON_KEY`; the

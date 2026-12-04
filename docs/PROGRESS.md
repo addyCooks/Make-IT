@@ -556,3 +556,24 @@ tools and a hosted server come in later phases.
   take over 30 seconds on this nearly full disk and pass on their retry or alone; the same happened with this work put aside, so it
   is the old load sensitivity (the cause was not tracked down). (3) Google is still in Testing
   mode, and its client secret is still to be replaced (see the section above).
+
+### The privacy page (4 December 2026, after Phase 20)
+
+- Built: `/privacy`, a plain-words privacy page: a short version, then twelve sections (who runs Make IT, drawing without an account,
+  signing in with GitHub or Google, saved boards and sharing, the AI interviewer, the AI connector, who else handles information,
+  what stays in the browser, deleting, children, changes, contact). It has the sign-in page's look (see `docs/design.md`) and is
+  linked from the home page's footer and from a line under the sign-in card. Its words are in `src/components/privacy/privacyContent.ts`
+  and were checked against the code: what the AI is sent (topic, time left, the board as words, the chat; no name or email), what the
+  tables keep, the 7-day invite default, the 30 minutes a room is kept, the connector's log line, no cookies and no analytics tools.
+  Contact is the project's GitHub issues page, not an email address (add one if you want to be reachable privately).
+  `docs/deploy.md` step 1.3.4 says how to use it to publish the Google app.
+- Tests: `privacyContent.test.ts` (16) failed first (module missing), then passed; `e2e/privacy.spec.ts` (12) had 10 failing before the
+  page existed (the other 2 are screen sizes that pass on any page), then all 12 passed; the page was also added to the contrast audit
+  in both themes. Unit suite: 2,591 tests in 198 files; 279 browser tests are listed. Prettier, typecheck and lint are clean.
+- Known issues: (1) **Google is still in Testing mode**: the page only exists so that **Publish app** can be pressed (Branding: home
+  page `https://make-it-mocha.vercel.app`, privacy link `.../privacy`); not tried yet, and Google may not accept `vercel.app` as an
+  authorised domain (then a domain of your own is needed). (2) The page describes today's code: when something new is kept or sent,
+  change the words and the date in `privacyContent.ts` (the unit test only checks the words that are there). (3) It is a plain-words
+  policy checked against the code, not legal advice. (4) Under load, `accounts.spec.ts` role tests, one contrast scene
+  ("my boards, signed in, with a board") and a landing size check timed out once and passed alone or on retry, and one MCP unit test
+  (`updateNode`) failed once in a busy full run and passed alone; the same load sensitivity as before.

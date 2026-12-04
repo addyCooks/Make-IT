@@ -16,7 +16,7 @@
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Live site** | https://make-it-mocha.vercel.app — the whole app: drawing, branches, diagram to code, sign-in with GitHub, saved boards, Share, and the AI interviewer ([how it was deployed](docs/deploy.md)). On the free plans the first Share after a quiet hour takes about half a minute |
 | **Source**    | https://github.com/addyCooks/Make-IT                                                                                                                                                                                                                                           |
-| **Tests**     | 2,575 unit tests and 265 end-to-end tests (see [Tests](#tests))                                                                                                                                                                                                                |
+| **Tests**     | 2,591 unit tests and 279 end-to-end tests (see [Tests](#tests))                                                                                                                                                                                                                |
 
 ![A practice interview: topic, clock, the interviewer's question about the drawing, and the score](public/landing/interview.gif)
 
@@ -63,6 +63,8 @@
   at 11 screen sizes, upright and on their side, checking that every panel, menu and dialog is on the screen and nothing
   covers the drawing tools.
 - The landing page shows everything above, including the connector (its address, the three steps to add it, and the ten tools).
+- A [privacy page](https://make-it-mocha.vercel.app/privacy) in plain words: what is kept, what the AI is sent, who else handles it,
+  how to delete it. No ads, no analytics, no tracking cookies. A test checks that its words match what the code does.
 - Keyboard: every tool has a key, press **?** for the list of shortcuts, menus work with the arrow keys, dialogs keep
   the Tab key inside, panels close with Escape. Every button has a name for screen readers, and a test checks that all the
   visible text is readable (WCAG contrast) on the main screens in both themes.
@@ -137,13 +139,13 @@ npm run lint && npm run typecheck && npm test && npm run format:check   # the ch
 npm run test:e2e                                                         # the end-to-end tests
 ```
 
-The last full run of both suites was on 4 December 2026, after the landing page and screen-size work:
+On 4 December 2026 the unit suite was run in full after the privacy page. The browser suite was run in full just before it; after it, the privacy page's own tests and its neighbours (home, sign-in, colour contrast, screen sizes) were run:
 
-- **2,575 unit tests** in 197 files (Vitest), including the SQL security rules run against a real Postgres, and an
+- **2,591 unit tests** in 198 files (Vitest), including the SQL security rules run against a real Postgres, and an
   end-to-end test of the MCP server that starts it over stdio and calls the tools like a real client.
-- **265 end-to-end tests** (Playwright, a real browser): drawing, selecting, undo, saving, sharing between two
+- **279 end-to-end tests** (Playwright, a real browser): drawing, selecting, undo, saving, sharing between two
   browsers, roles, branches, diagram to code, the interview, sticky notes, phone layouts, touch, keyboard and screen-reader
-  checks, colour contrast, motion (and reduced motion), the landing page, and the board and landing page at 11 screen
+  checks, colour contrast, motion (and reduced motion), the landing page, the privacy page, and the board and landing page at 11 screen
   sizes. A few heavy ones (two browsers and the pretend servers at once, mostly the role tests in `e2e/accounts.spec.ts`)
   sometimes take over their 30 seconds and need their one automatic retry when the computer is busy; they do the same on
   the code from before these changes.
